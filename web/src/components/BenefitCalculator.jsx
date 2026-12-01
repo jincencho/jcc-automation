@@ -1212,6 +1212,94 @@ const formatLoginTime = (isoStr) => {
   }
 };
 
+// 장기 미접속 계정 자동 관리 정책 (1차: 10일 미접속 시 자동 잠금 / 2차: 잠금 후 추가 20일(총 30일) 경과 시 아이디 자동 삭제)
+const ACCOUNT_INACTIVITY_LOCK_DAYS = 10;
+const ACCOUNT_INACTIVITY_DELETE_EXTRA_DAYS = 20;
+const ACCOUNT_INACTIVITY_DELETE_TOTAL_DAYS = ACCOUNT_INACTIVITY_LOCK_DAYS + ACCOUNT_INACTIVITY_DELETE_EXTRA_DAYS; // 30일
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+const isExemptFromInactivityPolicy = (acc) => {
+  if (!acc) return true;
+  if (acc.isMaster || acc.level === 'admin' || isProtectedAdminId(acc.id)) return true;
+  if (acc.status === 'pending' || acc.level === 'pending') return true;
+  return false;
+};
+
+const getAccountInactiveDays = (acc, nowMs = Date.now()) => {
+  if (!acc) return 0;
+  const candidates = [acc.lastLoginAt, acc.unlockedAt, acc.approvedAt, acc.createdAt]
+    .map((val) => {
+      if (!val) return NaN;
+      const trimmed = String(val).trim();
+      const ts = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+        ? new Date(`${trimmed}T00:00:00`).getTime()
+        : new Date(trimmed).getTime();
+      return Number.isFinite(ts) ? ts : NaN;
+    })
+    .filter((ts) => Number.isFinite(ts));
+
+  if (candidates.length === 0) return 0;
+  const latestActivityTs = Math.max(...candidates);
+  const diffMs = Math.max(0, nowMs - latestActivityTs);
+  return Math.floor(diffMs / MS_PER_DAY);
+};
+
+const evaluateInactivityPolicy = (accountList, nowMs = Date.now()) => {
+  const nowIso = new Date(nowMs).toISOString();
+  const lockedNow = [];
+  const deletedNow = [];
+  const nextAccounts = [];
+  let changed = false;
+
+  for (const acc of accountList) {
+    if (isExemptFromInactivityPolicy(acc)) {
+      nextAccounts.push(acc);
+      continue;
+    }
+
+    const inactiveDays = getAccountInactiveDays(acc, nowMs);
+    let daysSinceLocked = 0;
+    if (acc.status === 'locked' && acc.lockedAt) {
+      const lockedTs = new Date(acc.lockedAt).getTime();
+      if (Number.isFinite(lockedTs)) {
+        daysSinceLocked = Math.floor(Math.max(0, nowMs - lockedTs) / MS_PER_DAY);
+      }
+    }
+
+    // 2차: 미접속 30일(1차 잠금 10일 + 추가 20일) 이상 또는 잠금 상태 20일 이상 경과 -> 아이디 자동 삭제
+    if (
+      inactiveDays >= ACCOUNT_INACTIVITY_DELETE_TOTAL_DAYS ||
+      (acc.status === 'locked' && daysSinceLocked >= ACCOUNT_INACTIVITY_DELETE_EXTRA_DAYS)
+    ) {
+      deletedNow.push({ ...acc, inactiveDays });
+      changed = true;
+      continue;
+    }
+
+    // 1차: 미접속 10일 이상 -> 자동 잠금 처리
+    if (inactiveDays >= ACCOUNT_INACTIVITY_LOCK_DAYS) {
+      if (acc.status !== 'locked') {
+        const lockedAcc = {
+          ...acc,
+          status: 'locked',
+          lockedAt: acc.lockedAt || nowIso,
+          lockReason: 'inactivity_10d'
+        };
+        lockedNow.push({ ...lockedAcc, inactiveDays });
+        nextAccounts.push(lockedAcc);
+        changed = true;
+      } else {
+        nextAccounts.push(acc);
+      }
+      continue;
+    }
+
+    nextAccounts.push(acc);
+  }
+
+  return { nextAccounts, lockedNow, deletedNow, changed };
+};
+
 function sanitizeUserAccounts(rawList) {
   if (!Array.isArray(rawList) || rawList.length === 0) {
     return DEFAULT_USER_ACCOUNTS;
@@ -1220,6 +1308,7 @@ function sanitizeUserAccounts(rawList) {
     .filter((it) => it && typeof it.id === 'string' && it.id.trim())
     .map((it, idx) => {
       const isPending = it.status === 'pending' || it.level === 'pending';
+      const isLocked = !isPending && it.status === 'locked';
       const cleanId = it.id.trim();
       const rawPwStr = String(it.pw ?? '').trim();
       // 평문 비밀번호가 남아있는 경우 즉시 단방향 SHA-256 해시로 자동 변환하여 누구도 원본을 알 수 없도록 보호
@@ -1231,7 +1320,7 @@ function sanitizeUserAccounts(rawList) {
         id: cleanId,
         pw: hashedPw,
         name: (it.name || it.id).trim(),
-        status: isPending ? 'pending' : 'approved',
+        status: isPending ? 'pending' : isLocked ? 'locked' : 'approved',
         level: isPending
           ? 'pending'
           : it.level === 'admin'
@@ -1242,6 +1331,10 @@ function sanitizeUserAccounts(rawList) {
         isMaster: Boolean(it.isMaster),
         loginCount: Number(it.loginCount) || 0,
         lastLoginAt: it.lastLoginAt || '',
+        lockedAt: isLocked ? (it.lockedAt || '') : '',
+        lockReason: isLocked ? (it.lockReason || 'inactivity_10d') : '',
+        unlockedAt: it.unlockedAt || '',
+        approvedAt: it.approvedAt || '',
         createdAt: it.createdAt || '2026-11-21',
         requestedAt: it.requestedAt || it.createdAt || '2026-11-21'
       };
@@ -1293,6 +1386,13 @@ export default function BenefitCalculator({ onBack }) {
   // 현재 로그인한 사용자 정보 ({ uid, id, name, level, isMaster })
   const [currentUser, setCurrentUser] = useState(() => loadSessionAuthUser());
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(loadSessionAuthUser()));
+
+  // 상위 앱(App.jsx / 오프라인 HTML) 헤더에 현재 로그인 사용자 정보 실시간 브로드캐스트
+  useEffect(() => {
+    try {
+      window.dispatchEvent(new CustomEvent('jcc-auth-user-changed', { detail: currentUser }));
+    } catch {}
+  }, [currentUser]);
   const [loginIdInput, setLoginIdInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [loginErrorMsg, setLoginErrorMsg] = useState('');
@@ -2271,14 +2371,18 @@ export default function BenefitCalculator({ onBack }) {
 
     if (res.success && Array.isArray(res.accounts) && res.accounts.length > 0) {
       const hadPlaintextInCloud = res.accounts.some((a) => a && a.pw && !isHashedPassword(String(a.pw)));
-      const sanitized = sanitizeUserAccounts(res.accounts);
+      const rawSanitized = sanitizeUserAccounts(res.accounts);
+      // 장기 미접속 계정 자동 점검 (1차: 10일 미접속 잠금 / 2차: 추가 20일(총 30일) 미접속 자동 삭제)
+      const policyRes = evaluateInactivityPolicy(rawSanitized);
+      const sanitized = policyRes.nextAccounts;
+
       setUserAccounts(sanitized);
       try {
         localStorage.setItem(AUTH_ACCOUNTS_STORAGE_KEY, JSON.stringify(sanitized));
       } catch {}
 
-      // 클라우드 DB에 과거 평문 비밀번호가 남아있었다면 즉시 단방향 해시본으로 덮어써서 DB 평문 노출을 영구 차단
-      if (hadPlaintextInCloud) {
+      // 클라우드 DB에 과거 평문 비밀번호가 남아있었거나 미접속 자동 잠금/삭제가 발생한 경우 즉시 클라우드 동기화
+      if (hadPlaintextInCloud || policyRes.changed) {
         saveCloudUserAccounts(sanitized).catch(() => {});
       }
 
@@ -2286,7 +2390,16 @@ export default function BenefitCalculator({ onBack }) {
         const myLatest =
           sanitized.find((a) => a.uid === currentUser.uid) ||
           sanitized.find((a) => a.id.toLowerCase() === currentUser.id.toLowerCase());
-        if (myLatest) {
+        if (!myLatest || myLatest.status === 'locked') {
+          if (!isProtectedAdminId(currentUser.id) && currentUser.level !== 'admin') {
+            handleLogout();
+            setLoginErrorMsg(
+              !myLatest
+                ? '장기 미접속(30일 이상) 또는 관리자 조치로 계정이 삭제되어 로그아웃되었습니다.'
+                : '🔒 장기 미접속(10일 이상)으로 인해 계정이 1차 잠금 처리되었습니다. 관리자에게 잠금 해제를 요청해 주세요.'
+            );
+          }
+        } else {
           const updatedSessionUser = {
             uid: myLatest.uid,
             id: myLatest.id,
@@ -2305,7 +2418,10 @@ export default function BenefitCalculator({ onBack }) {
         }
       }
       if (isManual) {
-        showAccountTempNotice('✓ 클라우드에서 최신 접속자 계정 및 권한 목록을 동기화했습니다.');
+        const policyMsg = policyRes.changed
+          ? ` (미접속 자동처리: 1차 잠금 ${policyRes.lockedNow.length}건, 2차 삭제 ${policyRes.deletedNow.length}건)`
+          : '';
+        showAccountTempNotice(`✓ 클라우드에서 최신 접속자 계정 및 권한 목록을 동기화했습니다.${policyMsg}`);
       }
       return sanitized;
     } else if (res.success && res.accounts === null) {
@@ -2372,13 +2488,21 @@ export default function BenefitCalculator({ onBack }) {
       return;
     }
 
-    let matched = findMatchedAccount(userAccounts, trimmedId, trimmedPw);
+    // 로그인 검증 직전 장기 미접속 자동 정책 적용 (1차 10일 잠금 / 2차 +20일 총 30일 자동 삭제)
+    const preLoginPolicy = evaluateInactivityPolicy(userAccounts);
+    let workingAccounts = preLoginPolicy.nextAccounts;
+    if (preLoginPolicy.changed) {
+      persistAndSyncUserAccounts(workingAccounts, null).catch(() => {});
+    }
+
+    let matched = findMatchedAccount(workingAccounts, trimmedId, trimmedPw);
     if (!matched && trimmedId.toLowerCase() === 'admin' && (trimmedPw === '1234' || trimmedPw === 'admin1234!')) {
       matched = DEFAULT_USER_ACCOUNTS.find(a => a.id === 'admin') || DEFAULT_USER_ACCOUNTS[1];
     }
     if (!matched) {
       // 다른 환경(온라인/관리자 PC)에서 방금 생성·수정했을 수 있으므로 클라우드 즉시 조회 후 재검증
       const latestList = await syncUserAccountsFromCloud(false);
+      workingAccounts = latestList;
       matched = findMatchedAccount(latestList, trimmedId, trimmedPw);
     }
 
@@ -2387,6 +2511,16 @@ export default function BenefitCalculator({ onBack }) {
       if (matched.status === 'pending' || matched.level === 'pending') {
         setLoginErrorMsg(
           `⏳ '${matched.name} (ID: ${matched.id})' 계정은 현재 관리자 승인 대기 중입니다.\n관리자가 승인 및 권한 레벨(Lv.1 / Lv.2)을 부여한 후 접속하실 수 있습니다.`
+        );
+        return;
+      }
+
+      // 1차 장기 미접속(10일 이상) 자동 잠금 상태인 경우 접속 차단 및 안내
+      if (matched.status === 'locked') {
+        const inactiveDays = getAccountInactiveDays(matched);
+        const remainDeleteDays = Math.max(0, ACCOUNT_INACTIVITY_DELETE_TOTAL_DAYS - inactiveDays);
+        setLoginErrorMsg(
+          `🔒 '${matched.name} (ID: ${matched.id})' 계정은 장기 미접속(${inactiveDays}일 경과)으로 인해 1차 잠금 처리되었습니다.\n잠금 상태에서 추가 20일(총 30일) 미접속 시 아이디가 자동 삭제됩니다. (삭제까지 약 ${remainDeleteDays}일 남음)\n관리자에게 잠금 해제를 요청해 주세요.`
         );
         return;
       }
@@ -2410,10 +2544,13 @@ export default function BenefitCalculator({ onBack }) {
       // 매니저/사용자 접속 횟수 및 최근 접속 일시 기록
       try {
         const nowIso = new Date().toISOString();
-        const updatedAccounts = userAccounts.map((acc) => {
+        const updatedAccounts = workingAccounts.map((acc) => {
           if (acc.uid === matched.uid || acc.id.toLowerCase() === matched.id.toLowerCase()) {
             return {
               ...acc,
+              status: 'approved',
+              lockedAt: '',
+              lockReason: '',
               loginCount: (Number(acc.loginCount) || 0) + 1,
               lastLoginAt: nowIso
             };
@@ -2523,12 +2660,16 @@ export default function BenefitCalculator({ onBack }) {
     if (!targetAcc) return;
 
     const validLevel = grantedLevel === 'admin' ? 'admin' : grantedLevel === 'lv2' ? 'lv2' : 'lv1';
+    const nowIso = new Date().toISOString();
     const nextList = userAccounts.map((acc) =>
       acc.uid === targetUid
         ? {
             ...acc,
             status: 'approved',
-            level: validLevel
+            level: validLevel,
+            approvedAt: nowIso,
+            lockedAt: '',
+            lockReason: ''
           }
         : acc
     );
@@ -2746,14 +2887,17 @@ export default function BenefitCalculator({ onBack }) {
       return;
     }
 
+    const nowIso = new Date().toISOString();
     const newAccount = {
       uid: `acc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       id: trimmedId,
       pw: hashAccountPassword(trimmedId, trimmedPw),
       name: trimmedName,
       level: newAccLevel === 'admin' ? 'admin' : newAccLevel === 'lv2' ? 'lv2' : 'lv1',
+      status: 'approved',
       isMaster: false,
-      createdAt: new Date().toISOString().slice(0, 10)
+      approvedAt: nowIso,
+      createdAt: nowIso.slice(0, 10)
     };
 
     const nextList = [...userAccounts, newAccount];
@@ -2858,6 +3002,42 @@ export default function BenefitCalculator({ onBack }) {
         ? `'${trimmedName} (${trimmedId})' 계정 정보 및 새 암호화 비밀번호가 적용되었습니다.`
         : `'${trimmedName} (${trimmedId})' 계정 정보(기존 암호화 비밀번호 유지)가 수정되었습니다.`
     );
+  };
+
+  // 관리자 전용: 1차 장기 미접속 잠금 해제
+  const handleAdminUnlockAccount = async (acc) => {
+    if (!isAdminUser) return;
+    const nowIso = new Date().toISOString();
+    const nextList = userAccounts.map((a) =>
+      a.uid === acc.uid
+        ? {
+            ...a,
+            status: 'approved',
+            lockedAt: '',
+            lockReason: '',
+            unlockedAt: nowIso
+          }
+        : a
+    );
+    await persistAndSyncUserAccounts(
+      nextList,
+      `🔓 '${acc.name} (${acc.id})' 계정의 1차 잠금을 해제했습니다. (금일부터 미접속 기간 초기화)`
+    );
+  };
+
+  // 관리자 전용: 장기 미접속 계정 즉시 점검 (10일 잠금 / +20일 총 30일 삭제)
+  const handleAdminRunInactivityCheck = async () => {
+    if (!isAdminUser) return;
+    const latestList = await syncUserAccountsFromCloud(false);
+    const res = evaluateInactivityPolicy(latestList);
+    if (res.changed) {
+      await persistAndSyncUserAccounts(
+        res.nextAccounts,
+        `미접속 점검 완료: 1차 잠금 ${res.lockedNow.length}건, 2차 자동삭제 ${res.deletedNow.length}건 처리됨`
+      );
+    } else {
+      showAccountTempNotice('✓ 미접속 점검 완료: 추가 잠금 또는 자동삭제 대상 계정이 없습니다.');
+    }
   };
 
   // 관리자 전용: 계정 삭제
@@ -5852,7 +6032,7 @@ export default function BenefitCalculator({ onBack }) {
           await navigator.share({
             files: [file],
             title: `JCC POS 결제 지시서 (${safeCustomer} 고객님)`,
-            text: `[JCC 진센조] ${safeCustomer} 고객님 POS 결제 및 사은행사 지시서입니다.`
+            text: `${isAdminUser ? '[JCC 진센조]' : '[삼성스토어 통합진주]'} ${safeCustomer} 고객님 POS 결제 및 사은행사 지시서입니다.`
           });
           shared = true;
         } catch (shareErr) {
@@ -5950,7 +6130,7 @@ export default function BenefitCalculator({ onBack }) {
             await navigator.share({
               files: [pdfFile],
               title: `JCC POS 결제 지시서 (${safeCustomer} 고객님)`,
-              text: `[JCC 진센조] ${safeCustomer} 고객님 POS 결제 지시서 PDF입니다.`
+              text: `${isAdminUser ? '[JCC 진센조]' : '[삼성스토어 통합진주]'} ${safeCustomer} 고객님 POS 결제 지시서 PDF입니다.`
             });
             shared = true;
           }
@@ -6011,7 +6191,7 @@ export default function BenefitCalculator({ onBack }) {
           await navigator.share({
             files: [file],
             title: `JCC 맞춤 견적서 (${safeCustomer} 고객님${pSuffix})`,
-            text: `[JCC 진센조] ${safeCustomer} 고객님 맞춤 가전 혜택 견적서${pSuffix}입니다.`
+            text: `${isAdminUser ? '[JCC 진센조]' : '[삼성스토어 통합진주]'} ${safeCustomer} 고객님 맞춤 가전 혜택 견적서${pSuffix}입니다.`
           });
           shared = true;
         } catch (shareErr) {
@@ -6137,7 +6317,7 @@ export default function BenefitCalculator({ onBack }) {
             await navigator.share({
               files: [pdfFile],
               title: `JCC 맞춤 견적서 (${safeCustomer} 고객님)`,
-              text: `[JCC 진센조] ${safeCustomer} 고객님 맞춤 가전 혜택 견적서 PDF입니다.`
+              text: `${isAdminUser ? '[JCC 진센조]' : '[삼성스토어 통합진주]'} ${safeCustomer} 고객님 맞춤 가전 혜택 견적서 PDF입니다.`
             });
             shared = true;
           }
@@ -7282,6 +7462,46 @@ export default function BenefitCalculator({ onBack }) {
 
           {/* 모달 본문 */}
           <div style={{ padding: '1.25rem 1.4rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+            {/* 장기 미접속 자동 관리 정책 안내 배너 */}
+            <div
+              style={{
+                background: 'rgba(245, 158, 11, 0.1)',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                borderRadius: '10px',
+                padding: '0.65rem 0.95rem',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.5rem'
+              }}
+            >
+              <div style={{ fontSize: '0.78rem', color: '#fde68a', lineHeight: 1.45 }}>
+                <strong>🛡️ 접속률 저조(장기 미접속) 자동 관리 정책</strong>
+                <div style={{ color: '#cbd5e1', fontSize: '0.74rem', marginTop: '2px' }}>
+                  일반 매니저 기준 <strong style={{ color: '#fbbf24' }}>미접속 10일 경과 → 1차 자동 잠금</strong> · 잠금 상태에서 <strong style={{ color: '#f87171' }}>추가 20일(총 30일) 미접속 → 2차 아이디 자동 삭제</strong> (관리자 제외)
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleAdminRunInactivityCheck}
+                style={{
+                  height: '30px',
+                  padding: '0 0.7rem',
+                  borderRadius: '7px',
+                  border: '1px solid rgba(245, 158, 11, 0.5)',
+                  background: 'rgba(245, 158, 11, 0.2)',
+                  color: '#fef3c7',
+                  fontSize: '0.75rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                🧹 미접속 즉시 점검
+              </button>
+            </div>
+
             {/* 알림 배너 */}
             {accountSyncNotice && (
               <div
@@ -7894,6 +8114,62 @@ export default function BenefitCalculator({ onBack }) {
                                 >
                                   📊 접속 {Number(acc.loginCount) || 0}회
                                 </span>
+                                {!isExemptFromInactivityPolicy(acc) && (() => {
+                                  const inactiveDays = getAccountInactiveDays(acc);
+                                  const isLocked = acc.status === 'locked';
+                                  const remainDelete = Math.max(0, ACCOUNT_INACTIVITY_DELETE_TOTAL_DAYS - inactiveDays);
+                                  const remainLock = Math.max(0, ACCOUNT_INACTIVITY_LOCK_DAYS - inactiveDays);
+                                  if (isLocked) {
+                                    return (
+                                      <span
+                                        style={{
+                                          fontSize: '0.7rem',
+                                          fontWeight: 900,
+                                          padding: '1px 7px',
+                                          borderRadius: '6px',
+                                          background: 'rgba(239, 68, 68, 0.2)',
+                                          border: '1px solid rgba(239, 68, 68, 0.55)',
+                                          color: '#fca5a5'
+                                        }}
+                                        title="미접속 10일 경과로 1차 자동 잠금 상태입니다. 추가 20일(총 30일) 경과 시 아이디가 자동 삭제됩니다."
+                                      >
+                                        🔒 1차 잠금 (미접속 {inactiveDays}일 · 삭제 D-{remainDelete})
+                                      </span>
+                                    );
+                                  }
+                                  if (inactiveDays >= 7) {
+                                    return (
+                                      <span
+                                        style={{
+                                          fontSize: '0.7rem',
+                                          fontWeight: 800,
+                                          padding: '1px 7px',
+                                          borderRadius: '6px',
+                                          background: 'rgba(245, 158, 11, 0.18)',
+                                          border: '1px solid rgba(245, 158, 11, 0.5)',
+                                          color: '#fde68a'
+                                        }}
+                                      >
+                                        ⚠️ 미접속 {inactiveDays}일 (잠금 D-{remainLock})
+                                      </span>
+                                    );
+                                  }
+                                  return (
+                                    <span
+                                      style={{
+                                        fontSize: '0.7rem',
+                                        fontWeight: 700,
+                                        padding: '1px 7px',
+                                        borderRadius: '6px',
+                                        background: 'rgba(16, 185, 129, 0.14)',
+                                        border: '1px solid rgba(16, 185, 129, 0.35)',
+                                        color: '#6ee7b7'
+                                      }}
+                                    >
+                                      {inactiveDays === 0 ? '✅ 오늘 활성' : `✅ 미접속 ${inactiveDays}일`}
+                                    </span>
+                                  );
+                                })()}
                               </div>
                               <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '2px', fontFamily: 'monospace' }}>
                                 ID: <strong style={{ color: '#38bdf8' }}>{maskAccountId(acc.id)}</strong>
@@ -7992,6 +8268,26 @@ export default function BenefitCalculator({ onBack }) {
                                   </button>
                                 </div>
 
+                                {acc.status === 'locked' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAdminUnlockAccount(acc)}
+                                    style={{
+                                      height: '30px',
+                                      padding: '0 0.65rem',
+                                      borderRadius: '6px',
+                                      border: '1px solid rgba(16, 185, 129, 0.55)',
+                                      background: 'rgba(16, 185, 129, 0.2)',
+                                      color: '#6ee7b7',
+                                      fontSize: '0.76rem',
+                                      fontWeight: 800,
+                                      cursor: 'pointer'
+                                    }}
+                                    title="장기 미접속 1차 잠금을 해제하고 미접속 기간을 초기화합니다."
+                                  >
+                                    🔓 잠금 해제
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => handleAdminStartEdit(acc)}
@@ -10280,7 +10576,7 @@ export default function BenefitCalculator({ onBack }) {
         {(() => null)()}
         {/* ==================== A4 출력 시트 ==================== */}
         {(() => {
-          const isJojunseok = !currentUser || (currentUser?.name || '').includes('조준석') || currentUser?.id === 'admin' || currentUser?.id === 'saeootang';
+          const isJojunseok = isAdminUser;
           const sheetStyle = {
             backgroundColor: '#ffffff',
             color: '#0f172a',
@@ -10420,11 +10716,8 @@ export default function BenefitCalculator({ onBack }) {
 
               {/* 5. 하단 명함 영역 (1페이지는 숨김, 마지막 페이지 노출) */}
               {showManager && (() => {
-                const isJojunseok = !currentUser || (currentUser?.name || '').includes('조준석') || currentUser?.id === 'admin' || currentUser?.id === 'saeootang';
-                const activeManagerName = isJojunseok
-                  ? '조준석 매니저'
-                  : (currentUser?.name ? `${currentUser.name.replace(/\(.*?\)/g, '').trim()} 매니저` : `${currentUser?.id || '담당'} 매니저`);
-                const activeContactPhone = (isJojunseok ? managerPhone : (currentUser?.phone || managerPhone)) || '';
+                const isJojunseok = isAdminUser;
+                const activeContactPhone = isJojunseok ? (managerPhone || '') : (currentUser?.phone || '');
 
                 if (isJojunseok) {
                   return (
@@ -10502,7 +10795,7 @@ export default function BenefitCalculator({ onBack }) {
                   );
                 }
 
-                // 다른 매니저 로그인 시 심플 명함 (삼성스토어 통합진주, 동일 주소, 접속한 매니저 이름/연락처 반영)
+                // 관리자 외 일반 매니저 로그인 시: 이름 · 홈페이지 주소 · QR 링크 전부 삭제된 매장 안내 명함만 노출
                 return (
                   <footer className="a4-manager-card a4-manager-card-simple" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.8rem', position: 'relative', overflow: 'hidden', borderTop: '3px solid #3b82f6' }}>
                     <div className="a4-manager-left" style={{ flex: '1 1 auto', minWidth: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -10514,12 +10807,9 @@ export default function BenefitCalculator({ onBack }) {
                           <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#93c5fd', background: 'rgba(59, 130, 246, 0.2)', border: '1px solid rgba(59, 130, 246, 0.4)', borderRadius: '3px', padding: '0.5px 5px' }}>
                             삼성전자 공식스토어
                           </span>
-                          <span style={{ fontSize: '0.66rem', color: '#fde68a', fontWeight: 800 }}>삼성스토어 통합진주</span>
+                          <span style={{ fontSize: '0.78rem', color: '#ffffff', fontWeight: 900 }}>삼성스토어 통합진주</span>
                         </div>
-                        <div className="a4-manager-name" style={{ fontSize: '0.96rem', fontWeight: 900, color: '#ffffff', marginTop: '1px' }}>
-                          {activeManagerName} <span className="a4-manager-brand" style={{ fontSize: '0.74rem', color: '#cbd5e1', fontWeight: 600 }}>| 전문 상담 매니저</span>
-                        </div>
-                        <div className="a4-manager-quote" style={{ fontSize: '0.67rem', whiteSpace: 'nowrap', lineHeight: 1.35, color: '#94a3b8' }}>
+                        <div className="a4-manager-quote" style={{ fontSize: '0.68rem', whiteSpace: 'nowrap', lineHeight: 1.4, color: '#cbd5e1', marginTop: '3px' }}>
                           정직하고 신뢰할 수 있는 최적의 혜택 맞춤 설계를 약속드립니다.
                         </div>
                       </div>
@@ -10540,39 +10830,6 @@ export default function BenefitCalculator({ onBack }) {
                         <MessageCircle size={12} />
                         <span>삼성스토어 진주 백화점·로드샵 통합매장</span>
                       </div>
-                    </div>
-
-                    <div className="a4-manager-qr">
-                      <a
-                        href="https://jcc-band.vercel.app"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="삼성스토어 통합진주 공식 홈페이지 바로가기 (클릭 또는 스마트폰 QR 스캔)"
-                        style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
-                      >
-                        <img
-                          src={JCC_HOMEPAGE_QR_B64}
-                          alt="삼성스토어 통합진주 공식 홈페이지 QR코드"
-                          width={46}
-                          height={46}
-                          style={{
-                            display: 'block',
-                            width: '46px',
-                            height: '46px',
-                            background: '#ffffff',
-                            borderRadius: '4px',
-                            padding: '2px',
-                            boxSizing: 'border-box',
-                            border: '1px solid rgba(255, 255, 255, 0.4)',
-                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
-                            imageRendering: 'pixelated',
-                            flexShrink: 0
-                          }}
-                        />
-                        <span className="a4-manager-qr-label" style={{ marginTop: '3px', letterSpacing: '-0.2px' }}>
-                          홈페이지 QR
-                        </span>
-                      </a>
                     </div>
                   </footer>
                 );
@@ -12845,7 +13102,7 @@ export default function BenefitCalculator({ onBack }) {
                           await navigator.share({
                             files: [imageModalData.file],
                             title: `JCC 맞춤 견적서 (${imageModalData.customer} 고객님)`,
-                            text: `[JCC 진센조] ${imageModalData.customer} 고객님 맞춤 가전 혜택 견적서입니다.`
+                            text: `${isAdminUser ? '[JCC 진센조]' : '[삼성스토어 통합진주]'} ${imageModalData.customer} 고객님 맞춤 가전 혜택 견적서입니다.`
                           });
                         } catch (_) {}
                       }}

@@ -685,6 +685,41 @@ function StandaloneApp() {
     window.location.reload();
   };
 
+  const [authUser, setAuthUser] = React.useState(() => {
+    try {
+      const raw = sessionStorage.getItem('jcc_calc_auth_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  React.useEffect(() => {
+    const onAuthChange = (e) => {
+      if (e && 'detail' in e) {
+        setAuthUser(e.detail || null);
+        return;
+      }
+      try {
+        const raw = sessionStorage.getItem('jcc_calc_auth_user');
+        setAuthUser(raw ? JSON.parse(raw) : null);
+      } catch {
+        setAuthUser(null);
+      }
+    };
+    window.addEventListener('jcc-auth-user-changed', onAuthChange);
+    return () => window.removeEventListener('jcc-auth-user-changed', onAuthChange);
+  }, []);
+
+  const isNonAdminManager = Boolean(authUser) && authUser.level !== 'admin';
+
+  React.useEffect(() => {
+    const ver = otaState.activeVersion || BUNDLE_VERSION;
+    document.title = isNonAdminManager
+      ? '삼성스토어 통합진주 | 일반구매 vs 삼성AI구독 혜택 계산기 (v' + ver + ')'
+      : 'JCC 진센조 | 일반구매 vs 삼성AI구독 혜택 계산기 (v' + ver + ')';
+  }, [isNonAdminManager, otaState.activeVersion]);
+
   const isCheckingOrDownloading = otaState.status === 'checking' || otaState.status === 'downloading';
 
   return (
@@ -706,13 +741,17 @@ function StandaloneApp() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-          {LOGO_SRC && (
+          {!isNonAdminManager && LOGO_SRC ? (
             <img
               src={LOGO_SRC}
               alt="JINCENCHO"
               style={{ height: '32px', width: 'auto', objectFit: 'contain' }}
             />
-          )}
+          ) : isNonAdminManager ? (
+            <span style={{ fontWeight: 900, fontSize: '0.96rem', color: '#f8fafc', letterSpacing: '-0.02em' }}>
+              삼성스토어 통합진주
+            </span>
+          ) : null}
           <span
             style={{
               fontSize: '0.75rem',

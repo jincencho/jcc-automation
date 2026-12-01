@@ -10,6 +10,39 @@ import './index.css';
 
 function App() {
   const [currentView, setCurrentView] = useState('home'); // 'home', 'admin', 'reservation', 'about', 'why-samsung', 'calculator'
+  const [calcAuthUser, setCalcAuthUser] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem('jcc_calc_auth_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // 계산기 로그인/로그아웃 상태 실시간 동기화 (일반 매니저 접속 시 상단 진센조 마크 숨김)
+  React.useEffect(() => {
+    const syncAuth = (e) => {
+      if (e && 'detail' in e) {
+        setCalcAuthUser(e.detail || null);
+        return;
+      }
+      try {
+        const raw = sessionStorage.getItem('jcc_calc_auth_user');
+        setCalcAuthUser(raw ? JSON.parse(raw) : null);
+      } catch {
+        setCalcAuthUser(null);
+      }
+    };
+    window.addEventListener('jcc-auth-user-changed', syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener('jcc-auth-user-changed', syncAuth);
+      window.removeEventListener('storage', syncAuth);
+    };
+  }, []);
+
+  const isNonAdminManagerInCalc =
+    currentView === 'calculator' && Boolean(calcAuthUser) && calcAuthUser.level !== 'admin';
 
   // 페이지 진입 시 UTM 태그 캡처 및 페이지 이동 시 최상단으로 스크롤
   React.useEffect(() => {
@@ -44,16 +77,22 @@ function App() {
             height: 'var(--nav-logo-height)'
           }}
         >
-          <img 
-            src={BRAND_LOGO_B64} 
-            alt="JINCENCHO" 
-            style={{ 
-              height: '100%', 
-              width: 'auto',
-              objectFit: 'contain',
-              filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.2))'
-            }} 
-          />
+          {isNonAdminManagerInCalc ? (
+            <span style={{ fontWeight: 900, fontSize: '1.05rem', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+              삼성스토어 통합진주
+            </span>
+          ) : (
+            <img 
+              src={BRAND_LOGO_B64} 
+              alt="JINCENCHO" 
+              style={{ 
+                height: '100%', 
+                width: 'auto',
+                objectFit: 'contain',
+                filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.2))'
+              }} 
+            />
+          )}
         </div>
         <div className="nav-links" style={{ display: 'flex', gap: 'clamp(0.5rem, 2.5vw, 1.5rem)', fontWeight: 600, color: 'var(--text-secondary)', fontSize: 'clamp(0.72rem, 2.4vw, 0.95rem)', whiteSpace: 'nowrap', flexWrap: 'nowrap' }}>
           <a href="#" onClick={(e) => { e.preventDefault(); setCurrentView('about'); }} style={{ color: currentView === 'about' || currentView === 'why-samsung' ? 'var(--text-primary)' : 'inherit', textDecoration: 'none' }}>더 알아보기</a>
@@ -73,7 +112,7 @@ function App() {
       </main>
 
       <footer className="site-footer" style={{ textAlign: 'center', padding: '3rem 2rem', color: 'var(--text-secondary)', borderTop: '1px solid var(--glass-border)', marginTop: '4rem' }}>
-        <p>&copy; 2026 JCC (JINJU CENTUM CHOJUNSEOK). All rights reserved.</p>
+        <p>{isNonAdminManagerInCalc ? '© 2026 삼성스토어 통합진주. All rights reserved.' : '© 2026 JCC (JINJU CENTUM CHOJUNSEOK). All rights reserved.'}</p>
       </footer>
     </div>
   );
