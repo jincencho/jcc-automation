@@ -58,14 +58,18 @@ const artifactDir = 'C:/Users/진센조/.gemini/antigravity/brain/3ca4ffe5-d17f-
   const a4CardText = (await a4Card.count()) > 0 ? await a4Card.innerText() : '';
   const a4QrCount = await page.locator('.a4-manager-card .a4-manager-qr').count();
   const a4HomepageLinkCount = await page.locator('.a4-manager-card a[href*="jcc-band"]').count();
-  const hasManagerNameInCard = a4CardText.includes('김영수') || a4CardText.includes('조준석') || a4CardText.includes('매니저');
+  const hasLoggedInManagerName = a4CardText.includes('김영수 매니저');
+  const hasJojunseokOrJcc = a4CardText.includes('조준석') || a4CardText.includes('진센조') || a4CardText.includes('JCC');
   const hasAdminPhoneLeak = a4CardText.includes('010-9999-8888');
+  const hasAnyPhoneWhenEmpty = a4CardText.includes('직통 문의');
 
   console.log('[TEST 1] A4 Header JCC logo count (expect 0):', a4TopJccLogoCount);
   console.log('[TEST 1] A4 Footer QR count (expect 0):', a4QrCount);
   console.log('[TEST 1] A4 Footer Homepage URL link count (expect 0):', a4HomepageLinkCount);
-  console.log('[TEST 1] A4 Footer has manager name (expect false):', hasManagerNameInCard);
+  console.log('[TEST 1] A4 Footer auto-displays logged-in manager name "김영수 매니저" (expect true):', hasLoggedInManagerName);
+  console.log('[TEST 1] A4 Footer has 조준석/진센조/JCC (expect false):', hasJojunseokOrJcc);
   console.log('[TEST 1] A4 Footer leaks admin phone (expect false):', hasAdminPhoneLeak);
+  console.log('[TEST 1] A4 Footer shows phone when manager left empty (expect false):', hasAnyPhoneWhenEmpty);
   console.log('[TEST 1] A4 Footer text:', a4CardText.replace(/\s+/g, ' ').trim());
 
   if (a4Visible) {
@@ -79,11 +83,11 @@ const artifactDir = 'C:/Users/진센조/.gemini/antigravity/brain/3ca4ffe5-d17f-
     });
   }
 
-  if (topNavJccImgCount !== 0 || a4TopJccLogoCount !== 0 || a4QrCount !== 0 || a4HomepageLinkCount !== 0 || hasManagerNameInCard || hasAdminPhoneLeak) {
+  if (topNavJccImgCount !== 0 || a4TopJccLogoCount !== 0 || a4QrCount !== 0 || a4HomepageLinkCount !== 0 || !hasLoggedInManagerName || hasJojunseokOrJcc || hasAdminPhoneLeak || hasAnyPhoneWhenEmpty) {
     console.error('❌ TEST 1 FAILED!');
     process.exit(1);
   }
-  console.log('✅ TEST 1 PASSED: Non-admin manager branding & card completely clean!');
+  console.log('✅ TEST 1 PASSED: Non-admin manager auto-name, optional phone, and zero homepage/QR/JCC branding verified!');
 
   // ==================== TEST 2: 장기 미접속 10일 1차 잠금 / +20일(총 30일) 2차 삭제 ====================
   const page2 = await browser.newPage({ viewport: { width: 1440, height: 1200 } });

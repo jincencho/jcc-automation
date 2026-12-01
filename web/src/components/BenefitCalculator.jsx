@@ -1768,8 +1768,19 @@ export default function BenefitCalculator({ onBack }) {
     };
   };
 
-  // 매니저 명함 정보 & 카드 최저금리 설정 (localStorage 저장)
-  const [managerPhone, setManagerPhone] = useState(() => localStorage.getItem('jcc_calc_manager_phone') || '');
+  // 매니저 명함 정보 & 카드 최저금리 설정 (계정별 localStorage 분리 저장 — 일반 매니저는 본인이 직접 연락처를 입력한 경우에만 노출)
+  const getManagerPhoneStorageKey = (userObj) => {
+    if (!userObj || userObj.level === 'admin') return 'jcc_calc_manager_phone';
+    return `jcc_calc_manager_phone_${String(userObj.id || 'guest').trim().toLowerCase()}`;
+  };
+
+  const [managerPhone, setManagerPhone] = useState(() => {
+    try {
+      return localStorage.getItem(getManagerPhoneStorageKey(loadSessionAuthUser())) || '';
+    } catch {
+      return '';
+    }
+  });
   const [storeInfo, setStoreInfo] = useState(
     () => (localStorage.getItem('jcc_calc_store_info') || '경남 진주시 동부로 79 (진주 백화점 / 로드샵 통합매장)').replace(/·/g, ' / ')
   );
@@ -1778,9 +1789,22 @@ export default function BenefitCalculator({ onBack }) {
     return saved !== null ? saved : '5.9';
   });
 
+  // 로그인 계정이 변경되면 해당 계정의 연락처 입력값으로 즉시 전환 (타 계정/관리자 연락처 유출 차단)
   useEffect(() => {
-    localStorage.setItem('jcc_calc_manager_phone', managerPhone);
-  }, [managerPhone]);
+    try {
+      const key = getManagerPhoneStorageKey(currentUser);
+      setManagerPhone(localStorage.getItem(key) || '');
+    } catch {
+      setManagerPhone('');
+    }
+  }, [currentUser?.id, currentUser?.level]);
+
+  useEffect(() => {
+    try {
+      const key = getManagerPhoneStorageKey(currentUser);
+      localStorage.setItem(key, managerPhone);
+    } catch {}
+  }, [managerPhone, currentUser?.id, currentUser?.level]);
 
   useEffect(() => {
     localStorage.setItem('jcc_calc_store_info', storeInfo);
@@ -10717,7 +10741,12 @@ export default function BenefitCalculator({ onBack }) {
               {/* 5. 하단 명함 영역 (1페이지는 숨김, 마지막 페이지 노출) */}
               {showManager && (() => {
                 const isJojunseok = isAdminUser;
-                const activeContactPhone = isJojunseok ? (managerPhone || '') : (currentUser?.phone || '');
+                const activeManagerName = isJojunseok
+                  ? '조준석 매니저'
+                  : (currentUser?.name
+                      ? `${currentUser.name.replace(/\(.*?\)/g, '').trim()} 매니저`
+                      : `${currentUser?.id || '담당'} 매니저`);
+                const activeContactPhone = (managerPhone || '').trim();
 
                 if (isJojunseok) {
                   return (
@@ -10795,7 +10824,7 @@ export default function BenefitCalculator({ onBack }) {
                   );
                 }
 
-                // 관리자 외 일반 매니저 로그인 시: 이름 · 홈페이지 주소 · QR 링크 전부 삭제된 매장 안내 명함만 노출
+                // 관리자 외 일반 매니저 로그인 시: 로그인한 매니저 이름 자동 표시 + 연락처는 직접 입력 시에만 표시 + 홈페이지 주소/QR 링크 전부 삭제
                 return (
                   <footer className="a4-manager-card a4-manager-card-simple" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.8rem', position: 'relative', overflow: 'hidden', borderTop: '3px solid #3b82f6' }}>
                     <div className="a4-manager-left" style={{ flex: '1 1 auto', minWidth: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -10807,19 +10836,22 @@ export default function BenefitCalculator({ onBack }) {
                           <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#93c5fd', background: 'rgba(59, 130, 246, 0.2)', border: '1px solid rgba(59, 130, 246, 0.4)', borderRadius: '3px', padding: '0.5px 5px' }}>
                             삼성전자 공식스토어
                           </span>
-                          <span style={{ fontSize: '0.78rem', color: '#ffffff', fontWeight: 900 }}>삼성스토어 통합진주</span>
+                          <span style={{ fontSize: '0.66rem', color: '#fde68a', fontWeight: 800 }}>삼성스토어 통합진주</span>
                         </div>
-                        <div className="a4-manager-quote" style={{ fontSize: '0.68rem', whiteSpace: 'nowrap', lineHeight: 1.4, color: '#cbd5e1', marginTop: '3px' }}>
+                        <div className="a4-manager-name" style={{ fontSize: '0.96rem', fontWeight: 900, color: '#ffffff', marginTop: '1px' }}>
+                          {activeManagerName} <span className="a4-manager-brand" style={{ fontSize: '0.74rem', color: '#cbd5e1', fontWeight: 600 }}>| 전문 상담 매니저</span>
+                        </div>
+                        <div className="a4-manager-quote" style={{ fontSize: '0.67rem', whiteSpace: 'nowrap', lineHeight: 1.35, color: '#94a3b8' }}>
                           정직하고 신뢰할 수 있는 최적의 혜택 맞춤 설계를 약속드립니다.
                         </div>
                       </div>
                     </div>
 
                     <div className="a4-manager-right" style={{ flexShrink: 0, minWidth: '190px' }}>
-                      {activeContactPhone.trim() && (
+                      {activeContactPhone && (
                         <div className="a4-contact-item">
                           <Phone size={12} />
-                          <strong>직통 문의: {activeContactPhone.trim()}</strong>
+                          <strong>직통 문의: {activeContactPhone}</strong>
                         </div>
                       )}
                       <div className="a4-contact-item">
