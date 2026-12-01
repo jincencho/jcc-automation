@@ -201,9 +201,6 @@ function MoneyInput({ value, onChange, placeholder = '0', accentColor = 'var(--a
         style={accentColor ? { '--accent-input-color': accentColor } : undefined}
         onClick={handleWrapperClick}
       >
-        <span style={{ color: '#64748b', fontSize: '0.74rem', marginRight: '0.2rem', pointerEvents: 'none' }} title="직접 입력 칸">
-          ✏️
-        </span>
         <input
           type="text"
           inputMode="numeric"
