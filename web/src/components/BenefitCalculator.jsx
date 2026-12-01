@@ -5880,6 +5880,51 @@ export default function BenefitCalculator({ onBack }) {
     deleteCloudQuote(id).catch((e) => console.error(e));
   };
 
+  // 관리자 전용: 현재 모드의 팀 공용 보관함 전체 일괄 삭제 (2단계 재확인)
+  const handleDeleteAllPublicQuotes = async () => {
+    if (!isAdminUser) {
+      alert('팀 공용 보관함 전체 삭제는 관리자 전용 기능입니다.');
+      return;
+    }
+    const targetList = publicQuotes || [];
+    if (targetList.length === 0) {
+      alert('현재 공용 보관함에 삭제할 견적이 없습니다.');
+      return;
+    }
+
+    const modeName = isMixedMode ? '2번 구독 포함' : '1번 구독 비교';
+    const firstOk = window.confirm(
+      `⚠️ [관리자 전용 · 1차 확인]\n현재 [${modeName}] 팀 공용 보관함의 견적 총 ${targetList.length}건을 한 번에 전부 삭제하시겠습니까?\n\n삭제된 공용 견적은 모든 직원 화면과 클라우드에서 즉시 제거됩니다.`
+    );
+    if (!firstOk) return;
+
+    const secondOk = window.confirm(
+      `🚨 [최종 재확인]\n정말로 공용 보관함 견적 ${targetList.length}건을 영구 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.`
+    );
+    if (!secondOk) return;
+
+    const deleteIdSet = new Set(targetList.map((q) => q.id));
+    setSavedQuotes((prev) => prev.filter((q) => !deleteIdSet.has(q.id)));
+    if (activeQuoteId && deleteIdSet.has(activeQuoteId)) {
+      setActiveQuoteId(null);
+      setQuoteTitleInput('');
+    }
+
+    // 삭제된 ID들을 로컬 블랙리스트에 기록하여 구형 HTML/타 세션 재동기화 방지
+    try {
+      const delRaw = localStorage.getItem('jcc_calc_deleted_quote_ids');
+      const delList = delRaw ? JSON.parse(delRaw) : [];
+      deleteIdSet.forEach((delId) => {
+        if (!delList.includes(delId)) delList.push(delId);
+      });
+      while (delList.length > 200) delList.shift();
+      localStorage.setItem('jcc_calc_deleted_quote_ids', JSON.stringify(delList));
+    } catch {}
+
+    showTempNotice(`✓ [${modeName}] 팀 공용 보관함 견적 ${targetList.length}건을 전부 삭제했습니다.`);
+    await Promise.allSettled(Array.from(deleteIdSet).map((id) => deleteCloudQuote(id)));
+  };
+
   const handleExportQuoteFile = () => {
     const currentSnapshot = buildCurrentQuoteSnapshot(undefined, quoteSaveScope);
     const safeFileTitle = currentSnapshot.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
@@ -14291,6 +14336,33 @@ export default function BenefitCalculator({ onBack }) {
                 : '🌐 지점 전 직원 공유 공간'}
             </span>
           </div>
+
+          {/* 관리자(admin)일 때 팀 공용 보관함 전체 삭제 버튼 (2단계 재확인) */}
+          {isAdminUser && quoteStorageTab === 'public' && publicQuotes.length > 0 && (
+            <button
+              type="button"
+              onClick={handleDeleteAllPublicQuotes}
+              title="관리자 전용: 현재 팀 공용 보관함의 모든 견적을 2단계 재확인 후 일괄 삭제합니다."
+              style={{
+                height: '32px',
+                padding: '0 0.78rem',
+                borderRadius: '8px',
+                border: '1px solid rgba(239, 68, 68, 0.55)',
+                background: 'rgba(239, 68, 68, 0.18)',
+                color: '#fca5a5',
+                fontSize: '0.76rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.32rem',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <Trash2 size={13} />
+              <span>공용 전체삭제 ({publicQuotes.length}건)</span>
+            </button>
+          )}
 
           {/* 관리자(admin)일 때 개인 보관함 매니저별 필터 선택기 */}
           {isAdminUser && quoteStorageTab === 'private' && (
