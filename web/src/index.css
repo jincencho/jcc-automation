@@ -372,7 +372,7 @@ html {
 .theme-dark label:has(> input[type="radio"]:not(:disabled)) {
   border-width: 1.8px !important;
   border-style: solid !important;
-  animation: jcc-rainbow-border 2s linear infinite !important;
+  animation: jcc-rainbow-border 2.85s linear infinite !important;
   transition: transform 0.16s ease, filter 0.16s ease !important;
 }
 
@@ -410,7 +410,7 @@ html {
 .theme-dark label:has(> input[type="checkbox"]:not(:disabled)):hover,
 .theme-dark label:has(> input[type="radio"]:not(:disabled)):hover {
   filter: brightness(1.14);
-  animation-duration: 1.15s !important;
+  animation-duration: 1.65s !important;
 }
 
 .theme-dark button:not(:disabled):not(.no-rainbow-border):hover,
