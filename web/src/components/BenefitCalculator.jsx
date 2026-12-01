@@ -6524,7 +6524,20 @@ export default function BenefitCalculator({ onBack }) {
   };
 
   const handlePrint = () => {
+    // 밝은 테마에서 인쇄 시에도 다크모드 견적서 원형 색상 강제 고정 (자동 색상 변형 방지)
+    const hadLightTheme = document.body.classList.contains('theme-light');
+    if (hadLightTheme) {
+      document.body.classList.remove('theme-light');
+    }
+    const restoreTheme = () => {
+      if (hadLightTheme) {
+        document.body.classList.add('theme-light');
+      }
+      window.removeEventListener('afterprint', restoreTheme);
+    };
+    window.addEventListener('afterprint', restoreTheme);
     window.print();
+    setTimeout(restoreTheme, 1000);
   };
 
   const renderPosCashierModal = () => {

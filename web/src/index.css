@@ -907,24 +907,60 @@ body.theme-light {
   border-color: #64748b !important;
 }
 
-/* 기본 타이포그래피 최고대비 (딥 잉크 블랙) */
-.theme-light h1,
-.theme-light h2,
-.theme-light h3,
-.theme-light h4,
-.theme-light h5,
-.theme-light strong,
-.theme-light b {
+/* 기본 타이포그래피 최고대비 (딥 잉크 블랙 — 단, A4 견적서 시트 및 POS 지시서 내부는 다크모드 원형 색상 강제 고정!) */
+.theme-light h1:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+.theme-light h2:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+.theme-light h3:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+.theme-light h4:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+.theme-light h5:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+.theme-light strong:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+.theme-light b:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
   color: #020617 !important;
 }
 
-.theme-light p {
+.theme-light p:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
   color: #1e293b !important;
   font-weight: 600;
 }
 
-.theme-light .text-secondary {
+.theme-light .text-secondary:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
   color: #334155 !important;
+}
+
+/* 견적서(A4 출력/미리보기/이미지/PDF) 색상 강제 고정 모드: 밝은 테마에서도 다크모드 견적서와 100% 동일 색상 유지 */
+.theme-light .a4-sheet-wrapper,
+.theme-light .a4-sheet-container,
+.theme-light .a4-print-sheet,
+body.theme-light .a4-sheet-wrapper,
+body.theme-light .a4-sheet-container,
+body.theme-light .a4-print-sheet {
+  color-scheme: light !important;
+  forced-color-adjust: none !important;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+body.theme-light .a4-manager-card,
+body.theme-light .a4-manager-card .a4-manager-name,
+body.theme-light .a4-manager-card .a4-contact-item,
+body.theme-light .a4-manager-card .a4-contact-item strong {
+  color: #ffffff !important;
+}
+
+body.theme-light .a4-manager-card .a4-manager-role {
+  color: #fde68a !important;
+}
+
+body.theme-light .a4-manager-card .a4-manager-brand {
+  color: #93c5fd !important;
+}
+
+body.theme-light .a4-manager-card .a4-manager-quote {
+  color: #94a3b8 !important;
+}
+
+body.theme-light .a4-manager-card .a4-manager-qr-label {
+  color: #fde68a !important;
 }
 
 /* STEP 1 / STEP 2 배지 및 진한 그라데이션 채우기 버튼/배지는 흰색 글자 강제 유지 (고대비) */
