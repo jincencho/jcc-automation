@@ -60,6 +60,8 @@ import {
   deleteCloudQuote,
   fetchCloudUserAccounts,
   saveCloudUserAccounts,
+  fetchCloudFeatureRequests,
+  saveCloudFeatureRequests,
   isTestEnvironment,
   isQuoteTestContent
 } from '../utils/cloudQuoteService.js';
@@ -1411,6 +1413,111 @@ export default function BenefitCalculator({ onBack }) {
   const approvedUserAccounts = userAccounts.filter(
     (acc) => acc.status !== 'pending' && acc.level !== 'pending'
   );
+
+  // ---------------- 기능개선요구 메모 & 관리자 실시간 알림 ----------------
+  const FEATURE_REQUESTS_STORAGE_KEY = 'jcc_feature_requests_v1';
+  const [featureRequests, setFeatureRequests] = useState(() => {
+    try {
+      const raw = localStorage.getItem(FEATURE_REQUESTS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [showFeatureRequestModal, setShowFeatureRequestModal] = useState(false);
+  const [featureReqCategory, setFeatureReqCategory] = useState('기능 추가');
+  const [featureReqMemo, setFeatureReqMemo] = useState('');
+  const [featureReqNotice, setFeatureReqNotice] = useState('');
+  const [isFeatureReqSyncing, setIsFeatureReqSyncing] = useState(false);
+
+  const unreadFeatureRequests = featureRequests.filter((r) => !r.isRead);
+
+  const syncFeatureRequestsFromCloud = async (showNotice = false) => {
+    setIsFeatureReqSyncing(true);
+    const res = await fetchCloudFeatureRequests();
+    setIsFeatureReqSyncing(false);
+    if (res.success && Array.isArray(res.requests)) {
+      setFeatureRequests(res.requests);
+      try {
+        localStorage.setItem(FEATURE_REQUESTS_STORAGE_KEY, JSON.stringify(res.requests));
+      } catch {}
+      if (showNotice) {
+        setFeatureReqNotice('✓ 클라우드에서 최신 기능개선요구 메모를 불러왔습니다.');
+        setTimeout(() => setFeatureReqNotice(''), 3000);
+      }
+      return res.requests;
+    }
+    return featureRequests;
+  };
+
+  const persistAndSyncFeatureRequests = async (nextList, noticeMsg = '') => {
+    setFeatureRequests(nextList);
+    try {
+      localStorage.setItem(FEATURE_REQUESTS_STORAGE_KEY, JSON.stringify(nextList));
+    } catch {}
+    setIsFeatureReqSyncing(true);
+    const res = await saveCloudFeatureRequests(nextList);
+    setIsFeatureReqSyncing(false);
+    if (noticeMsg) {
+      setFeatureReqNotice(res.success ? `✓ ${noticeMsg}` : `✓ ${noticeMsg} (로컬 저장됨)`);
+      setTimeout(() => setFeatureReqNotice(''), 3500);
+    }
+  };
+
+  useEffect(() => {
+    syncFeatureRequestsFromCloud(false);
+  }, []);
+
+  const handleSubmitFeatureRequest = async (e) => {
+    e.preventDefault();
+    const trimmedMemo = featureReqMemo.trim();
+    if (!trimmedMemo) {
+      setFeatureReqNotice('⚠️ 개선 요청하실 메모 내용을 입력해 주세요.');
+      setTimeout(() => setFeatureReqNotice(''), 2500);
+      return;
+    }
+    const latestList = await syncFeatureRequestsFromCloud(false);
+    const now = new Date();
+    const createdAtStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const newItem = {
+      id: `freq_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      category: featureReqCategory || '기능 추가',
+      memo: trimmedMemo,
+      authorId: currentUser?.id || 'guest',
+      authorName: getDisplayUserName(currentUser) || '매니저',
+      createdAt: createdAtStr,
+      createdAtIso: now.toISOString(),
+      isRead: false
+    };
+    const nextList = [newItem, ...latestList];
+    setFeatureReqMemo('');
+    await persistAndSyncFeatureRequests(
+      nextList,
+      '관리자에게 기능개선요구 메모가 전달되었습니다!'
+    );
+  };
+
+  const handleToggleReadFeatureRequest = async (reqId) => {
+    if (!isAdminUser) return;
+    const nextList = featureRequests.map((r) =>
+      r.id === reqId ? { ...r, isRead: !r.isRead } : r
+    );
+    await persistAndSyncFeatureRequests(nextList, '확인 상태가 변경되었습니다.');
+  };
+
+  const handleMarkAllFeatureRequestsRead = async () => {
+    if (!isAdminUser) return;
+    const nextList = featureRequests.map((r) => ({ ...r, isRead: true }));
+    await persistAndSyncFeatureRequests(nextList, '모든 기능개선요구 메모를 확인 완료 처리했습니다.');
+  };
+
+  const handleDeleteFeatureRequest = async (reqId) => {
+    if (!isAdminUser) return;
+    if (!window.confirm('이 기능개선요구 메모를 삭제하시겠습니까?')) return;
+    const nextList = featureRequests.filter((r) => r.id !== reqId);
+    await persistAndSyncFeatureRequests(nextList, '기능개선요구 메모가 삭제되었습니다.');
+  };
 
   // 5분 미사용 자동 화면 잠금 & 잠금해제/로그아웃 선택 상태
   const [isScreenLocked, setIsScreenLocked] = useState(() => {
@@ -7333,6 +7440,360 @@ export default function BenefitCalculator({ onBack }) {
   };
 
   // ============================================================================
+  // 기능개선요구 메모 작성 및 관리자 알림 메모함 모달
+  // ============================================================================
+  const renderFeatureRequestModal = () => {
+    if (!showFeatureRequestModal) return null;
+
+    const visibleList = isAdminUser
+      ? featureRequests
+      : featureRequests.filter(
+          (r) => String(r.authorId || '').toLowerCase() === String(currentUser?.id || '').toLowerCase()
+        );
+
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="no-print"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(2, 6, 23, 0.85)',
+          zIndex: 10060,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '1rem',
+          backdropFilter: 'blur(8px)'
+        }}
+        onClick={() => setShowFeatureRequestModal(false)}
+      >
+        <div
+          className="calc-modal-dialog"
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            background: '#0f172a',
+            border: '1.5px solid rgba(251, 191, 36, 0.55)',
+            borderRadius: '18px',
+            maxWidth: '720px',
+            width: '100%',
+            maxHeight: '90vh',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            boxShadow: '0 25px 70px rgba(0, 0, 0, 0.9)'
+          }}
+        >
+          {/* 모달 헤더 */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '1rem 1.35rem',
+              background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(15, 23, 42, 0.95))',
+              borderBottom: '1px solid rgba(251, 191, 36, 0.3)',
+              gap: '0.5rem',
+              flexWrap: 'wrap'
+            }}
+          >
+            <div>
+              <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 900, color: '#fef3c7', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <span>💡 기능개선요구 {isAdminUser ? '알림 메모함' : '전달하기'}</span>
+                {isAdminUser && unreadFeatureRequests.length > 0 && (
+                  <span style={{ fontSize: '0.72rem', background: '#ef4444', color: '#ffffff', padding: '2px 8px', borderRadius: '999px', fontWeight: 900 }}>
+                    미확인 {unreadFeatureRequests.length}건
+                  </span>
+                )}
+              </h3>
+              <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '2px' }}>
+                {isAdminUser
+                  ? '매니저들이 요청한 기능개선·오류수정 메모를 확인하고 처리 상태를 관리할 수 있습니다.'
+                  : '불편한 점이나 추가되었으면 하는 기능을 남겨주시면 관리자에게 알림 메모로 바로 전달됩니다.'}
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <button
+                type="button"
+                onClick={() => syncFeatureRequestsFromCloud(true)}
+                disabled={isFeatureReqSyncing}
+                style={{
+                  height: '30px',
+                  padding: '0 0.65rem',
+                  borderRadius: '7px',
+                  border: '1px solid rgba(56, 189, 248, 0.45)',
+                  background: 'rgba(14, 165, 233, 0.14)',
+                  color: '#7dd3fc',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  cursor: isFeatureReqSyncing ? 'wait' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem'
+                }}
+              >
+                <RefreshCw size={12} /> {isFeatureReqSyncing ? '동기화 중...' : '새로고침'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowFeatureRequestModal(false)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#94a3b8',
+                  cursor: 'pointer',
+                  padding: '4px',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+          </div>
+
+          {/* 모달 본문 */}
+          <div style={{ padding: '1.15rem 1.35rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {featureReqNotice && (
+              <div
+                style={{
+                  background: 'rgba(16, 185, 129, 0.16)',
+                  border: '1px solid rgba(16, 185, 129, 0.45)',
+                  color: '#6ee7b7',
+                  padding: '0.6rem 0.9rem',
+                  borderRadius: '9px',
+                  fontSize: '0.82rem',
+                  fontWeight: 700
+                }}
+              >
+                {featureReqNotice}
+              </div>
+            )}
+
+            {/* 메모 작성 폼 */}
+            <form
+              onSubmit={handleSubmitFeatureRequest}
+              style={{
+                background: 'rgba(30, 41, 59, 0.65)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                borderRadius: '12px',
+                padding: '0.95rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.65rem'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#f8fafc' }}>
+                  ✏️ 새 기능개선요구 메모 작성
+                </span>
+                <div style={{ display: 'inline-flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+                  {['기능 추가', '오류 수정', '화면 개선', '기타 의견'].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setFeatureReqCategory(cat)}
+                      style={{
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        fontSize: '0.73rem',
+                        fontWeight: featureReqCategory === cat ? 800 : 600,
+                        border: featureReqCategory === cat ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.14)',
+                        background: featureReqCategory === cat ? 'rgba(245, 158, 11, 0.25)' : 'rgba(15, 23, 42, 0.7)',
+                        color: featureReqCategory === cat ? '#fef3c7' : '#94a3b8',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <textarea
+                value={featureReqMemo}
+                onChange={(e) => setFeatureReqMemo(e.target.value.slice(0, 500))}
+                placeholder="개선 요청하실 내용이나 불편한 점을 자유롭게 메모해 주세요. (예: 견적서에 OOO 항목을 추가해 주세요 / OOO 계산이 안 맞아요)"
+                rows={3}
+                style={{
+                  width: '100%',
+                  background: '#020617',
+                  border: '1px solid rgba(255, 255, 255, 0.18)',
+                  borderRadius: '8px',
+                  padding: '0.7rem 0.85rem',
+                  color: '#f8fafc',
+                  fontSize: '0.85rem',
+                  lineHeight: 1.5,
+                  resize: 'vertical',
+                  boxSizing: 'border-box',
+                  fontFamily: 'inherit'
+                }}
+              />
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
+                  작성자: <strong style={{ color: '#cbd5e1' }}>{getDisplayUserName(currentUser)}</strong> · {featureReqMemo.length}/500자
+                </span>
+                <button
+                  type="submit"
+                  disabled={isFeatureReqSyncing}
+                  style={{
+                    height: '36px',
+                    padding: '0 1.1rem',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                    color: '#ffffff',
+                    fontSize: '0.84rem',
+                    fontWeight: 900,
+                    cursor: isFeatureReqSyncing ? 'wait' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    boxShadow: '0 2px 10px rgba(245, 158, 11, 0.35)'
+                  }}
+                >
+                  📨 관리자에게 메모 전달
+                </button>
+              </div>
+            </form>
+
+            {/* 도착한 메모 목록 (관리자는 전체 열람/관리, 일반 매니저는 본인 요청 내역 확인) */}
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem', flexWrap: 'wrap', gap: '0.4rem' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#e2e8f0' }}>
+                  {isAdminUser
+                    ? `📬 도착한 기능개선요구 메모 (${visibleList.length}건)`
+                    : `📋 내가 전달한 기능개선요구 (${visibleList.length}건)`}
+                </span>
+                {isAdminUser && unreadFeatureRequests.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllFeatureRequestsRead}
+                    style={{
+                      height: '28px',
+                      padding: '0 0.65rem',
+                      borderRadius: '6px',
+                      border: '1px solid rgba(16, 185, 129, 0.45)',
+                      background: 'rgba(16, 185, 129, 0.16)',
+                      color: '#6ee7b7',
+                      fontSize: '0.74rem',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    ✓ 모두 확인 완료
+                  </button>
+                )}
+              </div>
+
+              {visibleList.length === 0 ? (
+                <div
+                  style={{
+                    textAlign: 'center',
+                    padding: '1.5rem 1rem',
+                    color: '#64748b',
+                    fontSize: '0.82rem',
+                    background: 'rgba(15, 23, 42, 0.6)',
+                    border: '1px dashed rgba(255, 255, 255, 0.12)',
+                    borderRadius: '10px'
+                  }}
+                >
+                  아직 등록된 기능개선요구 메모가 없습니다.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                  {visibleList.map((item) => (
+                    <div
+                      key={item.id}
+                      style={{
+                        background: !item.isRead ? 'rgba(245, 158, 11, 0.1)' : 'rgba(30, 41, 59, 0.5)',
+                        border: !item.isRead
+                          ? '1.5px solid rgba(251, 191, 36, 0.5)'
+                          : '1px solid rgba(255, 255, 255, 0.1)',
+                        borderRadius: '10px',
+                        padding: '0.75rem 0.9rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.4rem'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          {!item.isRead ? (
+                            <span style={{ fontSize: '0.68rem', fontWeight: 900, background: '#ef4444', color: '#ffffff', padding: '1px 6px', borderRadius: '4px' }}>
+                              NEW
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: '0.68rem', fontWeight: 800, background: 'rgba(16, 185, 129, 0.2)', color: '#6ee7b7', padding: '1px 6px', borderRadius: '4px' }}>
+                              ✅ 확인완료
+                            </span>
+                          )}
+                          <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#fde68a', background: 'rgba(245, 158, 11, 0.18)', padding: '1px 7px', borderRadius: '4px' }}>
+                            {item.category || '기능 추가'}
+                          </span>
+                          <strong style={{ fontSize: '0.82rem', color: '#f8fafc' }}>{item.authorName}</strong>
+                          <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>({item.createdAt})</span>
+                        </div>
+
+                        {isAdminUser && (
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleReadFeatureRequest(item.id)}
+                              style={{
+                                height: '26px',
+                                padding: '0 0.55rem',
+                                borderRadius: '6px',
+                                border: item.isRead
+                                  ? '1px solid rgba(148, 163, 184, 0.35)'
+                                  : '1px solid rgba(16, 185, 129, 0.5)',
+                                background: item.isRead ? 'rgba(148, 163, 184, 0.12)' : 'rgba(16, 185, 129, 0.2)',
+                                color: item.isRead ? '#cbd5e1' : '#6ee7b7',
+                                fontSize: '0.72rem',
+                                fontWeight: 800,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {item.isRead ? '↩ 미확인' : '✓ 확인완료'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteFeatureRequest(item.id)}
+                              title="메모 삭제"
+                              style={{
+                                height: '26px',
+                                padding: '0 0.45rem',
+                                borderRadius: '6px',
+                                border: '1px solid rgba(239, 68, 68, 0.4)',
+                                background: 'rgba(239, 68, 68, 0.14)',
+                                color: '#fca5a5',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center'
+                              }}
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '0.85rem', color: '#e2e8f0', lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                        {item.memo}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // ============================================================================
   // 관리자 전용: 접속자 계정(ID/PW) 및 레벨(Lv.1 / Lv.2 / 관리자) 권한 설정 모달
   // ============================================================================
   const renderAdminAccountModal = () => {
@@ -10210,6 +10671,111 @@ export default function BenefitCalculator({ onBack }) {
           </button>
         </div>
       </div>
+
+      {/* 관리자 전용: 미확인 기능개선요구 알림 메모 배너 */}
+      {isAdminUser && unreadFeatureRequests.length > 0 && (
+        <div
+          style={{
+            background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(180, 83, 9, 0.28))',
+            border: '1.5px solid #fbbf24',
+            borderRadius: '10px',
+            padding: '0.65rem 0.95rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.45rem',
+            boxShadow: '0 4px 16px rgba(245, 158, 11, 0.22)'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.84rem', fontWeight: 900, color: '#fef3c7' }}>
+              <span>🔔 새 기능개선요구 메모 {unreadFeatureRequests.length}건이 도착했습니다!</span>
+            </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  syncFeatureRequestsFromCloud(false);
+                  setShowFeatureRequestModal(true);
+                }}
+                style={{
+                  height: '28px',
+                  padding: '0 0.7rem',
+                  borderRadius: '6px',
+                  border: '1px solid rgba(254, 243, 199, 0.5)',
+                  background: '#f59e0b',
+                  color: '#ffffff',
+                  fontSize: '0.75rem',
+                  fontWeight: 900,
+                  cursor: 'pointer'
+                }}
+              >
+                📬 메모 전체 보기
+              </button>
+              <button
+                type="button"
+                onClick={handleMarkAllFeatureRequestsRead}
+                style={{
+                  height: '28px',
+                  padding: '0 0.65rem',
+                  borderRadius: '6px',
+                  border: '1px solid rgba(255, 255, 255, 0.25)',
+                  background: 'rgba(15, 23, 42, 0.6)',
+                  color: '#fde68a',
+                  fontSize: '0.74rem',
+                  fontWeight: 800,
+                  cursor: 'pointer'
+                }}
+              >
+                ✓ 모두 확인
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+            {unreadFeatureRequests.slice(0, 3).map((req) => (
+              <div
+                key={req.id}
+                style={{
+                  background: 'rgba(15, 23, 42, 0.72)',
+                  border: '1px solid rgba(251, 191, 36, 0.35)',
+                  borderRadius: '7px',
+                  padding: '0.42rem 0.7rem',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                  flexWrap: 'wrap'
+                }}
+              >
+                <div style={{ fontSize: '0.8rem', color: '#f8fafc', flex: '1 1 260px', lineHeight: 1.4 }}>
+                  <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#fbbf24', marginRight: '6px' }}>[{req.category || '요청'}]</span>
+                  <strong style={{ color: '#93c5fd', marginRight: '6px' }}>{req.authorName}</strong>
+                  <span>{req.memo}</span>
+                  <span style={{ fontSize: '0.7rem', color: '#94a3b8', marginLeft: '6px' }}>({req.createdAt})</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleReadFeatureRequest(req.id)}
+                  style={{
+                    height: '24px',
+                    padding: '0 0.5rem',
+                    borderRadius: '5px',
+                    border: '1px solid rgba(16, 185, 129, 0.45)',
+                    background: 'rgba(16, 185, 129, 0.18)',
+                    color: '#6ee7b7',
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    flexShrink: 0
+                  }}
+                >
+                  ✓ 확인
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 계산기 모드 탭 바: Lv.1 계정에게는 2번 계산기 탭 자체를 노출하지 않음! */}
       <div
@@ -13200,6 +13766,8 @@ export default function BenefitCalculator({ onBack }) {
         {renderPosCashierModal()}
         {/* 관리자 전용 접속자 계정 및 레벨(Lv.1/Lv.2) 권한 설정 모달 */}
         {renderAdminAccountModal()}
+        {/* 기능개선요구 메모 작성 및 관리자 알림 메모함 모달 */}
+        {renderFeatureRequestModal()}
       </section>
     );
   }
@@ -13322,6 +13890,54 @@ export default function BenefitCalculator({ onBack }) {
             }}
           >
             <RotateCcw size={13} /> 초기화
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              syncFeatureRequestsFromCloud(false);
+              setShowFeatureRequestModal(true);
+            }}
+            title="계산기 기능개선이나 오류 수정 요청 메모를 관리자에게 전달합니다."
+            style={{
+              height: '38px',
+              padding: '0 0.82rem',
+              borderRadius: '8px',
+              background:
+                isAdminUser && unreadFeatureRequests.length > 0
+                  ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.32), rgba(217, 119, 6, 0.28))'
+                  : 'rgba(245, 158, 11, 0.14)',
+              border:
+                isAdminUser && unreadFeatureRequests.length > 0
+                  ? '1.5px solid #fbbf24'
+                  : '1px solid rgba(251, 191, 36, 0.45)',
+              color: '#fde68a',
+              cursor: 'pointer',
+              fontSize: '0.82rem',
+              fontWeight: 800,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              whiteSpace: 'nowrap',
+              boxSizing: 'border-box',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            <span>💡 기능개선요구</span>
+            {isAdminUser && unreadFeatureRequests.length > 0 && (
+              <span
+                style={{
+                  background: '#ef4444',
+                  color: '#ffffff',
+                  fontSize: '0.68rem',
+                  fontWeight: 900,
+                  padding: '1px 6px',
+                  borderRadius: '999px',
+                  lineHeight: 1.3
+                }}
+              >
+                🔔 {unreadFeatureRequests.length}
+              </span>
+            )}
           </button>
           <button
             type="button"
@@ -20500,6 +21116,8 @@ export default function BenefitCalculator({ onBack }) {
       {renderPosCashierModal()}
       {/* 관리자 전용 접속자 계정 및 레벨(Lv.1/Lv.2) 권한 설정 모달 */}
       {renderAdminAccountModal()}
+      {/* 기능개선요구 메모 작성 및 관리자 알림 메모함 모달 */}
+      {renderFeatureRequestModal()}
       {/* 11월 AI구독 제휴카드 공식 정책표 고해상도 팝업 모달 */}
       {renderCardPolicyModal()}
       {/* 견적 보관함 전체 목록 보기 대형 팝업 모달 */}

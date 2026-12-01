@@ -339,3 +339,82 @@ export async function saveCloudUserAccounts(accounts) {
     return { success: false, error: err.message };
   }
 }
+
+const FEATURE_REQUESTS_DOC_ID = '__jcc_feature_requests_v1__';
+
+/**
+ * 클라우드(Supabase)에서 기능개선요구 메모 목록 불러오기
+ */
+export async function fetchCloudFeatureRequests() {
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, requests: null, error: 'Supabase 미설정' };
+  }
+  try {
+    const { data, error } = await supabase
+      .from('saved_quotes')
+      .select('*')
+      .eq('id', FEATURE_REQUESTS_DOC_ID)
+      .maybeSingle();
+
+    if (error) {
+      console.error('[CloudFeatureReq] Fetch error:', error);
+      return { success: false, requests: null, error: error.message };
+    }
+
+    if (data && data.data && Array.isArray(data.data.requests)) {
+      return {
+        success: true,
+        requests: data.data.requests,
+        updatedAt: data.updated_at
+      };
+    }
+
+    return { success: true, requests: [] };
+  } catch (err) {
+    console.error('[CloudFeatureReq] Fetch exception:', err);
+    return { success: false, requests: null, error: err.message };
+  }
+}
+
+/**
+ * 클라우드(Supabase)에 기능개선요구 메모 목록 저장
+ * @param {Array} requests
+ */
+export async function saveCloudFeatureRequests(requests) {
+  if (isTestEnvironment()) {
+    console.log('[CloudFeatureReq] Test environment detected. Skipping cloud save.');
+    return { success: true, isTest: true, updatedAt: new Date().toISOString() };
+  }
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, error: 'Supabase 미설정' };
+  }
+  try {
+    const nowIso = new Date().toISOString();
+    const payload = {
+      id: FEATURE_REQUESTS_DOC_ID,
+      mode: 'system_feedback',
+      title: 'JCC 계산기 기능개선요구 메모함',
+      customer_name: 'ADMIN_SYSTEM',
+      saved_at: nowIso.slice(0, 16).replace('T', ' '),
+      data: {
+        requests: Array.isArray(requests) ? requests : [],
+        updatedAt: nowIso
+      },
+      updated_at: nowIso
+    };
+
+    const { error } = await supabase
+      .from('saved_quotes')
+      .upsert(payload, { onConflict: 'id' });
+
+    if (error) {
+      console.error('[CloudFeatureReq] Save error:', error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, updatedAt: nowIso };
+  } catch (err) {
+    console.error('[CloudFeatureReq] Save exception:', err);
+    return { success: false, error: err.message };
+  }
+}
