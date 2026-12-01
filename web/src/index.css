@@ -869,34 +869,34 @@ body.theme-light .quote-horizontal-scroll::-webkit-scrollbar-thumb:hover {
 }
 
 /* ============================================================================
-   LIGHT THEME DESIGN SYSTEM (고대비 밝은 테마: 배경·카드·팝업·입력칸·텍스트 명확한 층위 구분)
+   LIGHT THEME DESIGN SYSTEM (순백색 바탕 + 차분한 어두운 톤 섹션 카드 + 고대비 채우기/텍스트)
    ============================================================================ */
 body.theme-light,
 .theme-light {
-  --bg-color: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --accent-gold: #b45309;
-  --accent-gold-light: #92400e;
+  --bg-color: #ffffff;
+  --text-primary: #020617;
+  --text-secondary: #1e293b;
+  --accent-gold: #92400e;
+  --accent-gold-light: #78350f;
   --accent-blue: #1d4ed8;
-  --glass-bg: #ffffff;
+  --glass-bg: #e8edf4;
   --glass-border: #94a3b8;
-  color: #0f172a !important;
-  background-color: #e2e8f0 !important;
+  color: #020617 !important;
+  background-color: #ffffff !important;
 }
 
 body.theme-light {
-  background-color: #e2e8f0 !important;
-  color: #0f172a !important;
+  background-color: #ffffff !important;
+  color: #020617 !important;
 }
 
-/* 1층위: 메인 섹션 카드 패널 & 팝업 모달 다이얼로그 (클릭 불가 외곽 테두리는 정갈하고 연하게) */
+/* 1층위: STEP 1 · STEP 2 등 메인 섹션 카드 패널 & 팝업 모달 (순백색 바탕 위에서 확실히 구분되는 차분한 다크-슬레이트 톤) */
 .theme-light .glass-panel,
 .theme-light .calc-modal-dialog {
-  background: #ffffff !important;
-  border: 1.5px solid #cbd5e1 !important;
-  color: #0f172a !important;
-  box-shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.1), 0 2px 6px -1px rgba(15, 23, 42, 0.05) !important;
+  background: #e8edf4 !important;
+  border: 1.5px solid #94a3b8 !important;
+  color: #020617 !important;
+  box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.08) !important;
 }
 
 .theme-light .glass-panel {
@@ -904,10 +904,10 @@ body.theme-light {
 }
 
 .theme-light .glass-panel:hover {
-  border-color: #94a3b8 !important;
+  border-color: #64748b !important;
 }
 
-/* 기본 타이포그래피 고대비 */
+/* 기본 타이포그래피 최고대비 (딥 잉크 블랙) */
 .theme-light h1,
 .theme-light h2,
 .theme-light h3,
@@ -915,7 +915,7 @@ body.theme-light {
 .theme-light h5,
 .theme-light strong,
 .theme-light b {
-  color: #0f172a !important;
+  color: #020617 !important;
 }
 
 .theme-light p {
@@ -927,7 +927,30 @@ body.theme-light {
   color: #334155 !important;
 }
 
-/* 2층위: 패널 & 팝업 내부 서브 카드 & 그룹 박스 (비클릭 영역은 연한 구분선으로 정갈하게) */
+/* STEP 1 / STEP 2 배지 및 진한 그라데이션 채우기 버튼/배지는 흰색 글자 강제 유지 (고대비) */
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #10b981"],
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #059669"],
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #3b82f6"],
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #1e3a8a"],
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #d97706"],
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #f59e0b"],
+.theme-light :is(span, button)[style*="linear-gradient(135deg, rgba(30, 58, 138"],
+.theme-light :is(span, button)[style*="linear-gradient(135deg, rgba(5, 150, 105"] {
+  color: #ffffff !important;
+}
+
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #10b981"] *,
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #059669"] *,
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #3b82f6"] *,
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #1e3a8a"] *,
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #d97706"] *,
+.theme-light :is(span, button)[style*="linear-gradient(135deg, #f59e0b"] *,
+.theme-light :is(span, button)[style*="linear-gradient(135deg, rgba(30, 58, 138"] *,
+.theme-light :is(span, button)[style*="linear-gradient(135deg, rgba(5, 150, 105"] * {
+  color: #ffffff !important;
+}
+
+/* 2층위: 패널 & 팝업 내부 서브 카드 & 그룹 박스 (섹션 카드보다 한 톤 더 또렷한 쿨 슬레이트) */
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: rgba(15, 23, 42"],
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: rgb(15, 23, 42)"],
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: #0f172a"],
@@ -945,10 +968,10 @@ body.theme-light {
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: linear-gradient(145deg, rgba(30, 41, 59"],
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: linear-gradient(145deg, rgba(15, 23, 42"],
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: linear-gradient(135deg, rgba(212, 175, 55, 0.18)"] {
-  background: #f8fafc !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #0f172a !important;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+  background: #dbe3ee !important;
+  border: 1.5px solid #94a3b8 !important;
+  color: #020617 !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06) !important;
 }
 
 /* 블루 계열 서브 카드 (구독 모델 카드, 제휴카드 설정 박스, Lv.1 안내 박스 등) */
