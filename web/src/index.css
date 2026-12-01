@@ -890,13 +890,13 @@ body.theme-light {
   color: #0f172a !important;
 }
 
-/* 1층위: 메인 섹션 카드 패널 & 팝업 모달 다이얼로그 */
+/* 1층위: 메인 섹션 카드 패널 & 팝업 모달 다이얼로그 (클릭 불가 외곽 테두리는 정갈하고 연하게) */
 .theme-light .glass-panel,
 .theme-light .calc-modal-dialog {
   background: #ffffff !important;
-  border: 2px solid #64748b !important;
+  border: 1.5px solid #cbd5e1 !important;
   color: #0f172a !important;
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.1), 0 2px 6px -1px rgba(15, 23, 42, 0.05) !important;
 }
 
 .theme-light .glass-panel {
@@ -904,7 +904,7 @@ body.theme-light {
 }
 
 .theme-light .glass-panel:hover {
-  border-color: #475569 !important;
+  border-color: #94a3b8 !important;
 }
 
 /* 기본 타이포그래피 고대비 */
@@ -919,15 +919,15 @@ body.theme-light {
 }
 
 .theme-light p {
-  color: #334155 !important;
+  color: #1e293b !important;
   font-weight: 600;
 }
 
 .theme-light .text-secondary {
-  color: #475569 !important;
+  color: #334155 !important;
 }
 
-/* 2층위: 패널 & 팝업 내부 서브 카드 & 그룹 박스 (흰색 배경과 절대 섞이지 않도록 색상/테두리 대비 부여) */
+/* 2층위: 패널 & 팝업 내부 서브 카드 & 그룹 박스 (비클릭 영역은 연한 구분선으로 정갈하게) */
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: rgba(15, 23, 42"],
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: rgb(15, 23, 42)"],
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: #0f172a"],
@@ -945,10 +945,10 @@ body.theme-light {
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: linear-gradient(145deg, rgba(30, 41, 59"],
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: linear-gradient(145deg, rgba(15, 23, 42"],
 .theme-light :is(.glass-panel, .calc-modal-dialog) :is(div, form)[style*="background: linear-gradient(135deg, rgba(212, 175, 55, 0.18)"] {
-  background: #f1f5f9 !important;
-  border: 1.5px solid #94a3b8 !important;
+  background: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
   color: #0f172a !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
 }
 
 /* 블루 계열 서브 카드 (구독 모델 카드, 제휴카드 설정 박스, Lv.1 안내 박스 등) */
@@ -1044,6 +1044,17 @@ body.theme-light {
   background: transparent !important;
 }
 
+.theme-light .calc-money-unit-label {
+  color: #0f172a !important;
+  font-weight: 900 !important;
+}
+
+.theme-light .calc-input-editable::placeholder,
+.theme-light .calc-money-input-field::placeholder {
+  color: #475569 !important;
+  font-weight: 600 !important;
+}
+
 .theme-light .calc-money-input-field::placeholder {
   color: #64748b !important;
   font-weight: 600 !important;
@@ -1075,27 +1086,27 @@ body.theme-light {
   box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.28);
 }
 
-/* 밝은 테마: 진한 4색(진한 빨강 → 진한 초록 → 진한 파랑 → 진한 검정) 반짝이는 테두리 애니메이션 */
+/* 밝은 테마: 흰 바탕에서 가장 선명하게 대비되는 비비드 4색 (핫마젠타 → 딥오렌지 → 비비드퍼플 → 딥틸) */
 @keyframes jcc-light-bold-border {
   0% {
-    border-color: #dc2626;
-    box-shadow: 0 0 8px rgba(220, 38, 38, 0.45);
+    border-color: #e11d48;
+    box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.22), 0 0 11px rgba(225, 29, 72, 0.36);
   }
   25% {
-    border-color: #15803d;
-    box-shadow: 0 0 8px rgba(21, 128, 61, 0.45);
+    border-color: #ea580c;
+    box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.22), 0 0 11px rgba(234, 88, 12, 0.36);
   }
   50% {
-    border-color: #1d4ed8;
-    box-shadow: 0 0 8px rgba(29, 78, 216, 0.45);
+    border-color: #7c3aed;
+    box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.24), 0 0 11px rgba(124, 58, 237, 0.38);
   }
   75% {
-    border-color: #0f172a;
-    box-shadow: 0 0 8px rgba(15, 23, 42, 0.42);
+    border-color: #0d9488;
+    box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.24), 0 0 11px rgba(13, 148, 136, 0.38);
   }
   100% {
-    border-color: #dc2626;
-    box-shadow: 0 0 8px rgba(220, 38, 38, 0.45);
+    border-color: #e11d48;
+    box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.22), 0 0 11px rgba(225, 29, 72, 0.36);
   }
 }
 
@@ -1110,7 +1121,7 @@ body.theme-light {
 .theme-light label.calc-clickable-label,
 .theme-light label:has(> input[type="checkbox"]:not(:disabled)),
 .theme-light label:has(> input[type="radio"]:not(:disabled)) {
-  border-width: 2px !important;
+  border-width: 2.2px !important;
   border-style: solid !important;
   animation: jcc-light-bold-border 2.85s linear infinite !important;
   transition: transform 0.16s ease, filter 0.16s ease !important;
@@ -1157,17 +1168,17 @@ body.theme-light {
   font-weight: 800 !important;
 }
 
-/* 자동계산 / 결과 표기 칸 (Light Theme - 입력칸과 확연히 구분되는 슬레이트 박스) */
+/* 자동계산 / 결과 표기 칸 (Light Theme - 클릭 불가 영역은 연한 회색 점선으로 정갈하게) */
 .theme-light .calc-display-readonly {
-  background: #e2e8f0 !important;
-  border: 1.5px dashed #475569 !important;
+  background: #f1f5f9 !important;
+  border: 1px dashed #94a3b8 !important;
   color: #0f172a !important;
   font-weight: 700 !important;
 }
 
 .theme-light .calc-badge-auto {
-  background: #cbd5e1 !important;
-  border: 1px solid #475569 !important;
+  background: #e2e8f0 !important;
+  border: 1px solid #94a3b8 !important;
   color: #0f172a !important;
   font-weight: 800 !important;
 }
@@ -1178,16 +1189,9 @@ body.theme-light {
   font-weight: 800 !important;
 }
 
-.theme-light .calc-tag-type.input {
-  background: #dbeafe !important;
-  border: 1.5px solid #2563eb !important;
-  color: #1e3a8a !important;
-}
-
+.theme-light .calc-tag-type.input,
 .theme-light .calc-tag-type.select {
-  background: #f3e8ff !important;
-  border: 1.5px solid #7e22ce !important;
-  color: #581c87 !important;
+  display: none !important;
 }
 
 .theme-light .calc-tag-type.auto {
