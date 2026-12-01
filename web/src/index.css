@@ -1533,7 +1533,13 @@ body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) 
 body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(217, 119, 6)"],
 body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(217, 119, 6)"] *,
 body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(245, 158, 11)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(245, 158, 11)"] * {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(245, 158, 11)"] *,
+body.theme-light button.calc-mode-btn-active,
+body.theme-light button.calc-mode-btn-active *,
+body.theme-light button.calc-mode-btn-active span[style],
+body.theme-light button.calc-mode-btn-active div[style],
+body.theme-light .glass-panel button.calc-mode-btn-active span[style],
+body.theme-light .glass-panel button.calc-mode-btn-active div[style] {
   color: #ffffff !important;
 }
 

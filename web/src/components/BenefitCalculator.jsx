@@ -14916,6 +14916,7 @@ export default function BenefitCalculator({ onBack }) {
           <div style={{ display: 'grid', gridTemplateColumns: canAccessLv2 ? 'repeat(auto-fit, minmax(220px, 1fr))' : '1fr', gap: '0.6rem' }}>
             <button
               type="button"
+              className={!isMixedMode ? 'calc-mode-btn-active' : ''}
               onClick={() => {
                 setCalculatorMode('compare');
                 setActiveQuoteId(null);
@@ -14954,6 +14955,7 @@ export default function BenefitCalculator({ onBack }) {
             {canAccessLv2 && (
               <button
                 type="button"
+                className={isMixedMode ? 'calc-mode-btn-active' : ''}
                 onClick={() => {
                   setCalculatorMode('mixed');
                   setActiveQuoteId(null);
