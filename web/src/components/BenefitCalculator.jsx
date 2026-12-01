@@ -13510,88 +13510,77 @@ export default function BenefitCalculator({ onBack }) {
           </div>
         </div>
 
-        {/* 보관함 구분 탭: [ 🔒 내 개인 보관함 (N) ] vs [ 🌐 팀 공용 보관함 (M) ] (슬라이딩 토글 트랙) */}
+        {/* 보관함 구분 탭: [ 🔒 내 개인 보관함 (나만 보기) ] vs [ 🌐 팀 공용 보관함 (전 직원 공유) ] */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: '0.75rem',
-            padding: '0.6rem 0.8rem',
+            gap: '0.65rem',
+            padding: '0.65rem 0.85rem',
             borderRadius: '12px',
-            background: 'linear-gradient(135deg, rgba(2, 6, 23, 0.75), rgba(15, 23, 42, 0.65))',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            marginBottom: '0.9rem',
-            boxShadow: 'inset 0 1px 3px rgba(0, 0, 0, 0.4)'
+            background:
+              quoteStorageTab === 'private'
+                ? 'linear-gradient(135deg, rgba(6, 78, 59, 0.35), rgba(15, 23, 42, 0.78))'
+                : 'linear-gradient(135deg, rgba(30, 58, 138, 0.38), rgba(15, 23, 42, 0.78))',
+            border:
+              quoteStorageTab === 'private'
+                ? '1.5px solid rgba(16, 185, 129, 0.45)'
+                : '1.5px solid rgba(59, 130, 246, 0.5)',
+            marginBottom: '0.75rem',
+            transition: 'all 0.2s ease'
           }}
         >
-          {/* 슬라이드 세그먼트 토글 컨트롤 */}
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          {/* 보관함 선택 탭 (목록 보기 전환 전용) */}
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
             <div
               style={{
-                position: 'relative',
                 display: 'inline-flex',
                 alignItems: 'center',
+                gap: '0.35rem',
                 padding: '3px',
                 borderRadius: '10px',
-                background: 'rgba(0, 0, 0, 0.55)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.6)'
+                background: 'rgba(2, 6, 23, 0.65)',
+                border: '1px solid rgba(255, 255, 255, 0.12)'
               }}
             >
-              {/* 슬라이딩 백그라운드 인디케이터 */}
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '3px',
-                  bottom: '3px',
-                  left: quoteStorageTab === 'private' ? '3px' : '50%',
-                  width: 'calc(50% - 3px)',
-                  borderRadius: '8px',
-                  background: quoteStorageTab === 'private'
-                    ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.95), rgba(5, 150, 105, 0.9))'
-                    : 'linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(37, 99, 235, 0.9))',
-                  boxShadow: quoteStorageTab === 'private'
-                    ? '0 2px 8px rgba(16, 185, 129, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)'
-                    : '0 2px 8px rgba(59, 130, 246, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)',
-                  transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                  zIndex: 1,
-                  pointerEvents: 'none'
-                }}
-              />
-
               <button
                 type="button"
-                onClick={() => setQuoteStorageTab('private')}
+                onClick={() => {
+                  setQuoteStorageTab('private');
+                  setQuoteSaveScope('private');
+                }}
                 style={{
-                  position: 'relative',
-                  zIndex: 2,
                   height: '36px',
-                  padding: '0 1.1rem',
+                  padding: '0 1rem',
                   borderRadius: '8px',
-                  fontSize: '0.86rem',
-                  fontWeight: quoteStorageTab === 'private' ? 800 : 600,
+                  fontSize: '0.85rem',
+                  fontWeight: quoteStorageTab === 'private' ? 900 : 600,
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.45rem',
-                  border: 'none',
-                  background: 'transparent',
+                  gap: '0.4rem',
+                  border: quoteStorageTab === 'private' ? '1px solid #34d399' : '1px solid transparent',
+                  background:
+                    quoteStorageTab === 'private'
+                      ? 'linear-gradient(135deg, #10b981, #059669)'
+                      : 'transparent',
                   color: quoteStorageTab === 'private' ? '#ffffff' : '#94a3b8',
-                  transition: 'color 0.2s ease',
+                  boxShadow: quoteStorageTab === 'private' ? '0 2px 10px rgba(16, 185, 129, 0.4)' : 'none',
+                  transition: 'all 0.18s ease',
                   userSelect: 'none'
                 }}
               >
-                <Lock size={15} style={{ filter: quoteStorageTab === 'private' ? 'drop-shadow(0 1px 2px rgba(0,0,0,0.5))' : 'none' }} />
+                <Lock size={14} />
                 <span>내 개인 보관함</span>
                 <span
                   style={{
                     fontSize: '0.72rem',
-                    padding: '0.1rem 0.48rem',
+                    padding: '0.08rem 0.45rem',
                     borderRadius: '999px',
-                    background: quoteStorageTab === 'private' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255,255,255,0.1)',
-                    color: quoteStorageTab === 'private' ? '#a7f3d0' : '#cbd5e1',
+                    background: quoteStorageTab === 'private' ? 'rgba(0, 0, 0, 0.28)' : 'rgba(255,255,255,0.1)',
+                    color: quoteStorageTab === 'private' ? '#d1fae5' : '#cbd5e1',
                     fontWeight: 800
                   }}
                 >
@@ -13601,35 +13590,40 @@ export default function BenefitCalculator({ onBack }) {
 
               <button
                 type="button"
-                onClick={() => setQuoteStorageTab('public')}
+                onClick={() => {
+                  setQuoteStorageTab('public');
+                  setQuoteSaveScope('public');
+                }}
                 style={{
-                  position: 'relative',
-                  zIndex: 2,
                   height: '36px',
-                  padding: '0 1.1rem',
+                  padding: '0 1rem',
                   borderRadius: '8px',
-                  fontSize: '0.86rem',
-                  fontWeight: quoteStorageTab === 'public' ? 800 : 600,
+                  fontSize: '0.85rem',
+                  fontWeight: quoteStorageTab === 'public' ? 900 : 600,
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.45rem',
-                  border: 'none',
-                  background: 'transparent',
+                  gap: '0.4rem',
+                  border: quoteStorageTab === 'public' ? '1px solid #60a5fa' : '1px solid transparent',
+                  background:
+                    quoteStorageTab === 'public'
+                      ? 'linear-gradient(135deg, #3b82f6, #2563eb)'
+                      : 'transparent',
                   color: quoteStorageTab === 'public' ? '#ffffff' : '#94a3b8',
-                  transition: 'color 0.2s ease',
+                  boxShadow: quoteStorageTab === 'public' ? '0 2px 10px rgba(59, 130, 246, 0.4)' : 'none',
+                  transition: 'all 0.18s ease',
                   userSelect: 'none'
                 }}
               >
-                <Globe size={15} style={{ filter: quoteStorageTab === 'public' ? 'drop-shadow(0 1px 2px rgba(0,0,0,0.5))' : 'none' }} />
+                <Globe size={14} />
                 <span>팀 공용 보관함</span>
                 <span
                   style={{
                     fontSize: '0.72rem',
-                    padding: '0.1rem 0.48rem',
+                    padding: '0.08rem 0.45rem',
                     borderRadius: '999px',
-                    background: quoteStorageTab === 'public' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255,255,255,0.1)',
-                    color: quoteStorageTab === 'public' ? '#bfdbfe' : '#cbd5e1',
+                    background: quoteStorageTab === 'public' ? 'rgba(0, 0, 0, 0.28)' : 'rgba(255,255,255,0.1)',
+                    color: quoteStorageTab === 'public' ? '#dbeafe' : '#cbd5e1',
                     fontWeight: 800
                   }}
                 >
@@ -13638,22 +13632,30 @@ export default function BenefitCalculator({ onBack }) {
               </button>
             </div>
 
-            {/* 슬라이드 전환 안내 뱃지 */}
+            {/* 현재 보고 있는 보관함 성격 명확 안내 배지 */}
             <span
               style={{
-                fontSize: '0.74rem',
-                color: '#94a3b8',
-                background: 'rgba(255, 255, 255, 0.05)',
-                padding: '0.2rem 0.55rem',
-                borderRadius: '6px',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                fontSize: '0.75rem',
+                fontWeight: 800,
+                color: quoteStorageTab === 'private' ? '#6ee7b7' : '#93c5fd',
+                background:
+                  quoteStorageTab === 'private'
+                    ? 'rgba(16, 185, 129, 0.14)'
+                    : 'rgba(59, 130, 246, 0.16)',
+                padding: '0.24rem 0.65rem',
+                borderRadius: '999px',
+                border:
+                  quoteStorageTab === 'private'
+                    ? '1px solid rgba(16, 185, 129, 0.35)'
+                    : '1px solid rgba(59, 130, 246, 0.4)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.3rem'
               }}
             >
-              <span>⇄</span>
-              <span>원클릭 슬라이드 전환</span>
+              {quoteStorageTab === 'private'
+                ? '🔒 나만 볼 수 있는 개인 공간'
+                : '🌐 지점 전 직원 공유 공간'}
             </span>
           </div>
 
@@ -13703,70 +13705,13 @@ export default function BenefitCalculator({ onBack }) {
           )}
         </div>
 
-        {/* 현재 견적 저장 입력줄 및 저장 위치 토글 */}
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              padding: '2px',
-              borderRadius: '8px',
-              background: 'rgba(0, 0, 0, 0.4)',
-              border: '1px solid rgba(255, 255, 255, 0.1)'
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setQuoteSaveScope('private')}
-              title="현재 작성한 견적을 내 개인 보관함에 저장합니다."
-              style={{
-                height: '34px',
-                padding: '0 0.75rem',
-                borderRadius: '6px',
-                fontSize: '0.78rem',
-                fontWeight: quoteSaveScope === 'private' ? 800 : 600,
-                border: 'none',
-                background: quoteSaveScope === 'private' ? '#10b981' : 'transparent',
-                color: quoteSaveScope === 'private' ? '#042f24' : '#94a3b8',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem'
-              }}
-            >
-              <Lock size={12} /> 개인저장
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuoteSaveScope('public')}
-              title="지점 모든 매니저가 공유할 수 있는 팀 공용 보관함에 저장합니다."
-              style={{
-                height: '34px',
-                padding: '0 0.75rem',
-                borderRadius: '6px',
-                fontSize: '0.78rem',
-                fontWeight: quoteSaveScope === 'public' ? 800 : 600,
-                border: 'none',
-                background: quoteSaveScope === 'public' ? '#3b82f6' : 'transparent',
-                color: quoteSaveScope === 'public' ? '#0f172a' : '#94a3b8',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem'
-              }}
-            >
-              <Globe size={12} /> 공용저장
-            </button>
-          </div>
-
+        {/* 현재 견적 원클릭 저장 바 (중복 토글 제거 -> 입력 후 [개인 저장] 또는 [공용 저장] 1회 클릭으로 완료) */}
+        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <input
             type="text"
             value={quoteTitleInput}
             onChange={(e) => setQuoteTitleInput(e.target.value)}
-            placeholder={
-              quoteSaveScope === 'private'
-                ? "내 개인 견적 이름 (비워두면 '고객성함 · 품목'으로 자동 생성)"
-                : "팀 공용 견적 이름 (예: 신혼 4대 패키지 / 입주 필수 세트)"
-            }
+            placeholder="견적 이름 입력 (비워두면 '고객성함 · 품목'으로 자동 생성)"
             className="calc-input-editable"
             style={{
               ...textInputStyle,
@@ -13780,29 +13725,53 @@ export default function BenefitCalculator({ onBack }) {
           />
           <button
             type="button"
-            onClick={() => handleSaveNewQuote(undefined, quoteSaveScope)}
+            onClick={() => handleSaveNewQuote(undefined, 'private')}
+            title="나만 볼 수 있는 내 개인 보관함에 즉시 저장합니다."
             style={{
               height: '38px',
-              background:
-                quoteSaveScope === 'private'
-                  ? 'linear-gradient(135deg, #10b981, #059669)'
-                  : 'linear-gradient(135deg, #3b82f6, #2563eb)',
-              border: 'none',
-              color: 'white',
+              background: 'linear-gradient(135deg, #10b981, #059669)',
+              border: '1px solid rgba(52, 211, 153, 0.55)',
+              color: '#ffffff',
               borderRadius: '8px',
-              padding: '0 1rem',
+              padding: '0 0.95rem',
               fontSize: '0.83rem',
               fontWeight: 800,
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.38rem',
+              gap: '0.35rem',
               whiteSpace: 'nowrap',
-              boxSizing: 'border-box'
+              boxSizing: 'border-box',
+              boxShadow: '0 2px 8px rgba(16, 185, 129, 0.28)'
             }}
           >
-            <Save size={14} />
-            {quoteSaveScope === 'private' ? '🔒 내 개인 보관함에 저장' : '🌐 팀 공용 보관함에 저장'}
+            <Lock size={13} />
+            <span>개인 저장</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSaveNewQuote(undefined, 'public')}
+            title="지점 전 직원이 함께 보는 팀 공용 보관함에 즉시 저장합니다."
+            style={{
+              height: '38px',
+              background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
+              border: '1px solid rgba(96, 165, 250, 0.55)',
+              color: '#ffffff',
+              borderRadius: '8px',
+              padding: '0 0.95rem',
+              fontSize: '0.83rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              whiteSpace: 'nowrap',
+              boxSizing: 'border-box',
+              boxShadow: '0 2px 8px rgba(59, 130, 246, 0.28)'
+            }}
+          >
+            <Globe size={13} />
+            <span>공용 저장</span>
           </button>
           {activeQuoteId && (
             <button
@@ -13814,18 +13783,18 @@ export default function BenefitCalculator({ onBack }) {
                 border: '1px solid var(--accent-gold)',
                 color: 'var(--accent-gold-light)',
                 borderRadius: '8px',
-                padding: '0 0.9rem',
-                fontSize: '0.83rem',
+                padding: '0 0.85rem',
+                fontSize: '0.82rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.35rem',
+                gap: '0.32rem',
                 whiteSpace: 'nowrap',
                 boxSizing: 'border-box'
               }}
             >
-              <Save size={14} /> 선택 견적 덮어쓰기
+              <Save size={14} /> 덮어쓰기
             </button>
           )}
         </div>
