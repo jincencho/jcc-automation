@@ -14367,7 +14367,7 @@ export default function BenefitCalculator({ onBack }) {
           {/* 관리자(admin)일 때 개인 보관함 매니저별 필터 선택기 */}
           {isAdminUser && quoteStorageTab === 'private' && (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <span style={{ fontSize: '0.76rem', color: '#cbd5e1', fontWeight: 600 }}>매니저 필터:</span>
+              <span className="calc-force-white-text" style={{ fontSize: '0.78rem', color: '#ffffff', fontWeight: 800 }}>매니저 필터:</span>
               <select
                 value={adminFilterManager}
                 onChange={(e) => setAdminFilterManager(e.target.value)}
