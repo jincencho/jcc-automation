@@ -10777,83 +10777,79 @@ export default function BenefitCalculator({ onBack }) {
         </div>
       )}
 
-      {/* 계산기 모드 탭 바: Lv.1 계정에게는 2번 계산기 탭 자체를 노출하지 않음! */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          padding: '0.35rem',
-          background: 'rgba(15, 23, 42, 0.85)',
-          border: '1px solid var(--glass-border)',
-          borderRadius: '12px',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
-          flexWrap: 'wrap'
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            setCalculatorMode('compare');
-            setActiveQuoteId(null);
-            setQuoteTitleInput('');
-            setSaveNotice('');
-          }}
+      {/* 1·2번 계산기 선택은 STEP 2 '상담 유형 및 기본 정보'로 통합됨 (결과 화면에서만 빠른 전환 표시) */}
+      {step === 'result' && (
+        <div
           style={{
-            flex: '1 1 140px',
-            minHeight: '44px',
-            padding: '0.45rem 0.75rem',
-            borderRadius: '8px',
-            border: 'none',
-            background: !isMixedMode ? 'linear-gradient(135deg, #1e3a8a, #2563eb)' : 'transparent',
-            color: !isMixedMode ? '#ffffff' : 'var(--text-secondary)',
-            fontWeight: 800,
-            fontSize: '0.88rem',
-            cursor: 'pointer',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.45rem',
-            boxShadow: !isMixedMode ? '0 4px 12px rgba(37, 99, 235, 0.35)' : 'none',
-            transition: 'all 0.2s',
-            lineHeight: 1.3
+            gap: '0.5rem',
+            padding: '0.35rem',
+            background: 'rgba(15, 23, 42, 0.85)',
+            border: '1px solid var(--glass-border)',
+            borderRadius: '12px',
+            boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
+            flexWrap: 'wrap'
           }}
         >
-          <Scale size={17} /> 1번 구독 비교 계산기
-        </button>
-
-        {canAccessLv2 && (
           <button
             type="button"
             onClick={() => {
-              setCalculatorMode('mixed');
+              setCalculatorMode('compare');
               setActiveQuoteId(null);
               setQuoteTitleInput('');
               setSaveNotice('');
             }}
             style={{
               flex: '1 1 140px',
-              minHeight: '44px',
-              padding: '0.45rem 0.75rem',
+              minHeight: '40px',
+              padding: '0.4rem 0.75rem',
               borderRadius: '8px',
               border: 'none',
-              background: isMixedMode ? 'linear-gradient(135deg, #059669, #10b981)' : 'transparent',
-              color: isMixedMode ? '#ffffff' : 'var(--text-secondary)',
+              background: !isMixedMode ? 'linear-gradient(135deg, #1e3a8a, #2563eb)' : 'transparent',
+              color: !isMixedMode ? '#ffffff' : 'var(--text-secondary)',
               fontWeight: 800,
-              fontSize: '0.88rem',
+              fontSize: '0.86rem',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '0.45rem',
-              boxShadow: isMixedMode ? '0 4px 12px rgba(16, 185, 129, 0.35)' : 'none',
-              transition: 'all 0.2s',
-              lineHeight: 1.3
+              gap: '0.45rem'
             }}
           >
-            <Layers size={17} /> 2번 구독 포함 계산기
+            <Scale size={16} /> 1번 구독 비교 계산기
           </button>
-        )}
-      </div>
+
+          {canAccessLv2 && (
+            <button
+              type="button"
+              onClick={() => {
+                setCalculatorMode('mixed');
+                setActiveQuoteId(null);
+                setQuoteTitleInput('');
+                setSaveNotice('');
+              }}
+              style={{
+                flex: '1 1 140px',
+                minHeight: '40px',
+                padding: '0.4rem 0.75rem',
+                borderRadius: '8px',
+                border: 'none',
+                background: isMixedMode ? 'linear-gradient(135deg, #059669, #10b981)' : 'transparent',
+                color: isMixedMode ? '#ffffff' : 'var(--text-secondary)',
+                fontWeight: 800,
+                fontSize: '0.86rem',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem'
+              }}
+            >
+              <Layers size={16} /> 2번 구독 포함 계산기
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -13966,24 +13962,24 @@ export default function BenefitCalculator({ onBack }) {
         </div>
       </div>
 
-      {/* 타이틀 영역 */}
-      <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+      {/* 타이틀 영역 (간결화) */}
+      <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
         <div
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.45rem',
-            padding: '0.35rem 1rem',
+            padding: '0.32rem 0.95rem',
             borderRadius: '100px',
             background: 'rgba(212, 175, 55, 0.12)',
             border: '1px solid var(--accent-gold)',
             color: 'var(--accent-gold-light)',
-            fontSize: '0.82rem',
+            fontSize: '0.8rem',
             fontWeight: 700,
-            marginBottom: '0.75rem'
+            marginBottom: '0.5rem'
           }}
         >
-          <Calculator size={15} /> JCC SMART BENEFIT CALCULATOR
+          <Calculator size={15} /> {isAdminUser ? 'JCC SMART BENEFIT CALCULATOR' : '삼성스토어 통합진주 스마트 혜택 계산기'}
           <span
             style={{
               fontSize: '0.70rem',
@@ -14036,9 +14032,22 @@ export default function BenefitCalculator({ onBack }) {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 900,
+                padding: '0.18rem 0.55rem',
+                borderRadius: '6px',
+                background: 'linear-gradient(135deg, #10b981, #059669)',
+                color: '#ffffff',
+                letterSpacing: '0.02em'
+              }}
+            >
+              STEP 1
+            </span>
             <FolderOpen size={19} style={{ color: '#34d399' }} />
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#a7f3d0', margin: 0 }}>
-              {isMixedMode ? '2번 견적 보관함' : '1번 견적 보관함'}
+              {isMixedMode ? '견적 보관함 (2번 구독 포함)' : '견적 보관함 (1번 구독 비교)'}
             </h3>
 
             {/* 현재 로그인 매니저 배지 */}
@@ -14782,17 +14791,128 @@ export default function BenefitCalculator({ onBack }) {
         )}
       </div>
 
-      {/* 1) 고객 및 상담 기본 정보 패널 */}
+      {/* STEP 2) 상담 유형(계산기 선택 + 행사 유형) 및 기본 정보 패널 */}
       <div className="glass-panel calc-no-hover" style={{ padding: '1.5rem', marginBottom: '1.75rem', borderTop: '3px solid var(--accent-gold)' }}>
-        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--accent-gold-light)' }}>
-          <FileCheck2 size={19} /> 상담 및 출력 기본 정보
+        <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.55rem', color: 'var(--accent-gold-light)', flexWrap: 'wrap' }}>
+          <span
+            style={{
+              fontSize: '0.72rem',
+              fontWeight: 900,
+              padding: '0.18rem 0.55rem',
+              borderRadius: '6px',
+              background: 'linear-gradient(135deg, #d97706, #f59e0b)',
+              color: '#ffffff',
+              letterSpacing: '0.02em'
+            }}
+          >
+            STEP 2
+          </span>
+          <FileCheck2 size={19} /> 상담 유형 및 기본 정보
         </h3>
 
-        {/* 행사 유형 선택 (혼수 · 입주 · 이사 · 일반) */}
+        {/* ① 구독 계산기 유형 선택 (1번 구독 비교 / 2번 구독 포함) — 상담유형 패널로 통합 */}
+        <div
+          style={{
+            marginBottom: '1rem',
+            padding: '0.9rem 1.1rem',
+            background: 'rgba(15, 23, 42, 0.72)',
+            borderRadius: '12px',
+            border: '1px solid rgba(59, 130, 246, 0.35)'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.4rem' }}>
+            <span style={{ fontSize: '0.9rem', fontWeight: 800, color: '#93c5fd', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Calculator size={16} /> ① 계산기 유형 선택
+            </span>
+            <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+              상담 방식에 맞춰 1번(비교) 또는 2번(복합 설계)을 선택하세요.
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: canAccessLv2 ? 'repeat(auto-fit, minmax(220px, 1fr))' : '1fr', gap: '0.6rem' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setCalculatorMode('compare');
+                setActiveQuoteId(null);
+                setQuoteTitleInput('');
+                setSaveNotice('');
+              }}
+              style={{
+                padding: '0.7rem 0.95rem',
+                borderRadius: '10px',
+                border: !isMixedMode ? '2px solid #60a5fa' : '1.5px solid rgba(255, 255, 255, 0.14)',
+                background: !isMixedMode
+                  ? 'linear-gradient(135deg, rgba(30, 58, 138, 0.95), rgba(37, 99, 235, 0.9))'
+                  : 'rgba(15, 23, 42, 0.65)',
+                color: !isMixedMode ? '#ffffff' : '#94a3b8',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                gap: '0.2rem',
+                boxShadow: !isMixedMode ? '0 4px 14px rgba(37, 99, 235, 0.35)' : 'none',
+                transition: 'all 0.2s ease',
+                textAlign: 'left'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 900, fontSize: '0.9rem' }}>
+                  <Scale size={16} /> 1번 구독 비교 계산기
+                </span>
+                {!isMixedMode && <span style={{ fontSize: '0.74rem', fontWeight: 900, color: '#bfdbfe' }}>✓ 선택됨</span>}
+              </div>
+              <span style={{ fontSize: '0.74rem', color: !isMixedMode ? '#dbeafe' : '#64748b' }}>
+                일반구매 vs 삼성 AI구독 1:1 혜택 비교 견적
+              </span>
+            </button>
+
+            {canAccessLv2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCalculatorMode('mixed');
+                  setActiveQuoteId(null);
+                  setQuoteTitleInput('');
+                  setSaveNotice('');
+                }}
+                style={{
+                  padding: '0.7rem 0.95rem',
+                  borderRadius: '10px',
+                  border: isMixedMode ? '2px solid #34d399' : '1.5px solid rgba(255, 255, 255, 0.14)',
+                  background: isMixedMode
+                    ? 'linear-gradient(135deg, rgba(5, 150, 105, 0.95), rgba(16, 185, 129, 0.9))'
+                    : 'rgba(15, 23, 42, 0.65)',
+                  color: isMixedMode ? '#ffffff' : '#94a3b8',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                  gap: '0.2rem',
+                  boxShadow: isMixedMode ? '0 4px 14px rgba(16, 185, 129, 0.35)' : 'none',
+                  transition: 'all 0.2s ease',
+                  textAlign: 'left'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 900, fontSize: '0.9rem' }}>
+                    <Layers size={16} /> 2번 구독 포함 계산기
+                  </span>
+                  {isMixedMode && <span style={{ fontSize: '0.74rem', fontWeight: 900, color: '#d1fae5' }}>✓ 선택됨</span>}
+                </div>
+                <span style={{ fontSize: '0.74rem', color: isMixedMode ? '#d1fae5' : '#64748b' }}>
+                  일반구매 + AI구독 복합 결합 및 백화점/POS 맞춤 설계
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* ② 행사 유형 선택 (혼수 · 입주 · 이사 · 일반) */}
         <div style={{ marginBottom: '1.25rem', padding: '1rem 1.15rem', background: 'rgba(255, 255, 255, 0.04)', borderRadius: '12px', border: '1px solid rgba(212, 175, 55, 0.35)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--accent-gold-light)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Award size={16} /> 행사 유형 선택 (혼수 · 입주 · 이사 · 일반)
+              <Award size={16} /> ② 행사 유형 선택 (혼수 · 입주 · 이사 · 일반)
             </span>
             <span style={{ fontSize: '0.78rem', color: '#93c5fd' }}>
               ※ 서류 증빙 조건은 아래 각 혜택 정책(캐시백·상품권·특별할인)에서 개별 체크합니다.
