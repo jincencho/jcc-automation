@@ -1574,9 +1574,35 @@ body.theme-light #root .glass-panel button.calc-mode-btn-active,
 body.theme-light #root .glass-panel button.calc-mode-btn-active *,
 body.theme-light #root .glass-panel button.calc-mode-btn-active span[style],
 body.theme-light #root .glass-panel button.calc-mode-btn-active div[style],
+body.theme-light #root .glass-panel .calc-filled-white-btn,
+body.theme-light #root .glass-panel .calc-filled-white-btn *,
+body.theme-light #root .glass-panel .calc-filled-white-btn span[style],
 body.theme-light #root .glass-panel .calc-force-white-text,
-body.theme-light #root .glass-panel span.calc-force-white-text[style] {
+body.theme-light #root .glass-panel span.calc-force-white-text[style],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(16, 185, 129)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(16, 185, 129)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(5, 150, 105)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(5, 150, 105)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(37, 99, 235)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(37, 99, 235)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(59, 130, 246)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(59, 130, 246)"] * {
   color: #ffffff !important;
+}
+
+/* 밝은 테마: 개인/팀 공용 보관함 갯수 배지 고대비 (비활성 시 딥네이비+흰글자, 활성 시 짙은 반투명+흰글자) */
+body.theme-light #root .glass-panel span.calc-tab-count-badge[style] {
+  background: #1e293b !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+}
+
+body.theme-light #root .glass-panel .calc-filled-white-btn span.calc-tab-count-badge[style] {
+  background: rgba(0, 0, 0, 0.36) !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
 }
 
 /* 상단 모드 전환 탭 바 & 상단 액션 버튼 (Light Theme) */

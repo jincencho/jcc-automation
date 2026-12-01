@@ -1540,20 +1540,6 @@ export default function BenefitCalculator({ onBack }) {
     }
   });
 
-  useEffect(() => {
-    try {
-      if (typeof document !== 'undefined') {
-        if (themeMode === 'light') {
-          document.body.classList.add('theme-light');
-          document.documentElement.setAttribute('data-theme', 'light');
-        } else {
-          document.body.classList.remove('theme-light');
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
-      }
-    } catch {}
-  }, [themeMode]);
-
   const handleToggleTheme = () => {
     const next = themeMode === 'light' ? 'dark' : 'light';
     setThemeMode(next);
@@ -1665,6 +1651,31 @@ export default function BenefitCalculator({ onBack }) {
 
   // 화면 전환 ('input' | 'result')
   const [step, setStep] = useState('input');
+
+  // 밝은 테마는 오직 혜택계산기 입력 화면(step === 'input')에서만 적용 (견적서 결과/출력 및 홈·타 메뉴는 다크모드 원형 강제 유지)
+  useEffect(() => {
+    try {
+      if (typeof document !== 'undefined') {
+        const shouldUseLight =
+          themeMode === 'light' && step === 'input' && isAuthenticated && !isScreenLocked;
+        if (shouldUseLight) {
+          document.body.classList.add('theme-light');
+          document.documentElement.setAttribute('data-theme', 'light');
+        } else {
+          document.body.classList.remove('theme-light');
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      }
+    } catch {}
+    return () => {
+      try {
+        if (typeof document !== 'undefined') {
+          document.body.classList.remove('theme-light');
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch {}
+    };
+  }, [themeMode, step, isAuthenticated, isScreenLocked]);
   // 계산기 모드 ('compare': 일반구매 vs 구독 비교 계산기 | 'mixed': 일반+구독 혼합 견적기)
   const [calculatorMode, setCalculatorMode] = useState('compare');
   // Lv.1 계정은 어떠한 경우에도 2번 계산기(isMixedMode)가 활성화되거나 노출되지 않도록 원천 차단
@@ -10927,7 +10938,7 @@ export default function BenefitCalculator({ onBack }) {
     const checkedPoints = checkpoints.filter((c) => c.checked && (hasCareService || c.id !== 'cp3'));
 
     return (
-      <section className={`calc-result-section ${themeMode === 'light' ? 'theme-light' : 'theme-dark'}`} style={{ paddingTop: '1.5rem', paddingBottom: '5rem' }}>
+      <section className="calc-result-section theme-dark" style={{ paddingTop: '1.5rem', paddingBottom: '5rem' }}>
         {/* 상단 컨트롤 바 (인쇄 시 숨김) */}
         <div
           className="container no-print"
@@ -11106,6 +11117,7 @@ export default function BenefitCalculator({ onBack }) {
 
             <button
               type="button"
+              className="calc-filled-white-btn"
               onClick={handleExportAsPdf}
               disabled={isExportingPdf}
               style={{
@@ -13578,6 +13590,7 @@ export default function BenefitCalculator({ onBack }) {
           </button>
           <button
             type="button"
+            className="calc-filled-white-btn"
             onClick={handleExportAsPdf}
             disabled={isExportingPdf}
             style={{
@@ -14238,6 +14251,7 @@ export default function BenefitCalculator({ onBack }) {
             >
               <button
                 type="button"
+                className={quoteStorageTab === 'private' ? 'calc-filled-white-btn' : ''}
                 onClick={() => {
                   setQuoteStorageTab('private');
                   setQuoteSaveScope('private');
@@ -14266,13 +14280,14 @@ export default function BenefitCalculator({ onBack }) {
                 <Lock size={14} />
                 <span>내 개인 보관함</span>
                 <span
+                  className="calc-tab-count-badge"
                   style={{
-                    fontSize: '0.72rem',
-                    padding: '0.08rem 0.45rem',
+                    fontSize: '0.74rem',
+                    padding: '0.1rem 0.5rem',
                     borderRadius: '999px',
-                    background: quoteStorageTab === 'private' ? 'rgba(0, 0, 0, 0.28)' : 'rgba(255,255,255,0.1)',
-                    color: quoteStorageTab === 'private' ? '#d1fae5' : '#cbd5e1',
-                    fontWeight: 800
+                    background: quoteStorageTab === 'private' ? 'rgba(0, 0, 0, 0.35)' : 'rgba(15, 23, 42, 0.78)',
+                    color: '#ffffff',
+                    fontWeight: 900
                   }}
                 >
                   {currentManagerPrivateQuotes.length}
@@ -14281,6 +14296,7 @@ export default function BenefitCalculator({ onBack }) {
 
               <button
                 type="button"
+                className={quoteStorageTab === 'public' ? 'calc-filled-white-btn' : ''}
                 onClick={() => {
                   setQuoteStorageTab('public');
                   setQuoteSaveScope('public');
@@ -14309,13 +14325,14 @@ export default function BenefitCalculator({ onBack }) {
                 <Globe size={14} />
                 <span>팀 공용 보관함</span>
                 <span
+                  className="calc-tab-count-badge"
                   style={{
-                    fontSize: '0.72rem',
-                    padding: '0.08rem 0.45rem',
+                    fontSize: '0.74rem',
+                    padding: '0.1rem 0.5rem',
                     borderRadius: '999px',
-                    background: quoteStorageTab === 'public' ? 'rgba(0, 0, 0, 0.28)' : 'rgba(255,255,255,0.1)',
-                    color: quoteStorageTab === 'public' ? '#dbeafe' : '#cbd5e1',
-                    fontWeight: 800
+                    background: quoteStorageTab === 'public' ? 'rgba(0, 0, 0, 0.35)' : 'rgba(15, 23, 42, 0.78)',
+                    color: '#ffffff',
+                    fontWeight: 900
                   }}
                 >
                   {publicQuotes.length}
