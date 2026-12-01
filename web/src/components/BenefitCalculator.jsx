@@ -5815,6 +5815,10 @@ export default function BenefitCalculator({ onBack }) {
 
   const handleToggleQuoteScope = (quote) => {
     const isCurrentlyPrivate = quote.scope === 'private' || quote.data?.scope === 'private';
+    if (!isCurrentlyPrivate && !isAdminUser) {
+      alert('팀 공용 보관함 견적을 개인 보관함으로 이동(제거)하는 기능은 관리자 전용입니다.\n(불러오기 및 수정 덮어쓰기는 자유롭게 이용 가능합니다.)');
+      return;
+    }
     const nextScope = isCurrentlyPrivate ? 'public' : 'private';
     const nextLabel = nextScope === 'public' ? '팀 공용' : '내 개인';
     if (!window.confirm(`'${quote.title}' 견적을 [${nextLabel} 보관함]으로 전환하시겠습니까?\n(${nextScope === 'public' ? '지점 내 모든 매니저가 함께 볼 수 있습니다.' : '나만 볼 수 있는 개인 보관함으로 이동합니다.'})`)) return;
@@ -5849,6 +5853,13 @@ export default function BenefitCalculator({ onBack }) {
   };
 
   const handleDeleteQuote = (id, title) => {
+    const targetQuote = savedQuotes.find((q) => q.id === id);
+    const isTargetPublic =
+      !targetQuote || (targetQuote.scope !== 'private' && targetQuote.data?.scope !== 'private');
+    if (isTargetPublic && !isAdminUser) {
+      alert('팀 공용 보관함의 견적 삭제는 관리자 전용 기능입니다.\n(일반 매니저님은 불러오기 및 수정 덮어쓰기만 가능합니다.)');
+      return;
+    }
     if (!window.confirm(`'${title}' 견적을 보관함에서 삭제하시겠습니까?`)) return;
     setSavedQuotes((prev) => prev.filter((q) => q.id !== id));
     if (activeQuoteId === id) {
@@ -14416,7 +14427,7 @@ export default function BenefitCalculator({ onBack }) {
                 boxSizing: 'border-box'
               }}
             >
-              <Save size={14} /> 덮어쓰기
+              <Save size={14} /> 수정 저장(덮어쓰기)
             </button>
           )}
         </div>
@@ -14712,45 +14723,49 @@ export default function BenefitCalculator({ onBack }) {
                         >
                           {isSelected ? '적용중' : '불러오기'}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleQuoteScope(q)}
-                          title={isQuotePrivate ? '팀 공용 보관함으로 전환하여 다른 매니저들과 공유합니다.' : '내 개인 보관함으로 전환합니다.'}
-                          style={{
-                            background: 'rgba(255, 255, 255, 0.07)',
-                            border: '1px solid rgba(255, 255, 255, 0.15)',
-                            color: isQuotePrivate ? '#93c5fd' : '#6ee7b7',
-                            borderRadius: '6px',
-                            padding: '0.28rem 0.48rem',
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.2rem'
-                          }}
-                        >
-                          {isQuotePrivate ? <Globe size={11} /> : <Lock size={11} />}
-                          {isQuotePrivate ? '공용전환' : '개인전환'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteQuote(q.id, q.title)}
-                          title="삭제"
-                          style={{
-                            background: 'rgba(239, 68, 68, 0.12)',
-                            border: '1px solid rgba(239, 68, 68, 0.3)',
-                            color: '#fca5a5',
-                            borderRadius: '6px',
-                            padding: '0.28rem 0.42rem',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                          }}
-                        >
-                          <Trash2 size={13} />
-                        </button>
+                        {(isQuotePrivate || isAdminUser) && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleQuoteScope(q)}
+                            title={isQuotePrivate ? '팀 공용 보관함으로 전환하여 다른 매니저들과 공유합니다.' : '내 개인 보관함으로 전환합니다. (관리자 전용)'}
+                            style={{
+                              background: 'rgba(255, 255, 255, 0.07)',
+                              border: '1px solid rgba(255, 255, 255, 0.15)',
+                              color: isQuotePrivate ? '#93c5fd' : '#6ee7b7',
+                              borderRadius: '6px',
+                              padding: '0.28rem 0.48rem',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.2rem'
+                            }}
+                          >
+                            {isQuotePrivate ? <Globe size={11} /> : <Lock size={11} />}
+                            {isQuotePrivate ? '공용전환' : '개인전환'}
+                          </button>
+                        )}
+                        {(isQuotePrivate || isAdminUser) && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteQuote(q.id, q.title)}
+                            title={isQuotePrivate ? '삭제' : '삭제 (관리자 전용)'}
+                            style={{
+                              background: 'rgba(239, 68, 68, 0.12)',
+                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              color: '#fca5a5',
+                              borderRadius: '6px',
+                              padding: '0.28rem 0.42rem',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -21652,45 +21667,49 @@ export default function BenefitCalculator({ onBack }) {
                               >
                                 {isSelected ? '✓ 적용중' : '불러오기'}
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleQuoteScope(q)}
-                                title={isQuotePrivate ? '팀 공용 보관함으로 전환' : '내 개인 보관함으로 전환'}
-                                style={{
-                                  background: 'rgba(255, 255, 255, 0.08)',
-                                  border: '1px solid rgba(255, 255, 255, 0.18)',
-                                  color: isQuotePrivate ? '#93c5fd' : '#6ee7b7',
-                                  borderRadius: '6px',
-                                  padding: '0.34rem 0.55rem',
-                                  fontSize: '0.74rem',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.2rem'
-                                }}
-                              >
-                                {isQuotePrivate ? <Globe size={11} /> : <Lock size={11} />}
-                                {isQuotePrivate ? '공용전환' : '개인전환'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteQuote(q.id, q.title)}
-                                title="삭제"
-                                style={{
-                                  background: 'rgba(239, 68, 68, 0.14)',
-                                  border: '1px solid rgba(239, 68, 68, 0.35)',
-                                  color: '#fca5a5',
-                                  borderRadius: '6px',
-                                  padding: '0.34rem 0.48rem',
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center'
-                                }}
-                              >
-                                <Trash2 size={13} />
-                              </button>
+                              {(isQuotePrivate || isAdminUser) && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleQuoteScope(q)}
+                                  title={isQuotePrivate ? '팀 공용 보관함으로 전환' : '내 개인 보관함으로 전환 (관리자 전용)'}
+                                  style={{
+                                    background: 'rgba(255, 255, 255, 0.08)',
+                                    border: '1px solid rgba(255, 255, 255, 0.18)',
+                                    color: isQuotePrivate ? '#93c5fd' : '#6ee7b7',
+                                    borderRadius: '6px',
+                                    padding: '0.34rem 0.55rem',
+                                    fontSize: '0.74rem',
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.2rem'
+                                  }}
+                                >
+                                  {isQuotePrivate ? <Globe size={11} /> : <Lock size={11} />}
+                                  {isQuotePrivate ? '공용전환' : '개인전환'}
+                                </button>
+                              )}
+                              {(isQuotePrivate || isAdminUser) && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteQuote(q.id, q.title)}
+                                  title={isQuotePrivate ? '삭제' : '삭제 (관리자 전용)'}
+                                  style={{
+                                    background: 'rgba(239, 68, 68, 0.14)',
+                                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                                    color: '#fca5a5',
+                                    borderRadius: '6px',
+                                    padding: '0.34rem 0.48rem',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              )}
                             </div>
                           </div>
                         </div>
