@@ -8947,10 +8947,309 @@ export default function BenefitCalculator({ onBack }) {
   const renderCardPolicyModal = () => {
     if (!showCardPolicyModal) return null;
 
-    const policyImgBase = (typeof window !== 'undefined' && window.__JCC_IS_OFFLINE__)
-      ? 'https://jcc-band.vercel.app/images'
-      : '/images';
-    const policyImageSrc = `${policyImgBase}/card_policy_2026_12.png`;
+    const modalAvailWidth = typeof window !== 'undefined'
+      ? Math.max(320, Math.min(window.innerWidth * 0.96, 1280) - 64)
+      : 1180;
+    const fitZoom = Math.min(1, modalAvailWidth / 1700);
+
+    // 자체 내장 26.12월 고해상도 벡터/DOM 정책표 (사내망·오프라인 HTML 100% 무결성 보장)
+    const renderPolicyGraphicSheet = (domId) => {
+      const sheetTh = {
+        border: '1px solid #cbd5e1',
+        textAlign: 'center',
+        verticalAlign: 'middle',
+        padding: '10px 8px',
+        lineHeight: 1.4
+      };
+      const sheetTd = {
+        border: '1px solid #cbd5e1',
+        textAlign: 'center',
+        verticalAlign: 'middle',
+        padding: '10px 8px',
+        lineHeight: 1.4
+      };
+      const colHeaderStyle = {
+        ...sheetTd,
+        width: '110px',
+        background: '#f1f5f9',
+        fontWeight: 700,
+        color: '#334155'
+      };
+      const spendCellStyle = {
+        ...sheetTd,
+        background: '#fafaf9',
+        color: '#44403c',
+        fontWeight: 700,
+        fontSize: '15px',
+        padding: '14px 6px'
+      };
+      const tierCellStyle = {
+        ...sheetTd,
+        fontSize: '15px',
+        fontWeight: 600,
+        color: '#1e293b',
+        padding: '14px 6px'
+      };
+      const wonBase = { color: '#0f172a', fontWeight: 700 };
+      const wonPromo = { color: '#b91c1c', fontWeight: 800 };
+      const highlightYellow = {
+        background: '#fef08a',
+        padding: '2px 4px',
+        borderRadius: '3px',
+        fontWeight: 800,
+        color: '#854d0e',
+        display: 'inline-block',
+        marginBottom: '4px'
+      };
+      const noticeBullet = { display: 'block', marginBottom: '4px', fontWeight: 500 };
+
+      return (
+        <div
+          id={domId}
+          style={{
+            fontFamily: '"Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif',
+            background: '#ffffff',
+            color: '#1e293b',
+            padding: '36px 40px',
+            width: '1700px',
+            boxSizing: 'border-box',
+            textAlign: 'left',
+            borderRadius: '6px'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', paddingBottom: '12px' }}>
+            <div style={{ fontSize: '36px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
+              [26.12월] AI 구독_제휴카드(기본)
+            </div>
+            <div style={{ border: '2px dashed #991b1b', color: '#991b1b', fontSize: '24px', fontWeight: 800, padding: '6px 20px', borderRadius: '6px', letterSpacing: '0.1em', background: '#fef2f2' }}>
+              대외비
+            </div>
+          </div>
+
+          <table style={{ width: '100%', borderCollapse: 'collapse', border: '2px solid #334155', fontSize: '15px', background: '#ffffff', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }}>
+            <thead>
+              <tr>
+                <th style={{ ...sheetTh, width: '110px', background: '#f1f5f9', fontWeight: 800, color: '#334155', fontSize: '18px', borderBottom: '2px solid #334155' }} rowSpan={2}>카드명</th>
+                <th style={{ ...sheetTh, width: '318px', background: '#f8fafc', fontSize: '18px', fontWeight: 800, color: '#be123c', padding: '16px 8px', borderBottom: '2px solid #334155' }} colSpan={2}>구독엔로카 AMEX 롯데카드</th>
+                <th style={{ ...sheetTh, width: '318px', background: '#f8fafc', fontSize: '18px', fontWeight: 800, color: '#1d4ed8', padding: '16px 8px', borderBottom: '2px solid #334155' }} colSpan={2}>삼성전자 AI구독 삼성카드</th>
+                <th style={{ ...sheetTh, width: '318px', background: '#f8fafc', fontSize: '18px', fontWeight: 800, color: '#b45309', padding: '16px 8px', borderBottom: '2px solid #334155' }} colSpan={2}>삼성전자 AI구독 KB카드</th>
+                <th style={{ ...sheetTh, width: '318px', background: '#f8fafc', fontSize: '18px', fontWeight: 800, color: '#0284c7', padding: '16px 8px', borderBottom: '2px solid #334155' }} colSpan={2}>삼성전자 AI구독 우리카드</th>
+                <th style={{ ...sheetTh, width: '318px', background: '#f8fafc', fontSize: '18px', fontWeight: 800, color: '#047857', padding: '16px 8px', borderBottom: '2px solid #334155' }} colSpan={2}>삼성전자 AI구독 하나카드</th>
+              </tr>
+              <tr style={{ background: '#f8fafc', fontWeight: 700, color: '#475569', fontSize: '14px' }}>
+                <th style={{ ...sheetTh, width: '130px', padding: '8px 4px' }}>이용금</th>
+                <th style={{ ...sheetTh, width: '188px', padding: '8px 4px' }}>할인 혜택<br /><span style={{ fontSize: '12px', fontWeight: 600 }}>기본 / <span style={{ color: '#b45309', fontWeight: 800 }}>+ 프로모션 (신규고객한)</span></span></th>
+                <th style={{ ...sheetTh, width: '130px', padding: '8px 4px' }}>이용금</th>
+                <th style={{ ...sheetTh, width: '188px', padding: '8px 4px' }}>할인 혜택<br /><span style={{ fontSize: '12px', fontWeight: 600 }}>기본 / <span style={{ color: '#b45309', fontWeight: 800 }}>+ 프로모션 (결제금차감)</span></span></th>
+                <th style={{ ...sheetTh, width: '130px', padding: '8px 4px' }}>이용금</th>
+                <th style={{ ...sheetTh, width: '188px', padding: '8px 4px' }}>할인 혜택<br /><span style={{ fontSize: '12px', fontWeight: 600 }}>기본 / <span style={{ color: '#b45309', fontWeight: 800 }}>+ 프로모션 (신규고객한)</span></span></th>
+                <th style={{ ...sheetTh, width: '130px', padding: '8px 4px' }}>이용금</th>
+                <th style={{ ...sheetTh, width: '188px', padding: '8px 4px' }}>할인 혜택<br /><span style={{ fontSize: '12px', fontWeight: 600 }}>기본 / <span style={{ color: '#b45309', fontWeight: 800 }}>+ 프로모션 (신규고객한)</span></span></th>
+                <th style={{ ...sheetTh, width: '130px', padding: '8px 4px' }}>이용금</th>
+                <th style={{ ...sheetTh, width: '188px', padding: '8px 4px' }}>할인 혜택<br /><span style={{ fontSize: '12px', fontWeight: 600 }}>기본 / <span style={{ color: '#b45309', fontWeight: 800 }}>+ 프로모션 (신규고객한)</span></span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style={{ ...colHeaderStyle, fontSize: '16px' }} rowSpan={3}>이용금 &amp;<br />할인혜택</td>
+                <td style={spendCellStyle}>50만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>15,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+7,000원</span></td>
+                <td style={spendCellStyle}>30만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>13,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+3,000원</span></td>
+                <td style={spendCellStyle}>30만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>10,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+8,000원</span></td>
+                <td style={spendCellStyle}>30만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>10,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+7,000원</span></td>
+                <td style={spendCellStyle}>30만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>13,000원</span> &nbsp;|&nbsp; <span style={{ color: '#94a3b8' }}>-</span></td>
+              </tr>
+              <tr>
+                <td style={spendCellStyle}>100만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>20,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+6,000원</span></td>
+                <td style={spendCellStyle}>70만↑</td>
+                <td style={tierCellStyle}>
+                  <span style={wonBase}>17,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+9,000원</span>
+                  <span style={{ display: 'block', fontSize: '12px', color: '#64748b', fontWeight: 600, marginTop: '2px' }}>(月구독료 7만↑)</span>
+                </td>
+                <td style={spendCellStyle}>70만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>12,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+10,000원</span></td>
+                <td style={spendCellStyle}>70만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>15,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+5,000원</span></td>
+                <td style={spendCellStyle}>80만↑</td>
+                <td style={tierCellStyle}>
+                  <span style={wonBase}>18,000원</span>
+                  <span style={{ display: 'block', fontSize: '12px', color: '#b91c1c', fontWeight: 700, marginTop: '2px' }}>연회비 2.5만 캐시백<br />(차차월말)</span>
+                </td>
+              </tr>
+              <tr>
+                <td style={spendCellStyle}>200만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>27,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+3,000원</span></td>
+                <td style={spendCellStyle}>120만↑</td>
+                <td style={tierCellStyle}>
+                  <span style={wonBase}>23,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+7,000원</span>
+                  <span style={{ display: 'block', fontSize: '12px', color: '#64748b', fontWeight: 600, marginTop: '2px' }}>(月구독료 7만↑)</span>
+                </td>
+                <td style={spendCellStyle}>100만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>14,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+13,000원</span></td>
+                <td style={spendCellStyle}>150만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>25,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+1,000원</span></td>
+                <td style={spendCellStyle}>150만↑</td>
+                <td style={tierCellStyle}><span style={wonBase}>25,000원</span> &nbsp;|&nbsp; <span style={{ color: '#94a3b8' }}>-</span></td>
+              </tr>
+
+              <tr style={{ background: '#fdfefe' }}>
+                <td style={{ ...colHeaderStyle, fontSize: '15px' }}>할인기간</td>
+                <td colSpan={2} style={{ ...sheetTd, fontSize: '14px', fontWeight: 700 }}>
+                  기본: <span style={{ color: '#0f172a' }}>카드유효기간</span><br />
+                  <span style={{ color: '#b91c1c' }}>프로모션: 발급월 + 71개월</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, fontSize: '15px', fontWeight: 800, color: '#1d4ed8' }}>72개월</td>
+                <td colSpan={2} style={{ ...sheetTd, fontSize: '14px', fontWeight: 700 }}>
+                  기본: <span style={{ color: '#0f172a' }}>72개월</span><br />
+                  <span style={{ color: '#b91c1c' }}>프로모션: 36개월</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, fontSize: '14px', fontWeight: 700 }}>
+                  기본: <span style={{ color: '#0f172a' }}>72개월</span><br />
+                  <span style={{ color: '#b91c1c' }}>프로모션: 60개월</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, fontSize: '14px', fontWeight: 700 }}>
+                  기본: <span style={{ color: '#0f172a' }}>72개월</span><br />
+                  <span style={{ color: '#b91c1c' }}>프로모션: 1회 (캐시백)</span>
+                </td>
+              </tr>
+
+              <tr style={{ background: '#eff6ff' }}>
+                <td style={{ ...colHeaderStyle, fontSize: '13px', fontWeight: 800, color: '#1e3a8a', background: '#e0e7ff' }}>
+                  할인비교<br /><span style={{ fontSize: '11px', fontWeight: 600, color: '#475569' }}>(50만↑ 6년)</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, padding: '14px 6px' }}>
+                  <span style={{ fontSize: '18px', fontWeight: 900, color: '#1d4ed8', display: 'block' }}>158.4만</span>
+                  <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>(2.2만 × 72개월)</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, padding: '14px 6px' }}>
+                  <span style={{ fontSize: '18px', fontWeight: 900, color: '#1d4ed8', display: 'block' }}>115.2만</span>
+                  <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>(1.6만 × 72개월)</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, padding: '14px 6px' }}>
+                  <span style={{ fontSize: '18px', fontWeight: 900, color: '#1d4ed8', display: 'block' }}>100.8만</span>
+                  <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>(1만 × 72개월 + 0.8만 × 36개월)</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, padding: '14px 6px' }}>
+                  <span style={{ fontSize: '18px', fontWeight: 900, color: '#1d4ed8', display: 'block' }}>114만</span>
+                  <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>(1만 × 72개월 + 0.7만 × 60개월)</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, padding: '14px 6px' }}>
+                  <span style={{ fontSize: '18px', fontWeight: 900, color: '#1d4ed8', display: 'block' }}>93.6만</span>
+                  <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>(1.3만 × 72개월)</span>
+                </td>
+              </tr>
+
+              <tr style={{ background: '#fafaf9' }}>
+                <td style={{ ...colHeaderStyle, fontSize: '14px' }}>연회비</td>
+                <td colSpan={2} style={sheetTd}><span style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>2만</span></td>
+                <td colSpan={2} style={sheetTd}><span style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>2만</span></td>
+                <td colSpan={2} style={sheetTd}><span style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>2만</span></td>
+                <td colSpan={2} style={sheetTd}><span style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>2만</span></td>
+                <td colSpan={2} style={sheetTd}><span style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>2.5만</span></td>
+              </tr>
+
+              <tr>
+                <td style={{ ...colHeaderStyle, fontSize: '14px' }}>프로모션<br />유의사항</td>
+                <td colSpan={2} style={{ ...sheetTd, textAlign: 'left', verticalAlign: 'top', padding: '14px 12px', fontSize: '13px', color: '#334155', lineHeight: 1.55, background: '#ffffff' }}>
+                  <span style={highlightYellow}>*대상: 비 회원(카드보유X) 또는 직전 6개월 동안 결제이력 없는 고객</span>
+                  <span style={noticeBullet}>*가족카드 등록 시 혜택 제공 불가</span>
+                  <span style={{ ...noticeBullet, marginBottom: 0 }}>*AMEX 브랜드 프로모션 혜택 가능</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, textAlign: 'left', verticalAlign: 'top', padding: '14px 12px', fontSize: '13px', color: '#334155', lineHeight: 1.55, background: '#ffffff' }}>
+                  <span style={{ ...noticeBullet, fontWeight: 700, color: '#1d4ed8' }}>*신규/기존 회원 혜택 적용</span>
+                  <span style={noticeBullet}>*프로모션은 차월 5일 대금할인</span>
+                  <span style={{ ...noticeBullet, marginBottom: 0 }}>*70만↑ 구간은 월 구독료 7만↑ 조건 충족 시 혜택 적용</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, textAlign: 'left', verticalAlign: 'top', padding: '14px 12px', fontSize: '13px', color: '#334155', lineHeight: 1.55, background: '#ffffff' }}>
+                  <span style={highlightYellow}>*대상: 비 회원(카드보유X) 또는 직전 6개월 동안 결제이력 없는 고객</span>
+                  <span style={{ ...noticeBullet, marginBottom: 0 }}>*가족카드 등록 시 혜택 제공 불가</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, textAlign: 'left', verticalAlign: 'top', padding: '14px 12px', fontSize: '13px', color: '#334155', lineHeight: 1.55, background: '#ffffff' }}>
+                  <span style={highlightYellow}>*대상: 비 회원(카드보유X) 또는 직전 6개월 동안 결제이력 없는 고객</span>
+                  <span style={{ ...noticeBullet, marginBottom: 0 }}>*가족카드 등록 시 혜택 제공 불가</span>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, textAlign: 'left', verticalAlign: 'top', padding: '14px 12px', fontSize: '13px', color: '#334155', lineHeight: 1.55, background: '#ffffff' }}>
+                  <span style={highlightYellow}>*대상: 구독 요금 납부 최초 고객 대상</span>
+                  <span style={{ ...noticeBullet, fontWeight: 700, color: '#047857', marginBottom: 0 }}>*기존 타 하나카드 보유자 혜택 가능</span>
+                </td>
+              </tr>
+
+              <tr style={{ background: '#f8fafc' }}>
+                <td style={{ ...colHeaderStyle, fontSize: '14px' }}>신규회원<br />확인</td>
+                <td colSpan={2} style={{ ...sheetTd, padding: '16px 8px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                    <CardEventQrSvg url="https://m.lottecard.co.kr/app/LPBNFDA_V580.lc?evnBultSeq=23&ccoEvnGubun=SAMSUNG" size={86} label="롯데카드 신규확인 QR" />
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>신규 여부 조회</span>
+                  </div>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, padding: '16px 8px', color: '#94a3b8', fontSize: '13px', fontWeight: 600 }}>
+                  신규/기존 회원<br />모두 혜택 적용
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, padding: '16px 8px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                    <CardEventQrSvg url="https://m.kbcard.com/BON/DVIEW/MBVM0004" size={86} label="KB카드 신규확인 QR" />
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>신규 여부 조회</span>
+                  </div>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, padding: '16px 8px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                    <CardEventQrSvg url="https://m.wooricard.com/dcmw/yh1/mlk/mlk06/M1MLK206S00.do?" size={86} label="우리카드 신규확인 QR" />
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>신규 여부 조회</span>
+                  </div>
+                </td>
+                <td colSpan={2} style={{ ...sheetTd, padding: '16px 8px', color: '#94a3b8', fontSize: '13px', fontWeight: 600 }}>
+                  구독료 납부<br />최초 고객 대상
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
+            <div>* 본 자료는 2026년 12월 기준 삼성전자 AI 구독 제휴카드 공식 프로모션 정책 안내 자료입니다.</div>
+            <div>JCC 진센조 AI 프리미엄 견적 시스템</div>
+          </div>
+        </div>
+      );
+    };
+
+    const handleDownloadPolicyPng = async () => {
+      const targetEl = document.getElementById('jcc-card-policy-sheet-export') || document.getElementById('jcc-card-policy-sheet-view');
+      if (!targetEl) return;
+      try {
+        const canvas = await html2canvas(targetEl, {
+          scale: 2,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          logging: false
+        });
+        const link = document.createElement('a');
+        link.download = '12월_AI구독_제휴카드정책표_고해상도.png';
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } catch (err) {
+        alert('고해상도 정책표 PNG 생성 중 오류가 발생했습니다: ' + (err?.message || err));
+      }
+    };
+
+    const handleOpenPolicyNewWindow = () => {
+      const targetEl = document.getElementById('jcc-card-policy-sheet-export') || document.getElementById('jcc-card-policy-sheet-view');
+      if (!targetEl) return;
+      const win = window.open('', '_blank');
+      if (!win) {
+        alert('팝업 차단을 해제한 뒤 다시 시도해 주세요.');
+        return;
+      }
+      win.document.open();
+      win.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>[26.12월] AI 구독_제휴카드(기본) 고해상도 정책표</title><style>body{margin:0;padding:24px;background:#0f172a;font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px}.no-print-toolbar{display:flex;gap:10px;align-items:center;background:#1e293b;border:1px solid #3b82f6;border-radius:10px;padding:10px 18px;color:#f8fafc;font-size:14px;font-weight:700}.print-btn{background:#2563eb;color:#ffffff;border:none;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:800;cursor:pointer}@media print{body{background:#ffffff;padding:0}.no-print-toolbar{display:none!important}@page{size:A4 landscape;margin:8mm}}</style></head><body><div class="no-print-toolbar"><span>[26.12월] AI 구독_제휴카드(기본) 공식 정책표</span><button class="print-btn" onclick="window.print()">🖨 인쇄 / PDF 저장</button></div>${targetEl.outerHTML}</body></html>`);
+      win.document.close();
+    };
 
     // Helper: 1-click apply a card policy to subCards[0]
     const handleApplyCardPolicy = (cardName, spendStr, monthlyDiscount) => {
@@ -9058,9 +9357,9 @@ export default function BenefitCalculator({ onBack }) {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-              <a
-                href={policyImageSrc}
-                download="12월_AI구독_제휴카드정책표_고해상도.png"
+              <button
+                type="button"
+                onClick={handleDownloadPolicyPng}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -9072,18 +9371,17 @@ export default function BenefitCalculator({ onBack }) {
                   color: '#6ee7b7',
                   fontSize: '0.78rem',
                   fontWeight: 800,
-                  textDecoration: 'none',
                   cursor: 'pointer'
                 }}
-                title="원본 해상도 PNG 파일 다운로드 (바탕화면에도 동일 파일이 저장되어 있습니다)"
+                title="오프라인·사내망에서도 3400×1900 초고해상도 PNG 파일로 즉시 저장됩니다"
               >
                 <Download size={13} />
                 <span>고해상도 다운로드</span>
-              </a>
+              </button>
 
               <button
                 type="button"
-                onClick={() => window.open(policyImageSrc, '_blank')}
+                onClick={handleOpenPolicyNewWindow}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -9243,7 +9541,7 @@ export default function BenefitCalculator({ onBack }) {
                   }}
                 >
                   <span style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
-                    💡 26.12월 정책 사진을 3560×2240 초고해상도 레티나 그래픽으로 정밀 복원한 파일입니다. (클릭 시 확대/축소)
+                    💡 26.12월 공식 정책표를 초고해상도 벡터 그래픽으로 내장하여 오프라인(HTML)·사내망에서도 100% 선명하게 표시됩니다. (클릭 시 확대/축소)
                   </span>
                   <div style={{ display: 'flex', gap: '0.35rem' }}>
                     <button
@@ -9278,17 +9576,9 @@ export default function BenefitCalculator({ onBack }) {
                     maxWidth: '100%'
                   }}
                 >
-                  <img
-                    src={policyImageSrc}
-                    alt="26.12월 AI구독 제휴카드 공식 정책표 고해상도"
-                    style={{
-                      width: cardPolicyZoom ? '1700px' : '100%',
-                      maxWidth: cardPolicyZoom ? 'none' : '100%',
-                      height: 'auto',
-                      display: 'block',
-                      borderRadius: '6px'
-                    }}
-                  />
+                  <div style={{ zoom: cardPolicyZoom ? 1 : fitZoom, display: 'inline-block', textAlign: 'left' }}>
+                    {renderPolicyGraphicSheet('jcc-card-policy-sheet-view')}
+                  </div>
                 </div>
               </div>
             )}
@@ -9561,18 +9851,24 @@ export default function BenefitCalculator({ onBack }) {
                     <tr style={{ background: '#f8fafc' }}>
                       <td style={{ border: '1px solid #cbd5e1', padding: '10px 4px', textAlign: 'center', fontWeight: 800, background: '#f1f5f9' }}>신규회원<br />확인</td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center' }}>
-                        <img src={`${policyImgBase}/qr_lotte.png`} alt="롯데 QR" style={{ width: '68px', height: '68px', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
+                        <div style={{ display: 'inline-flex', justifyContent: 'center' }}>
+                          <CardEventQrSvg url="https://m.lottecard.co.kr/app/LPBNFDA_V580.lc?evnBultSeq=23&ccoEvnGubun=SAMSUNG" size={68} label="롯데카드 신규확인 QR" />
+                        </div>
                         <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginTop: '2px' }}>신규 여부 조회</div>
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center', color: '#94a3b8', fontSize: '0.76rem', fontWeight: 700 }}>
                         신규/기존 회원<br />모두 혜택 적용
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center' }}>
-                        <img src={`${policyImgBase}/qr_kb.png`} alt="KB QR" style={{ width: '68px', height: '68px', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
+                        <div style={{ display: 'inline-flex', justifyContent: 'center' }}>
+                          <CardEventQrSvg url="https://m.kbcard.com/BON/DVIEW/MBVM0004" size={68} label="KB카드 신규확인 QR" />
+                        </div>
                         <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginTop: '2px' }}>신규 여부 조회</div>
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center' }}>
-                        <img src={`${policyImgBase}/qr_woori.png`} alt="우리 QR" style={{ width: '68px', height: '68px', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
+                        <div style={{ display: 'inline-flex', justifyContent: 'center' }}>
+                          <CardEventQrSvg url="https://m.wooricard.com/dcmw/yh1/mlk/mlk06/M1MLK206S00.do?" size={68} label="우리카드 신규확인 QR" />
+                        </div>
                         <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginTop: '2px' }}>신규 여부 조회</div>
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center', color: '#94a3b8', fontSize: '0.76rem', fontWeight: 700 }}>
@@ -9886,6 +10182,21 @@ export default function BenefitCalculator({ onBack }) {
               닫기
             </button>
           </div>
+        </div>
+
+        {/* 오프라인 다운로드 및 새 창 크게보기용 숨김 렌더링 영역 (opacity: 1 유지) */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            left: '-10000px',
+            top: 0,
+            width: '1700px',
+            pointerEvents: 'none',
+            zIndex: -1
+          }}
+        >
+          {renderPolicyGraphicSheet('jcc-card-policy-sheet-export')}
         </div>
       </div>
     );

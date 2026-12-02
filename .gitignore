@@ -11,6 +11,7 @@ venv/
 *.traineddata
 *.png
 !web/public/*.png
+!web/public/images/*.png
 !assets/*.png
 .env
 .env.local
