@@ -500,7 +500,7 @@ const CARD_EVENT_QR_ITEMS = [
   }
 ];
 
-// 26.11월 기준 제휴카드별 실적인정 기준 가이드 데이터 (출력 견적서 안내용)
+// 26.12월 기준 제휴카드별 실적인정 기준 가이드 데이터 (출력 견적서 안내용)
 const AFFILIATE_CARD_POLICY = {
   samsung: {
     key: 'samsung',
@@ -579,9 +579,9 @@ const AFFILIATE_CARD_POLICY = {
     features: [
       { label: '대중교통', status: 'O', text: '인정' },
       { label: '무이자할부', status: 'O', text: '인정' },
-      { label: '구독료', status: 'O', text: '할인제외분' },
+      { label: '구독료', status: 'O', text: '인정' },
       { label: '통신/주유/의료', status: 'O', text: '인정' },
-      { label: 'OTT/쿠팡/배달', status: 'O', text: '인정' },
+      { label: 'OTT/배달/상조', status: 'O', text: '인정' },
       { label: '가족카드', status: 'X', text: '합산불가' },
       { label: '보험료', status: '△', text: '4대보험외' },
       { label: '관리비/공과금/등록금', status: 'X', text: '제외' }
@@ -613,7 +613,7 @@ function checkIsSamsungCard(cardName) {
   return name.includes('삼성');
 }
 
-// 26.11월 AI 구독 제휴카드(기본) 공식 정책표 데이터
+// 26.12월 AI 구독 제휴카드(기본) 공식 정책표 데이터
 const AFFILIATE_CARD_TIERS = {
   samsung: {
     cardCompany: '삼성카드',
@@ -1626,9 +1626,9 @@ export default function BenefitCalculator({ onBack }) {
 
   // 관리자 전용 계정 설정 모달 상태
   const [showAdminAccountModal, setShowAdminAccountModal] = useState(false);
-  // 11월 제휴카드 공식 정책표 고해상도 팝업 모달 상태
+  // 12월 제휴카드 공식 정책표 고해상도 팝업 모달 상태
   const [showCardPolicyModal, setShowCardPolicyModal] = useState(false);
-  const [cardPolicyModalTab, setCardPolicyModalTab] = useState('image'); // 'image' | 'table' | 'summary'
+  const [cardPolicyModalTab, setCardPolicyModalTab] = useState('image'); // 'image' | 'table' | 'criteria' | 'summary'
   const [cardPolicyZoom, setCardPolicyZoom] = useState(false);
   const [newAccId, setNewAccId] = useState('');
   const [newAccPw, setNewAccPw] = useState('');
@@ -8942,10 +8942,15 @@ export default function BenefitCalculator({ onBack }) {
   };
 
   // ============================================================================
-  // [26.11월] AI 구독 제휴카드 공식 정책표 고해상도 팝업 모달
+  // [26.12월] AI 구독 제휴카드 공식 정책표 고해상도 팝업 모달
   // ============================================================================
   const renderCardPolicyModal = () => {
     if (!showCardPolicyModal) return null;
+
+    const policyImgBase = (typeof window !== 'undefined' && window.__JCC_IS_OFFLINE__)
+      ? 'https://jcc-band.vercel.app/images'
+      : '/images';
+    const policyImageSrc = `${policyImgBase}/card_policy_2026_12.png`;
 
     // Helper: 1-click apply a card policy to subCards[0]
     const handleApplyCardPolicy = (cardName, spendStr, monthlyDiscount) => {
@@ -9029,7 +9034,7 @@ export default function BenefitCalculator({ onBack }) {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <h3 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 900, color: '#f8fafc', letterSpacing: '-0.02em' }}>
-                    [26.11월] AI 구독_제휴카드 공식 정책표
+                    [26.12월] AI 구독_제휴카드 공식 정책표
                   </h3>
                   <span
                     style={{
@@ -9047,15 +9052,15 @@ export default function BenefitCalculator({ onBack }) {
                   </span>
                 </div>
                 <div style={{ fontSize: '0.76rem', color: '#93c5fd', marginTop: '2px' }}>
-                  롯데 · 삼성 · KB국민 · 우리 · 하나 5개사 실적별 기본/프로모션 혜택 &amp; 신규 고객 유의사항
+                  롯데 · 삼성 · KB국민 · 우리 · 하나 5개사 실적별 기본/프로모션 혜택, 실적 인정 기준 &amp; 신규 고객 유의사항
                 </div>
               </div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
               <a
-                href="/images/card_policy_2026_11.png"
-                download="11월_AI구독_제휴카드정책표_고해상도.png"
+                href={policyImageSrc}
+                download="12월_AI구독_제휴카드정책표_고해상도.png"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -9078,7 +9083,7 @@ export default function BenefitCalculator({ onBack }) {
 
               <button
                 type="button"
-                onClick={() => window.open('/images/card_policy_2026_11.png', '_blank')}
+                onClick={() => window.open(policyImageSrc, '_blank')}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -9128,6 +9133,7 @@ export default function BenefitCalculator({ onBack }) {
               background: '#0b1120',
               borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
               display: 'flex',
+              flexWrap: 'wrap',
               gap: '0.4rem',
               alignItems: 'center'
             }}
@@ -9169,6 +9175,25 @@ export default function BenefitCalculator({ onBack }) {
               }}
             >
               <span>📊 인터랙티브 표 (반응형/원클릭 적용)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCardPolicyModalTab('criteria')}
+              style={{
+                padding: '0.42rem 0.95rem',
+                borderRadius: '8px',
+                border: 'none',
+                background: cardPolicyModalTab === 'criteria' ? '#2563eb' : 'rgba(255, 255, 255, 0.06)',
+                color: cardPolicyModalTab === 'criteria' ? '#ffffff' : '#94a3b8',
+                fontSize: '0.82rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem'
+              }}
+            >
+              <span>✅ 실적 인정 기준표 (12월)</span>
             </button>
             <button
               type="button"
@@ -9218,7 +9243,7 @@ export default function BenefitCalculator({ onBack }) {
                   }}
                 >
                   <span style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
-                    💡 26.11월 정책 사진을 3560×2200 초고해상도 레티나 그래픽으로 정밀 복원한 파일입니다. (클릭 시 확대/축소)
+                    💡 26.12월 정책 사진을 3560×2240 초고해상도 레티나 그래픽으로 정밀 복원한 파일입니다. (클릭 시 확대/축소)
                   </span>
                   <div style={{ display: 'flex', gap: '0.35rem' }}>
                     <button
@@ -9254,8 +9279,8 @@ export default function BenefitCalculator({ onBack }) {
                   }}
                 >
                   <img
-                    src="/images/card_policy_2026_11.png"
-                    alt="26.11월 AI구독 제휴카드 공식 정책표 고해상도"
+                    src={policyImageSrc}
+                    alt="26.12월 AI구독 제휴카드 공식 정책표 고해상도"
                     style={{
                       width: cardPolicyZoom ? '1700px' : '100%',
                       maxWidth: cardPolicyZoom ? 'none' : '100%',
@@ -9273,7 +9298,7 @@ export default function BenefitCalculator({ onBack }) {
               <div style={{ background: '#ffffff', borderRadius: '12px', padding: '1.2rem', overflowX: 'auto', color: '#1e293b' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '2px solid #0f172a', paddingBottom: '0.6rem' }}>
                   <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a' }}>
-                    [26.11월] AI 구독_제휴카드(기본)
+                    [26.12월] AI 구독_제휴카드(기본)
                   </div>
                   <div style={{ border: '2px dashed #991b1b', color: '#991b1b', fontSize: '0.9rem', fontWeight: 800, padding: '3px 12px', borderRadius: '4px', background: '#fef2f2' }}>
                     대외비
@@ -9393,7 +9418,7 @@ export default function BenefitCalculator({ onBack }) {
                       <td style={{ border: '1px solid #cbd5e1', padding: '10px 4px', textAlign: 'center', fontWeight: 700, background: '#fafaf9' }}>80만↑</td>
                       <td style={{ border: '1px solid #cbd5e1', padding: '10px 6px', textAlign: 'center' }}>
                         <div style={{ fontWeight: 800 }}>18,000원</div>
-                        <div style={{ fontSize: '0.72rem', color: '#dc2626', fontWeight: 700 }}>연회비 2.5만 캐시백 (1회)</div>
+                        <div style={{ fontSize: '0.72rem', color: '#dc2626', fontWeight: 700 }}>연회비 2.5만 캐시백 (차차월말)</div>
                         <button type="button" onClick={() => handleApplyCardPolicy('삼성전자 AI구독 하나카드', '80만', 18000)} style={{ marginTop: '4px', padding: '2px 8px', borderRadius: '4px', background: '#047857', color: 'white', border: 'none', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}>적용</button>
                       </td>
                     </tr>
@@ -9528,7 +9553,7 @@ export default function BenefitCalculator({ onBack }) {
                         <span style={{ background: '#fef08a', color: '#854d0e', fontWeight: 800, padding: '2px 4px', borderRadius: '3px', display: 'block', marginBottom: '4px' }}>
                           *대상: 구독 요금 납부 최초 고객 대상
                         </span>
-                        <div style={{ color: '#047857', fontWeight: 700 }}>*기존 하나카드 보유자 혜택 가능</div>
+                        <div style={{ color: '#047857', fontWeight: 700 }}>*기존 타 하나카드 보유자 혜택 가능</div>
                       </td>
                     </tr>
 
@@ -9536,18 +9561,18 @@ export default function BenefitCalculator({ onBack }) {
                     <tr style={{ background: '#f8fafc' }}>
                       <td style={{ border: '1px solid #cbd5e1', padding: '10px 4px', textAlign: 'center', fontWeight: 800, background: '#f1f5f9' }}>신규회원<br />확인</td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center' }}>
-                        <img src="/images/qr_lotte.png" alt="롯데 QR" style={{ width: '68px', height: '68px', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
+                        <img src={`${policyImgBase}/qr_lotte.png`} alt="롯데 QR" style={{ width: '68px', height: '68px', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
                         <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginTop: '2px' }}>신규 여부 조회</div>
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center', color: '#94a3b8', fontSize: '0.76rem', fontWeight: 700 }}>
                         신규/기존 회원<br />모두 혜택 적용
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center' }}>
-                        <img src="/images/qr_kb.png" alt="KB QR" style={{ width: '68px', height: '68px', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
+                        <img src={`${policyImgBase}/qr_kb.png`} alt="KB QR" style={{ width: '68px', height: '68px', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
                         <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginTop: '2px' }}>신규 여부 조회</div>
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center' }}>
-                        <img src="/images/qr_woori.png" alt="우리 QR" style={{ width: '68px', height: '68px', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
+                        <img src={`${policyImgBase}/qr_woori.png`} alt="우리 QR" style={{ width: '68px', height: '68px', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
                         <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginTop: '2px' }}>신규 여부 조회</div>
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center', color: '#94a3b8', fontSize: '0.76rem', fontWeight: 700 }}>
@@ -9558,6 +9583,99 @@ export default function BenefitCalculator({ onBack }) {
                 </table>
               </div>
             )}
+
+            {/* TAB 2-B: [26.12월] 구독 제휴 카드 실적 인정 기준표 */}
+            {cardPolicyModalTab === 'criteria' && (() => {
+              const criteriaRows = [
+                ['프로모션 제공 기간(신규고객)', '발급월+71개월', '72개월', '36개월', '1회', '60개월'],
+                ['삼성전자 구독료', 'O', 'O', 'X', 'O', 'X'],
+                ['가족카드 전월 실적 합산', 'O', 'X', 'O', 'X', 'O'],
+                ['아파트 관리비', 'X', 'X', 'X', 'X', 'X'],
+                ['공과금', 'X', 'X', 'X', 'X', 'X'],
+                ['교육비(초/중/고 납입금)', 'X', 'X', 'X', 'X', 'O'],
+                ['교육비(대학등록금)', 'X', 'X', 'X', 'X', 'X'],
+                ['대중교통 이용요금', 'X', 'X', 'X', 'O', '△'],
+                ['주유비 / 의료비', 'O', 'O', 'O', 'O', 'O'],
+                ['통신비(휴대폰요금/인터넷/IPTV)', 'O', 'O', 'O', 'O', 'O'],
+                ['보험료', '△ (4대 보험 제외)', '△ (4대 보험 제외)', '△ (4대 보험 제외)', '△ (4대 보험 제외)', '△ (4대 보험 제외)'],
+                ['APP자동결제(OTT/쿠팡/배달앱)', 'O', 'O', 'O', 'O', 'O'],
+                ['무이자할부', 'X', 'X', 'X', 'O', 'X'],
+                ['상조서비스 월 납입금', 'O', 'O', 'O', 'O', 'O'],
+                ['카드 문의', '1588-8100', '1588-8700', '1588-1688', '1800-1111', '1800-0845']
+              ];
+              const renderCriteriaCell = (val, rowIdx) => {
+                if (rowIdx === 0) {
+                  return <span style={{ color: '#0f172a', fontWeight: 800 }}>{val}</span>;
+                }
+                if (rowIdx === criteriaRows.length - 1) {
+                  return <span style={{ color: '#1e293b', fontWeight: 800, letterSpacing: '0.02em' }}>{val}</span>;
+                }
+                if (val === 'O') {
+                  return <span style={{ color: '#1d4ed8', fontWeight: 900, fontSize: '0.98rem' }}>O</span>;
+                }
+                if (val === 'X') {
+                  return <span style={{ color: '#64748b', fontWeight: 700 }}>X</span>;
+                }
+                if (val.startsWith('△')) {
+                  return <span style={{ color: '#b45309', fontWeight: 800 }}>{val}</span>;
+                }
+                return val;
+              };
+              return (
+                <div style={{ background: '#ffffff', borderRadius: '12px', padding: '1.2rem', overflowX: 'auto', color: '#1e293b' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '2px solid #0f172a', paddingBottom: '0.6rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#0f172a' }}>
+                      [26.12월] AI 구독_제휴카드
+                    </div>
+                    <div style={{ border: '2px dashed #991b1b', color: '#991b1b', fontSize: '0.9rem', fontWeight: 800, padding: '3px 12px', borderRadius: '4px', background: '#fef2f2' }}>
+                      대외비
+                    </div>
+                  </div>
+
+                  <div style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem 0.8rem', textAlign: 'center', fontWeight: 900, fontSize: '0.96rem', color: '#0f172a', marginBottom: '0.75rem' }}>
+                    [26.12월] 구독 제휴 카드 _ 실적 인정 기준
+                  </div>
+
+                  <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse', border: '2px solid #334155', fontSize: '0.84rem' }}>
+                    <thead>
+                      <tr style={{ background: '#f8fafc', borderBottom: '2px solid #334155' }}>
+                        <th style={{ border: '1px solid #cbd5e1', padding: '10px 8px', background: '#f1f5f9', color: '#0f172a', fontWeight: 900, width: '24%' }}>구분</th>
+                        <th style={{ border: '1px solid #cbd5e1', padding: '10px 8px', color: '#be123c', fontWeight: 900, width: '15.2%' }}>롯데카드</th>
+                        <th style={{ border: '1px solid #cbd5e1', padding: '10px 8px', color: '#1d4ed8', fontWeight: 900, width: '15.2%' }}>삼성카드</th>
+                        <th style={{ border: '1px solid #cbd5e1', padding: '10px 8px', color: '#b45309', fontWeight: 900, width: '15.2%' }}>KB국민카드</th>
+                        <th style={{ border: '1px solid #cbd5e1', padding: '10px 8px', color: '#047857', fontWeight: 900, width: '15.2%' }}>하나카드</th>
+                        <th style={{ border: '1px solid #cbd5e1', padding: '10px 8px', color: '#0284c7', fontWeight: 900, width: '15.2%' }}>우리카드</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {criteriaRows.map((row, idx) => (
+                        <tr
+                          key={row[0]}
+                          style={{
+                            background: idx === 0
+                              ? '#eff6ff'
+                              : idx === criteriaRows.length - 1
+                                ? '#f8fafc'
+                                : idx % 2 === 1
+                                  ? '#ffffff'
+                                  : '#fafaf9'
+                          }}
+                        >
+                          <td style={{ border: '1px solid #cbd5e1', padding: '8px 10px', textAlign: 'center', fontWeight: 800, color: '#0f172a', background: idx === 0 ? '#e0e7ff' : '#f8fafc' }}>
+                            {row[0]}
+                          </td>
+                          {row.slice(1).map((cell, cIdx) => (
+                            <td key={cIdx} style={{ border: '1px solid #cbd5e1', padding: '8px 6px', textAlign: 'center' }}>
+                              {renderCriteriaCell(cell, idx)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
 
             {/* TAB 3: 5개 카드사 핵심 비교 요약 */}
             {cardPolicyModalTab === 'summary' && (
@@ -9721,7 +9839,7 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
                   <div style={{ fontSize: '0.74rem', color: '#e2e8f0', marginBottom: '0.7rem', lineHeight: 1.4 }}>
                     • 구독 요금 납부 최초 고객 대상<br />
-                    • 기존 하나카드 보유자도 혜택 적용 가능
+                    • 기존 타 하나카드 보유자도 혜택 적용 가능
                   </div>
                   <button
                     type="button"
@@ -18550,7 +18668,7 @@ export default function BenefitCalculator({ onBack }) {
               </>
             )}
 
-            {/* 11월 제휴카드 정책표 고해상도 팝업 배너/버튼 (입력구간 상단) */}
+            {/* 12월 제휴카드 정책표 고해상도 팝업 배너/버튼 (입력구간 상단) */}
             <div
               style={{
                 marginBottom: '0.65rem',
@@ -18586,7 +18704,7 @@ export default function BenefitCalculator({ onBack }) {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.01em' }}>
-                      [26.11월] AI 구독_제휴카드 공식 정책표
+                      [26.12월] AI 구독_제휴카드 공식 정책표
                     </span>
                     <span
                       style={{
@@ -18604,7 +18722,7 @@ export default function BenefitCalculator({ onBack }) {
                     </span>
                   </div>
                   <div style={{ fontSize: '0.73rem', color: '#94a3b8', marginTop: '2px' }}>
-                    롯데 · 삼성 · KB국민 · 우리 · 하나 5개사 실적별 할인구간, 6년 총혜택 및 신규 프로모션 기준
+                    롯데 · 삼성 · KB국민 · 우리 · 하나 5개사 실적별 할인구간, 실적 인정 기준, 6년 총혜택 및 신규 프로모션 기준
                   </div>
                 </div>
               </div>
@@ -21354,7 +21472,7 @@ export default function BenefitCalculator({ onBack }) {
       {renderAdminAccountModal()}
       {/* 기능개선요구 메모 작성 및 관리자 알림 메모함 모달 */}
       {renderFeatureRequestModal()}
-      {/* 11월 AI구독 제휴카드 공식 정책표 고해상도 팝업 모달 */}
+      {/* 12월 AI구독 제휴카드 공식 정책표 고해상도 팝업 모달 */}
       {renderCardPolicyModal()}
       {/* 견적 보관함 전체 목록 보기 대형 팝업 모달 */}
       {showQuoteListModal && (() => {

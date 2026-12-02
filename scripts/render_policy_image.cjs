@@ -18,7 +18,7 @@ const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const defaultHtml = path.resolve(__dirname, '../web/public/images/card_policy_table.html');
 const targetHtml = process.argv[2] ? path.resolve(process.argv[2]) : defaultHtml;
 
-const outBaseName = process.argv[3] || 'card_policy_2026_11.png';
+const outBaseName = process.argv[3] || 'card_policy_2026_12.png';
 const webPublicOut = path.resolve(__dirname, '../web/public/images', outBaseName);
 const webDistOut = path.resolve(__dirname, '../web/dist/images', outBaseName);
 const desktopOut = path.resolve('C:\\Users\\진센조\\Desktop', outBaseName.replace('card_policy_', '').replace('.png', '_제휴카드정책표_고해상도.png'));
