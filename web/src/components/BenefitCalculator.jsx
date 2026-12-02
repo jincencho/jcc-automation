@@ -5439,6 +5439,7 @@ export default function BenefitCalculator({ onBack }) {
   const [quoteStorageTab, setQuoteStorageTab] = useState('private'); // 'private' (내 개인 보관함) | 'public' (팀 공용 보관함)
   const [quoteSaveScope, setQuoteSaveScope] = useState('private'); // 'private' | 'public'
   const [adminFilterManager, setAdminFilterManager] = useState('all'); // 'all' | managerId (관리자 전용 필터)
+  const [publicMonthFolder, setPublicMonthFolder] = useState('all'); // 'all' | 'YYYY-MM' | 'unknown' (팀 공용 보관함 월별 폴더)
 
   useEffect(() => {
     try {
@@ -5465,8 +5466,61 @@ export default function BenefitCalculator({ onBack }) {
     }
   };
 
+  // 견적 작성월(YYYY-MM) 추출 헬퍼 (팀 공용 보관함 월별 폴더 자동 분류용)
+  const getQuoteMonthKey = (q) => {
+    const candidates = [q?.savedAt, q?.updatedAt, q?.data?.consultDate];
+    for (const raw of candidates) {
+      if (!raw) continue;
+      const str = String(raw).trim();
+      const m = str.match(/^(\d{4})[-./](\d{1,2})/);
+      if (m) {
+        return `${m[1]}-${m[2].padStart(2, '0')}`;
+      }
+    }
+    return 'unknown';
+  };
+
+  const formatMonthFolderLabel = (monthKey) => {
+    if (!monthKey || monthKey === 'unknown') return '기타';
+    const m = monthKey.match(/^(\d{4})-(\d{2})$/);
+    if (!m) return monthKey;
+    const yy = m[1].slice(2);
+    const mo = parseInt(m[2], 10);
+    return `${yy}년 ${mo}월`;
+  };
+
   // 공용 견적 (scope === 'public' 이거나 scope가 없는 기존 견적)
   const publicQuotes = savedQuotes.filter((q) => q.scope === 'public' || (!q.scope && q.data?.scope !== 'private'));
+
+  // 팀 공용 보관함 월별 폴더 목록 생성 (현재 월 항상 포함 + 최신월 우선 정렬)
+  const currentMonthKey = getLocalTodayString().slice(0, 7);
+  const publicMonthCountMap = {};
+  publicMonthCountMap[currentMonthKey] = 0;
+  publicQuotes.forEach((q) => {
+    const mk = getQuoteMonthKey(q);
+    publicMonthCountMap[mk] = (publicMonthCountMap[mk] || 0) + 1;
+  });
+  const publicMonthFolders = Object.keys(publicMonthCountMap)
+    .sort((a, b) => {
+      if (a === 'unknown') return 1;
+      if (b === 'unknown') return -1;
+      return b.localeCompare(a);
+    })
+    .map((key) => ({
+      key,
+      label: formatMonthFolderLabel(key),
+      count: publicMonthCountMap[key]
+    }));
+
+  const effectivePublicMonthFolder =
+    publicMonthFolder === 'all' || publicMonthFolders.some((f) => f.key === publicMonthFolder)
+      ? publicMonthFolder
+      : 'all';
+
+  const filteredPublicQuotes =
+    effectivePublicMonthFolder === 'all'
+      ? publicQuotes
+      : publicQuotes.filter((q) => getQuoteMonthKey(q) === effectivePublicMonthFolder);
 
   // 개인 견적:
   const allPrivateQuotes = savedQuotes.filter((q) => q.scope === 'private' || q.data?.scope === 'private');
@@ -5486,7 +5540,7 @@ export default function BenefitCalculator({ onBack }) {
     return (currentUid && qCreatorUid === currentUid) || (currentId && qCreatorId === currentId);
   });
 
-  const displayedQuotes = quoteStorageTab === 'public' ? publicQuotes : currentManagerPrivateQuotes;
+  const displayedQuotes = quoteStorageTab === 'public' ? filteredPublicQuotes : currentManagerPrivateQuotes;
 
   const [isCloudSyncing, setIsCloudSyncing] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState('idle'); // 'idle' | 'syncing' | 'synced' | 'error'
@@ -5908,6 +5962,9 @@ export default function BenefitCalculator({ onBack }) {
     setActiveQuoteId(snapshot.id);
     setQuoteTitleInput(snapshot.title);
     setQuoteStorageTab(targetScope);
+    if (targetScope === 'public') {
+      setPublicMonthFolder(getQuoteMonthKey(snapshot));
+    }
     const scopeLabel = targetScope === 'public' ? '팀 공용' : '내 개인';
 
     // 테스트 환경 또는 테스트 데이터는 클라우드 저장 제외 (로컬 보관 전용)
@@ -6051,26 +6108,28 @@ export default function BenefitCalculator({ onBack }) {
     deleteCloudQuote(id).catch((e) => console.error(e));
   };
 
-  // 관리자 전용: 현재 모드의 팀 공용 보관함 전체 일괄 삭제 (2단계 재확인)
+  // 관리자 전용: 현재 모드의 팀 공용 보관함 (전체 또는 선택된 월별 폴더) 일괄 삭제 (2단계 재확인)
   const handleDeleteAllPublicQuotes = async () => {
     if (!isAdminUser) {
       alert('팀 공용 보관함 전체 삭제는 관리자 전용 기능입니다.');
       return;
     }
-    const targetList = publicQuotes || [];
+    const isSpecificMonth = effectivePublicMonthFolder !== 'all';
+    const folderLabel = isSpecificMonth ? formatMonthFolderLabel(effectivePublicMonthFolder) : '전체 월';
+    const targetList = isSpecificMonth ? filteredPublicQuotes : publicQuotes || [];
     if (targetList.length === 0) {
-      alert('현재 공용 보관함에 삭제할 견적이 없습니다.');
+      alert(`현재 [${folderLabel}] 팀 공용 보관함에 삭제할 견적이 없습니다.`);
       return;
     }
 
     const modeName = isMixedMode ? '2번 구독 포함' : '1번 구독 비교';
     const firstOk = window.confirm(
-      `⚠️ [관리자 전용 · 1차 확인]\n현재 [${modeName}] 팀 공용 보관함의 견적 총 ${targetList.length}건을 한 번에 전부 삭제하시겠습니까?\n\n삭제된 공용 견적은 모든 직원 화면과 클라우드에서 즉시 제거됩니다.`
+      `⚠️ [관리자 전용 · 1차 확인]\n현재 [${modeName}] 팀 공용 보관함 (${folderLabel})의 견적 총 ${targetList.length}건을 한 번에 삭제하시겠습니까?\n\n삭제된 공용 견적은 모든 직원 화면과 클라우드에서 즉시 제거됩니다.`
     );
     if (!firstOk) return;
 
     const secondOk = window.confirm(
-      `🚨 [최종 재확인]\n정말로 공용 보관함 견적 ${targetList.length}건을 영구 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.`
+      `🚨 [최종 재확인]\n정말로 팀 공용 보관함 (${folderLabel}) 견적 ${targetList.length}건을 영구 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.`
     );
     if (!secondOk) return;
 
@@ -6092,7 +6151,7 @@ export default function BenefitCalculator({ onBack }) {
       localStorage.setItem('jcc_calc_deleted_quote_ids', JSON.stringify(delList));
     } catch {}
 
-    showTempNotice(`✓ [${modeName}] 팀 공용 보관함 견적 ${targetList.length}건을 전부 삭제했습니다.`);
+    showTempNotice(`✓ [${modeName}] 팀 공용 보관함 (${folderLabel}) 견적 ${targetList.length}건을 삭제했습니다.`);
     await Promise.allSettled(Array.from(deleteIdSet).map((id) => deleteCloudQuote(id)));
   };
 
@@ -15994,12 +16053,16 @@ export default function BenefitCalculator({ onBack }) {
             </span>
           </div>
 
-          {/* 관리자(admin)일 때 팀 공용 보관함 전체 삭제 버튼 (2단계 재확인) */}
-          {isAdminUser && quoteStorageTab === 'public' && publicQuotes.length > 0 && (
+          {/* 관리자(admin)일 때 팀 공용 보관함 전체 또는 선택 월 폴더 삭제 버튼 (2단계 재확인) */}
+          {isAdminUser && quoteStorageTab === 'public' && filteredPublicQuotes.length > 0 && (
             <button
               type="button"
               onClick={handleDeleteAllPublicQuotes}
-              title="관리자 전용: 현재 팀 공용 보관함의 모든 견적을 2단계 재확인 후 일괄 삭제합니다."
+              title={
+                effectivePublicMonthFolder === 'all'
+                  ? '관리자 전용: 현재 팀 공용 보관함의 모든 견적을 2단계 재확인 후 일괄 삭제합니다.'
+                  : `관리자 전용: [${formatMonthFolderLabel(effectivePublicMonthFolder)}] 폴더의 팀 공용 견적을 2단계 재확인 후 삭제합니다.`
+              }
               style={{
                 height: '32px',
                 padding: '0 0.78rem',
@@ -16017,7 +16080,11 @@ export default function BenefitCalculator({ onBack }) {
               }}
             >
               <Trash2 size={13} />
-              <span>공용 전체삭제 ({publicQuotes.length}건)</span>
+              <span>
+                {effectivePublicMonthFolder === 'all'
+                  ? `공용 전체삭제 (${publicQuotes.length}건)`
+                  : `${formatMonthFolderLabel(effectivePublicMonthFolder)} 삭제 (${filteredPublicQuotes.length}건)`}
+              </span>
             </button>
           )}
 
@@ -16066,6 +16133,124 @@ export default function BenefitCalculator({ onBack }) {
             </div>
           )}
         </div>
+
+        {/* 팀 공용 보관함 하위 카테고리: 월별 폴더 관리 바 */}
+        {quoteStorageTab === 'public' && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.42rem',
+              flexWrap: 'wrap',
+              padding: '0.52rem 0.78rem',
+              borderRadius: '10px',
+              background: 'rgba(15, 23, 42, 0.62)',
+              border: '1px solid rgba(59, 130, 246, 0.35)',
+              marginBottom: '0.75rem'
+            }}
+          >
+            <span
+              style={{
+                fontSize: '0.76rem',
+                fontWeight: 800,
+                color: '#93c5fd',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                marginRight: '0.2rem',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <FolderOpen size={14} />
+              <span>월별 폴더</span>
+            </span>
+
+            <button
+              type="button"
+              className={effectivePublicMonthFolder === 'all' ? 'calc-filled-white-btn' : ''}
+              onClick={() => setPublicMonthFolder('all')}
+              style={{
+                height: '30px',
+                padding: '0 0.72rem',
+                borderRadius: '8px',
+                fontSize: '0.78rem',
+                fontWeight: effectivePublicMonthFolder === 'all' ? 800 : 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                border: effectivePublicMonthFolder === 'all' ? '1px solid #60a5fa' : '1px solid rgba(148, 163, 184, 0.28)',
+                background:
+                  effectivePublicMonthFolder === 'all'
+                    ? 'linear-gradient(135deg, #2563eb, #1d4ed8)'
+                    : 'rgba(30, 41, 59, 0.75)',
+                color: effectivePublicMonthFolder === 'all' ? '#ffffff' : '#cbd5e1',
+                transition: 'all 0.16s ease',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <span>📁 전체</span>
+              <span
+                className="calc-tab-count-badge"
+                style={{
+                  fontSize: '0.7rem',
+                  padding: '0.05rem 0.42rem',
+                  borderRadius: '999px',
+                  background: effectivePublicMonthFolder === 'all' ? 'rgba(0, 0, 0, 0.35)' : 'rgba(15, 23, 42, 0.75)',
+                  color: '#ffffff',
+                  fontWeight: 900
+                }}
+              >
+                {publicQuotes.length}
+              </span>
+            </button>
+
+            {publicMonthFolders.map((folder) => {
+              const isSelected = effectivePublicMonthFolder === folder.key;
+              return (
+                <button
+                  key={folder.key}
+                  type="button"
+                  className={isSelected ? 'calc-filled-white-btn' : ''}
+                  onClick={() => setPublicMonthFolder(folder.key)}
+                  style={{
+                    height: '30px',
+                    padding: '0 0.72rem',
+                    borderRadius: '8px',
+                    fontSize: '0.78rem',
+                    fontWeight: isSelected ? 800 : 600,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    border: isSelected ? '1px solid #60a5fa' : '1px solid rgba(148, 163, 184, 0.28)',
+                    background: isSelected
+                      ? 'linear-gradient(135deg, #2563eb, #1d4ed8)'
+                      : 'rgba(30, 41, 59, 0.75)',
+                    color: isSelected ? '#ffffff' : '#cbd5e1',
+                    transition: 'all 0.16s ease',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <span>{isSelected ? '📂' : '📁'} {folder.label}</span>
+                  <span
+                    className="calc-tab-count-badge"
+                    style={{
+                      fontSize: '0.7rem',
+                      padding: '0.05rem 0.42rem',
+                      borderRadius: '999px',
+                      background: isSelected ? 'rgba(0, 0, 0, 0.35)' : 'rgba(15, 23, 42, 0.75)',
+                      color: '#ffffff',
+                      fontWeight: 900
+                    }}
+                  >
+                    {folder.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* 현재 견적 원클릭 저장 바 (중복 토글 제거 -> 입력 후 [개인 저장] 또는 [공용 저장] 1회 클릭으로 완료) */}
         <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -16520,6 +16705,30 @@ export default function BenefitCalculator({ onBack }) {
                 🔒 <strong>[{currentUser?.name || currentUser?.id || '매니저'}]</strong>님의 개인 보관함이 비어있습니다.
                 <br />
                 상단에서 <strong>[🔒 개인저장]</strong>을 선택하고 저장하시면, 다른 매니저에게 노출되지 않고 나만의 견적으로 안전하게 보관됩니다.
+              </>
+            ) : effectivePublicMonthFolder !== 'all' ? (
+              <>
+                📁 <strong>[{formatMonthFolderLabel(effectivePublicMonthFolder)}]</strong> 팀 공용 폴더에 저장된 견적이 없습니다.
+                <br />
+                상단 월별 폴더에서 다른 월을 선택하거나{' '}
+                <button
+                  type="button"
+                  onClick={() => setPublicMonthFolder('all')}
+                  style={{
+                    background: 'rgba(59, 130, 246, 0.2)',
+                    border: '1px solid rgba(59, 130, 246, 0.5)',
+                    color: '#93c5fd',
+                    borderRadius: '6px',
+                    padding: '0.15rem 0.55rem',
+                    fontSize: '0.78rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    marginLeft: '0.2rem'
+                  }}
+                >
+                  전체 월 보기 ({publicQuotes.length}건)
+                </button>
+                를 눌러보세요.
               </>
             ) : (
               <>
@@ -23257,6 +23466,74 @@ export default function BenefitCalculator({ onBack }) {
                   )}
                 </div>
               </div>
+
+              {/* 팝업 내 팀 공용 보관함 월별 폴더 바 */}
+              {quoteStorageTab === 'public' && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    flexWrap: 'wrap',
+                    padding: '0.6rem 1.4rem',
+                    background: 'rgba(15, 23, 42, 0.85)',
+                    borderBottom: '1px solid rgba(59, 130, 246, 0.25)'
+                  }}
+                >
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#93c5fd', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginRight: '0.2rem' }}>
+                    <FolderOpen size={14} />
+                    <span>월별 폴더:</span>
+                  </span>
+                  <button
+                    type="button"
+                    className={effectivePublicMonthFolder === 'all' ? 'calc-filled-white-btn' : ''}
+                    onClick={() => setPublicMonthFolder('all')}
+                    style={{
+                      height: '30px',
+                      padding: '0 0.75rem',
+                      borderRadius: '8px',
+                      fontSize: '0.78rem',
+                      fontWeight: effectivePublicMonthFolder === 'all' ? 800 : 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      border: effectivePublicMonthFolder === 'all' ? '1px solid #60a5fa' : '1px solid rgba(148, 163, 184, 0.3)',
+                      background: effectivePublicMonthFolder === 'all' ? '#2563eb' : 'rgba(255, 255, 255, 0.05)',
+                      color: effectivePublicMonthFolder === 'all' ? '#ffffff' : '#cbd5e1'
+                    }}
+                  >
+                    <span>📁 전체 ({publicQuotes.length})</span>
+                  </button>
+                  {publicMonthFolders.map((folder) => {
+                    const isSelected = effectivePublicMonthFolder === folder.key;
+                    return (
+                      <button
+                        key={folder.key}
+                        type="button"
+                        className={isSelected ? 'calc-filled-white-btn' : ''}
+                        onClick={() => setPublicMonthFolder(folder.key)}
+                        style={{
+                          height: '30px',
+                          padding: '0 0.75rem',
+                          borderRadius: '8px',
+                          fontSize: '0.78rem',
+                          fontWeight: isSelected ? 800 : 600,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          border: isSelected ? '1px solid #60a5fa' : '1px solid rgba(148, 163, 184, 0.3)',
+                          background: isSelected ? '#2563eb' : 'rgba(255, 255, 255, 0.05)',
+                          color: isSelected ? '#ffffff' : '#cbd5e1'
+                        }}
+                      >
+                        <span>{isSelected ? '📂' : '📁'} {folder.label} ({folder.count})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* 팝업 본문: 전체 페이지 그리드 목록 */}
               <div
