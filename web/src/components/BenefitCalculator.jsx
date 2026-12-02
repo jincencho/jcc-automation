@@ -1051,6 +1051,129 @@ function CardEventQrSvg({ url, size = 72, label = '이벤트 대상 확인 QR코
   );
 }
 
+const CUSTOMER_SURVEY_DRAFT_KEY = 'jcc_customer_survey_draft_v1';
+const CUSTOMER_SURVEY_LIST_KEY = 'jcc_customer_surveys_saved_v1';
+
+const SURVEY_JOURNEY_TYPES = [
+  { id: 'wedding', icon: '💍', title: '설레는 혼수 · 신혼가전', desc: '두 사람의 첫 시작을 채우는 웨딩 큐레이션' },
+  { id: 'new_apt', icon: '🏡', title: '새 아파트 신규입주', desc: '입주 단지 특별 혜택 & 공간 맞춤 빌트인' },
+  { id: 'moving', icon: '🚚', title: '기분 좋은 이사 · 공간변화', desc: '새로운 집 구조와 동선에 맞춘 새 단장' },
+  { id: 'remodel', icon: '✨', title: '리모델링 · 인테리어 맞춤', desc: '주방·거실 라인을 살리는 비스포크 설계' },
+  { id: 'replace', icon: '🔄', title: '노후 가전 교체 · 업그레이드', desc: '고효율 AI 가전으로 스마트한 일상 변화' },
+  { id: 'gift_sub', icon: '🎁', title: '부모님 효도 · 독립 · 세컨하우스', desc: '소중한 분의 일상을 위한 실속 맞춤 추천' }
+];
+
+const SURVEY_FAMILY_OPTIONS = [
+  '예비부부 · 2인 가구',
+  '영유아 · 어린이 가족',
+  '초·중·고 자녀 가족',
+  '3~4인 이상 다인원',
+  '1인 싱글 라이프',
+  '반려동물 함께 거주 🐾'
+];
+
+const SURVEY_LIFESTYLE_OPTIONS = [
+  '집밥 · 요리를 자주 해요',
+  '맞벌이라 가사 시간 단축 중시',
+  '세탁물 · 대용량 이불 빨래 많음',
+  '영화 · 스포츠 대화면 시청 선호',
+  '조용하고 쾌적한 공기·온도 중시',
+  '에너지 1등급 · 전기료 절감 중시'
+];
+
+const SURVEY_APPLIANCE_GROUPS = [
+  {
+    category: '주방 · 키친',
+    items: [
+      '냉장고 (키친핏/프리스탠딩)',
+      '김치냉장고',
+      '인덕션 · 전기레인지',
+      '식기세척기',
+      '큐커 · 오븐 · 전자레인지',
+      '정수기'
+    ]
+  },
+  {
+    category: '리빙 · 에어',
+    items: [
+      'TV (65" / 75" / 85"↑)',
+      '사운드바 · 오디오',
+      '무빙스타일 · 더세리프',
+      '시스템에어컨',
+      '스탠드 · 벽걸이 에어컨',
+      '공기청정기 · 제습기'
+    ]
+  },
+  {
+    category: '의류 · 클린케어',
+    items: [
+      '세탁기·건조기 (원바디/콤보)',
+      '에어드레서',
+      '로봇청소기 (스팀)',
+      '무선청소기 (제트)',
+      '신발관리기'
+    ]
+  },
+  {
+    category: 'IT · 소형가전',
+    items: [
+      '노트북 · PC · 태블릿',
+      '갤럭시 휴대폰 · 워치',
+      '안마의자 · 기타 소형'
+    ]
+  }
+];
+
+const SURVEY_MOOD_OPTIONS = [
+  { id: 'white', label: '화이트 · 코타화이트 (화사·깔끔)', color: '#f8fafc', border: '#cbd5e1' },
+  { id: 'beige', label: '베이지 · 새틴베이지 (따뜻·감성)', color: '#f3ead8', border: '#d6c3a5' },
+  { id: 'dark', label: '에센셜 다크 · 메탈 (모던·시크)', color: '#334155', border: '#1e293b' },
+  { id: 'kitchenfit', label: '가구장 라인 딱 맞는 키친핏 선호', color: '#fef3c7', border: '#d97706' }
+];
+
+const SURVEY_PRIORITY_OPTIONS = [
+  '최대 체감 혜택가 · 실속 가성비',
+  '초기 목돈 부담 없는 월 구독 플랜',
+  '무상 A/S 연장 · 정기 방문 케어',
+  'AI 최신 기능 · 대용량 프리미엄 스펙'
+];
+
+const SURVEY_BUDGET_OPTIONS = [
+  '300만원 이하',
+  '300 ~ 600만원',
+  '600 ~ 1,000만원',
+  '1,000 ~ 1,500만원',
+  '1,500 ~ 2,000만원+',
+  '상담 후 결정'
+];
+
+const SURVEY_PLAN_OPTIONS = [
+  '일시불 · 카드 할부 구매',
+  '삼성 AI 구독 (초기비용 절감+무상케어)',
+  '일반구매 vs AI 구독 1:1 비교 희망 ✨',
+  '제휴카드 할인 혜택 안내 희망'
+];
+
+function createEmptyCustomerSurvey(todayStr) {
+  return {
+    customerName: '',
+    customerPhone: '',
+    targetDate: '',
+    spaceInfo: '',
+    consultDate: todayStr || getLocalTodayString(),
+    journeys: [],
+    family: [],
+    lifestyles: [],
+    appliances: [],
+    modelNote: '',
+    moods: [],
+    priorities: [],
+    budget: '',
+    purchasePlans: [],
+    memo: ''
+  };
+}
+
 const AUTH_ACCOUNTS_STORAGE_KEY = 'jcc_auth_accounts_v1';
 const AUTH_SESSION_USER_KEY = 'jcc_calc_auth_user';
 const AUTH_PW_SALT = 'JCC_AUTH_SECURE_SALT_2026_V2';
@@ -1644,6 +1767,31 @@ export default function BenefitCalculator({ onBack }) {
   const [showQuoteListModal, setShowQuoteListModal] = useState(false);
   const [quoteSearchQuery, setQuoteSearchQuery] = useState('');
 
+  // 고객 니즈 파악용 감성 문진표 모달 상태 & 로컬 저장 목록
+  const [showCustomerSurveyModal, setShowCustomerSurveyModal] = useState(false);
+  const [customerSurvey, setCustomerSurvey] = useState(() => {
+    const empty = createEmptyCustomerSurvey(getLocalTodayString());
+    try {
+      const raw = localStorage.getItem(CUSTOMER_SURVEY_DRAFT_KEY);
+      if (!raw) return empty;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? { ...empty, ...parsed } : empty;
+    } catch {
+      return empty;
+    }
+  });
+  const [savedCustomerSurveys, setSavedCustomerSurveys] = useState(() => {
+    try {
+      const raw = localStorage.getItem(CUSTOMER_SURVEY_LIST_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isExportingSurvey, setIsExportingSurvey] = useState('');
+  const surveyJsonFileRef = React.useRef(null);
+
   // 현재 접속자 권한 레벨 판별 ('lv1': 1번 계산기 전용 | 'lv2': 1+2번 전체 | 'admin': 전체 + 계정관리)
   const currentUserLevel = currentUser?.level || 'lv1';
   const isAdminUser = currentUserLevel === 'admin';
@@ -1928,6 +2076,18 @@ export default function BenefitCalculator({ onBack }) {
   useEffect(() => {
     localStorage.setItem('jcc_calc_card_rate', cardLowestRate);
   }, [cardLowestRate]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOMER_SURVEY_DRAFT_KEY, JSON.stringify(customerSurvey));
+    } catch {}
+  }, [customerSurvey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOMER_SURVEY_LIST_KEY, JSON.stringify(savedCustomerSurveys));
+    } catch {}
+  }, [savedCustomerSurveys]);
 
   // 반응형 화면 너비 감지 (모바일 화면 맞춤/스크롤 뷰 최적화)
   const [windowWidth, setWindowWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
@@ -6346,6 +6506,231 @@ export default function BenefitCalculator({ onBack }) {
     }
   };
 
+  // ============================================================================
+  // 고객 맞춤 가전 문진표 (A4 1장 규격) 저장 / 불러오기 / 인쇄 / PDF / PNG 핸들러
+  // ============================================================================
+  const toggleSurveyArrayItem = (field, val) => {
+    setCustomerSurvey((prev) => {
+      const cur = Array.isArray(prev[field]) ? prev[field] : [];
+      const exists = cur.includes(val);
+      return {
+        ...prev,
+        [field]: exists ? cur.filter((item) => item !== val) : [...cur, val]
+      };
+    });
+  };
+
+  const handleSaveSurveyToSlot = () => {
+    const cleanName = (customerSurvey.customerName || '').trim() || '방문고객님';
+    const firstJourneyId = (customerSurvey.journeys || [])[0];
+    const firstJourneyObj = SURVEY_JOURNEY_TYPES.find((j) => j.id === firstJourneyId);
+    const journeyShort = firstJourneyObj ? firstJourneyObj.title : '맞춤문진';
+    const dateStr = (customerSurvey.consultDate || getLocalTodayString()).trim();
+    const title = `${cleanName} · ${journeyShort} (${dateStr})`;
+    const nowTime = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    const newEntry = {
+      id: `survey_${Date.now()}`,
+      title,
+      savedAt: `${dateStr} ${nowTime}`,
+      data: { ...customerSurvey }
+    };
+    setSavedCustomerSurveys((prev) => [newEntry, ...prev].slice(0, 30));
+    showTempNotice(`💾 '${title}' 문진표가 저장되었습니다.`);
+  };
+
+  const handleLoadSurveySlot = (slot) => {
+    if (!slot || !slot.data) return;
+    setCustomerSurvey({ ...createEmptyCustomerSurvey(getLocalTodayString()), ...slot.data });
+    showTempNotice(`📋 '${slot.title}' 문진표를 불러왔습니다.`);
+  };
+
+  const handleDeleteSurveySlot = (slotId) => {
+    if (!window.confirm('저장된 문진표를 삭제하시겠습니까?')) return;
+    setSavedCustomerSurveys((prev) => prev.filter((item) => item.id !== slotId));
+  };
+
+  const handleExportSurveyJson = () => {
+    const safeName = (customerSurvey.customerName || '방문고객님').trim().replace(/[^a-zA-Z0-9가-힣_-]/g, '');
+    const safeDate = (customerSurvey.consultDate || getLocalTodayString()).replace(/[^0-9-]/g, '');
+    const filename = `JCC_고객문진_${safeName}_${safeDate}.json`;
+    const blob = new Blob([JSON.stringify({ type: 'jcc_customer_survey_v1', data: customerSurvey }, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showTempNotice(`📂 문진 파일(${filename})이 저장되었습니다.`);
+  };
+
+  const handleImportSurveyJson = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const payload = parsed?.type === 'jcc_customer_survey_v1' && parsed.data ? parsed.data : parsed;
+        if (payload && typeof payload === 'object') {
+          setCustomerSurvey({ ...createEmptyCustomerSurvey(getLocalTodayString()), ...payload });
+          showTempNotice('📥 저장된 문진 파일을 불러왔습니다.');
+        }
+      } catch {
+        alert('올바른 문진 파일(.json) 형식이 아닙니다.');
+      } finally {
+        e.target.value = '';
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  };
+
+  const handleResetSurveyForm = () => {
+    if (!window.confirm('문진표 체크 및 입력 내용을 모두 비우시겠습니까? (빈 양식 인쇄 가능)')) return;
+    setCustomerSurvey(createEmptyCustomerSurvey(getLocalTodayString()));
+    showTempNotice('🔄 고객 문진표를 빈 양식으로 초기화했습니다.');
+  };
+
+  const handleApplySurveyToCalculator = () => {
+    const nameVal = (customerSurvey.customerName || '').trim();
+    const dateVal = (customerSurvey.consultDate || '').trim();
+    if (nameVal) setCustomerName(nameVal);
+    if (dateVal) setConsultDate(dateVal);
+    showTempNotice(nameVal
+      ? `✨ '${nameVal}' 고객명 및 상담일이 계산기에 반영되었습니다.`
+      : '✨ 상담일이 계산기에 반영되었습니다.');
+  };
+
+  const captureSurveySheetPng = async () => {
+    const node = document.getElementById('customer-survey-a4-sheet');
+    if (!node) return null;
+    const canvas = await html2canvas(node, {
+      scale: 2.5,
+      width: 794,
+      height: 1123,
+      windowWidth: 1200,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+      onclone: (clonedDoc) => {
+        const clonedSheet = clonedDoc.getElementById('customer-survey-a4-sheet');
+        if (!clonedSheet) return;
+        if (clonedSheet.parentElement) {
+          clonedSheet.parentElement.style.zoom = '1';
+          clonedSheet.parentElement.style.transform = 'none';
+        }
+        clonedSheet.style.transform = 'none';
+        clonedSheet.style.boxShadow = 'none';
+        const inputs = clonedSheet.querySelectorAll('input, textarea');
+        inputs.forEach((el) => {
+          const isTextarea = el.tagName.toLowerCase() === 'textarea';
+          const cs = clonedDoc.defaultView ? clonedDoc.defaultView.getComputedStyle(el) : null;
+          const div = clonedDoc.createElement('div');
+          const val = (el.value || '').trim();
+          div.textContent = val ? el.value : '\u00A0';
+          div.style.width = (el.offsetWidth ? `${el.offsetWidth}px` : (cs?.width || '100%'));
+          div.style.minHeight = (el.offsetHeight ? `${el.offsetHeight}px` : (cs?.height || '20px'));
+          div.style.boxSizing = 'border-box';
+          div.style.fontFamily = cs?.fontFamily || 'inherit';
+          div.style.fontSize = cs?.fontSize || '11px';
+          div.style.fontWeight = cs?.fontWeight || '600';
+          div.style.lineHeight = cs?.lineHeight || '16px';
+          div.style.color = '#0f172a';
+          div.style.padding = cs?.padding || '0 2px';
+          div.style.borderBottom = cs?.borderBottom || 'none';
+          div.style.border = cs?.border || 'none';
+          div.style.background = cs?.background || 'transparent';
+          div.style.borderRadius = cs?.borderRadius || '0';
+          if (isTextarea) {
+            div.style.whiteSpace = 'pre-wrap';
+            div.style.wordBreak = 'break-word';
+            div.style.overflow = 'hidden';
+          } else {
+            div.style.display = 'flex';
+            div.style.alignItems = 'center';
+            div.style.whiteSpace = 'nowrap';
+            div.style.overflow = 'hidden';
+          }
+          el.parentNode.replaceChild(div, el);
+        });
+      }
+    });
+    return canvas.toDataURL('image/png');
+  };
+
+  const handleExportSurveyPdf = async () => {
+    if (isExportingSurvey) return;
+    setIsExportingSurvey('pdf');
+    try {
+      const dataUrl = await captureSurveySheetPng();
+      if (!dataUrl) return;
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+      pdf.addImage(dataUrl, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+      const safeName = (customerSurvey.customerName || '방문고객님').trim().replace(/[^a-zA-Z0-9가-힣_-]/g, '');
+      const safeDate = (customerSurvey.consultDate || getLocalTodayString()).replace(/[^0-9-]/g, '');
+      const filename = `고객문진표_${safeName}_${safeDate}.pdf`;
+      pdf.save(filename);
+      showTempNotice(`📄 A4 한 장 PDF(${filename}) 저장이 완료되었습니다.`);
+    } catch (err) {
+      alert('문진표 PDF 생성 중 오류가 발생했습니다: ' + (err?.message || err));
+    } finally {
+      setIsExportingSurvey('');
+    }
+  };
+
+  const handleExportSurveyPng = async () => {
+    if (isExportingSurvey) return;
+    setIsExportingSurvey('png');
+    try {
+      const dataUrl = await captureSurveySheetPng();
+      if (!dataUrl) return;
+      const safeName = (customerSurvey.customerName || '방문고객님').trim().replace(/[^a-zA-Z0-9가-힣_-]/g, '');
+      const safeDate = (customerSurvey.consultDate || getLocalTodayString()).replace(/[^0-9-]/g, '');
+      const filename = `고객문진표_${safeName}_${safeDate}.png`;
+      const a = document.createElement('a');
+      a.download = filename;
+      a.href = dataUrl;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          const res = await fetch(dataUrl);
+          const blob = await res.blob();
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        }
+      } catch {}
+      showTempNotice(`📷 문진표 고화질 이미지(${filename})가 저장되었습니다.`);
+    } catch (err) {
+      alert('문진표 이미지 저장 중 오류가 발생했습니다: ' + (err?.message || err));
+    } finally {
+      setIsExportingSurvey('');
+    }
+  };
+
+  const handlePrintSurvey = async () => {
+    if (isExportingSurvey) return;
+    setIsExportingSurvey('print');
+    try {
+      const dataUrl = await captureSurveySheetPng();
+      if (!dataUrl) return;
+      const printWin = window.open('', '_blank', 'width=860,height=1050');
+      if (!printWin) {
+        setIsExportingSurvey('');
+        await handleExportSurveyPdf();
+        return;
+      }
+      printWin.document.open();
+      printWin.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>고객 맞춤 가전 문진표 (A4)</title><style>@page{size:A4 portrait;margin:0!important}html,body{margin:0;padding:0;width:210mm;height:297mm;overflow:hidden;background:#ffffff;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}img{width:210mm;height:297mm;display:block;object-fit:contain}</style></head><body><img id="survey-print-img" src="${dataUrl}" alt="고객 맞춤 가전 문진표" /><script>var img=document.getElementById('survey-print-img');function go(){window.focus();setTimeout(function(){window.print();},120);}if(img.complete){go();}else{img.onload=go;}</script></body></html>`);
+      printWin.document.close();
+    } catch (err) {
+      alert('문진표 인쇄 준비 중 오류가 발생했습니다: ' + (err?.message || err));
+    } finally {
+      setIsExportingSurvey('');
+    }
+  };
+
   const handleExportAsImage = async (pageIndex = 0, pageLabel = '') => {
     const nodes = document.querySelectorAll('.a4-print-sheet');
     const node = nodes[pageIndex] || nodes[0];
@@ -10202,6 +10587,771 @@ export default function BenefitCalculator({ onBack }) {
     );
   };
 
+  // ============================================================================
+  // 고객 맞춤 가전 문진표 (A4 1장 감성 큐레이션 노트 · 체크 · 저장 · PDF/PNG/인쇄)
+  // ============================================================================
+  const renderCustomerSurveyModal = () => {
+    if (!showCustomerSurveyModal) return null;
+
+    const previewAvailW = typeof window !== 'undefined' ? Math.max(300, Math.min(window.innerWidth * 0.94, 880) - 44) : 794;
+    const sheetZoom = Math.min(1, previewAvailW / 794);
+    const consultDisplayName = getDisplayUserName(currentUser) || '전문 매니저';
+
+    const renderCheckboxMark = (checked, accentColor = '#b4833e') => (
+      <span
+        style={{
+          width: '13px',
+          height: '13px',
+          minWidth: '13px',
+          borderRadius: '3px',
+          border: checked ? `1.5px solid ${accentColor}` : '1.5px solid #cbd5e1',
+          background: checked ? accentColor : '#ffffff',
+          color: '#ffffff',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '9px',
+          fontWeight: 900,
+          lineHeight: 1,
+          transition: 'all 0.12s ease'
+        }}
+      >
+        {checked ? '✓' : ''}
+      </span>
+    );
+
+    const sectionTitleStyle = {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: '5px'
+    };
+
+    const sectionNumStyle = {
+      fontSize: '10.5px',
+      fontWeight: 900,
+      color: '#9a6b32',
+      background: '#fdf6e7',
+      border: '1px solid #ebd7b2',
+      padding: '1px 6px',
+      borderRadius: '4px',
+      marginRight: '6px'
+    };
+
+    const toolbarBtnStyle = (bg, border, color) => ({
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '0.32rem',
+      padding: '0.42rem 0.78rem',
+      borderRadius: '8px',
+      background: bg,
+      border: `1px solid ${border}`,
+      color,
+      fontSize: '0.77rem',
+      fontWeight: 800,
+      cursor: 'pointer',
+      whiteSpace: 'nowrap'
+    });
+
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="no-print"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(2, 6, 23, 0.88)',
+          zIndex: 10060,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '0.85rem',
+          backdropFilter: 'blur(8px)'
+        }}
+        onClick={() => setShowCustomerSurveyModal(false)}
+      >
+        <div
+          className="calc-modal-dialog"
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            background: '#0f172a',
+            border: '2px solid #d4af37',
+            borderRadius: '18px',
+            maxWidth: '940px',
+            width: '96vw',
+            maxHeight: '94vh',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            boxShadow: '0 25px 65px rgba(0, 0, 0, 0.75)'
+          }}
+        >
+          {/* 모달 상단 헤더 및 액션 바 */}
+          <div
+            style={{
+              padding: '0.85rem 1.2rem',
+              background: 'linear-gradient(135deg, rgba(120, 53, 15, 0.35) 0%, rgba(15, 23, 42, 0.96) 100%)',
+              borderBottom: '1px solid rgba(212, 175, 55, 0.3)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.55rem'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+              <span style={{ fontSize: '1.35rem' }}>💌</span>
+              <div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#fef3c7', letterSpacing: '-0.02em' }}>
+                  고객 라이프스타일 맞춤 문진표 (A4 1장 규격)
+                </div>
+                <div style={{ fontSize: '0.73rem', color: '#cbd5e1', marginTop: '1px' }}>
+                  혼수 · 이사 · 신규입주 등 니즈를 클릭하여 체크 후 A4 한 장으로 바로 인쇄하거나 PDF · 이미지 · 파일로 저장하세요
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={handlePrintSurvey}
+                disabled={Boolean(isExportingSurvey)}
+                style={toolbarBtnStyle('linear-gradient(135deg, #d97706, #b45309)', '#fbbf24', '#ffffff')}
+              >
+                <Printer size={13} />
+                <span>{isExportingSurvey === 'print' ? '준비중...' : 'A4 한 장 인쇄'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportSurveyPdf}
+                disabled={Boolean(isExportingSurvey)}
+                style={toolbarBtnStyle('linear-gradient(135deg, #2563eb, #1d4ed8)', '#60a5fa', '#ffffff')}
+              >
+                <FileDown size={13} />
+                <span>{isExportingSurvey === 'pdf' ? '생성중...' : 'PDF 저장'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportSurveyPng}
+                disabled={Boolean(isExportingSurvey)}
+                style={toolbarBtnStyle('linear-gradient(135deg, #059669, #047857)', '#34d399', '#ffffff')}
+              >
+                <Camera size={13} />
+                <span>{isExportingSurvey === 'png' ? '저장중...' : '이미지 저장'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveSurveyToSlot}
+                style={toolbarBtnStyle('rgba(212, 175, 55, 0.18)', 'rgba(212, 175, 55, 0.55)', '#fde68a')}
+              >
+                <Save size={13} />
+                <span>문진 보관</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportSurveyJson}
+                style={toolbarBtnStyle('rgba(56, 189, 248, 0.15)', 'rgba(56, 189, 248, 0.45)', '#bae6fd')}
+                title="문진 데이터를 파일(.json)로 내보내 보관합니다"
+              >
+                <Download size={13} />
+                <span>파일 저장</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => surveyJsonFileRef.current?.click()}
+                style={toolbarBtnStyle('rgba(167, 139, 250, 0.16)', 'rgba(167, 139, 250, 0.45)', '#ddd6fe')}
+                title="저장된 문진 파일(.json)을 불러옵니다"
+              >
+                <Upload size={13} />
+                <span>불러오기</span>
+              </button>
+              <input
+                ref={surveyJsonFileRef}
+                type="file"
+                accept=".json"
+                onChange={handleImportSurveyJson}
+                style={{ display: 'none' }}
+              />
+              <button
+                type="button"
+                onClick={handleApplySurveyToCalculator}
+                style={toolbarBtnStyle('rgba(244, 114, 182, 0.18)', 'rgba(244, 114, 182, 0.45)', '#fbcfe8')}
+                title="작성한 고객 성함과 상담일을 계산기 입력칸에 바로 적용합니다"
+              >
+                <Sparkles size={13} />
+                <span>고객명 연동</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleResetSurveyForm}
+                style={toolbarBtnStyle('rgba(255, 255, 255, 0.08)', 'rgba(255, 255, 255, 0.22)', '#e2e8f0')}
+                title="체크와 글씨를 모두 비워 깔끔한 빈 문진표를 출력합니다"
+              >
+                <RotateCcw size={13} />
+                <span>빈 양식</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCustomerSurveyModal(false)}
+                style={toolbarBtnStyle('rgba(239, 68, 68, 0.18)', 'rgba(239, 68, 68, 0.4)', '#fecaca')}
+              >
+                <X size={14} />
+                <span>닫기</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 저장된 문진 목록 바 */}
+          {savedCustomerSurveys.length > 0 && (
+            <div
+              style={{
+                padding: '0.45rem 1.2rem',
+                background: '#0b1120',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                overflowX: 'auto'
+              }}
+            >
+              <span style={{ fontSize: '0.73rem', fontWeight: 800, color: '#fde68a', whiteSpace: 'nowrap' }}>
+                📁 보관된 문진 ({savedCustomerSurveys.length}):
+              </span>
+              {savedCustomerSurveys.map((slot) => (
+                <div
+                  key={slot.id}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    background: 'rgba(30, 41, 59, 0.9)',
+                    border: '1px solid rgba(212, 175, 55, 0.35)',
+                    fontSize: '0.72rem',
+                    color: '#f8fafc',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleLoadSurveySlot(slot)}
+                    style={{ background: 'none', border: 'none', color: '#f8fafc', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer', padding: 0 }}
+                    title={`클릭하여 불러오기 (${slot.savedAt})`}
+                  >
+                    {slot.title}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSurveySlot(slot.id)}
+                    style={{ background: 'none', border: 'none', color: '#f87171', fontWeight: 900, fontSize: '0.75rem', cursor: 'pointer', padding: '0 2px' }}
+                    title="삭제"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* A4 용지 1장 본문 스크롤 미리보기 */}
+          <div
+            style={{
+              padding: '1rem',
+              overflowY: 'auto',
+              overflowX: 'auto',
+              flex: 1,
+              background: '#090d16',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'flex-start'
+            }}
+          >
+            <div style={{ zoom: sheetZoom, display: 'inline-block' }}>
+              <div
+                id="customer-survey-a4-sheet"
+                style={{
+                  width: '794px',
+                  height: '1123px',
+                  minHeight: '1123px',
+                  maxHeight: '1123px',
+                  padding: '20px 28px 18px 28px',
+                  background: '#ffffff',
+                  color: '#1e293b',
+                  boxSizing: 'border-box',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  overflow: 'hidden',
+                  borderRadius: '4px',
+                  boxShadow: '0 18px 50px rgba(0, 0, 0, 0.55)',
+                  fontFamily: '"Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif',
+                  textAlign: 'left'
+                }}
+              >
+                {/* 최상단 골드·네이비 감성 악센트 라인 */}
+                <div style={{ height: '4px', width: '100%', borderRadius: '2px', background: 'linear-gradient(90deg, #b4833e 0%, #d4af37 50%, #1e3a8a 100%)', flexShrink: 0 }} />
+
+                {/* 헤더: 감성 타이틀 & 컨설팅 배지 */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', borderBottom: '1px solid #e7e0d3', paddingBottom: '8px', flexShrink: 0 }}>
+                  <div>
+                    <div style={{ fontSize: '9px', fontWeight: 800, letterSpacing: '0.16em', color: '#9a6b32', marginBottom: '2px' }}>
+                      BESPOKE HOME &amp; LIFESTYLE CURATION NOTE
+                    </div>
+                    <h2 style={{ margin: 0, fontSize: '19px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.025em', lineHeight: 1.25 }}>
+                      우리 집의 설레는 시작, 맞춤 가전 큐레이션 노트
+                    </h2>
+                    <div style={{ fontSize: '9.8px', letterSpacing: '-0.02em', color: '#64748b', marginTop: '3px', fontWeight: 500 }}>
+                      새로운 공간에서 펼쳐질 고객님의 소중한 일상을 들려주세요. 라이프스타일에 꼭 맞는 가전과 최적의 혜택을 정성껏 설계해 드립니다.
+                    </div>
+                  </div>
+                  <div style={{ background: '#fdfaf3', border: '1px solid #e5d5b5', borderRadius: '8px', padding: '6px 10px', minWidth: '175px', flexShrink: 0 }}>
+                    <div style={{ fontSize: '9.5px', fontWeight: 900, color: '#9a6b32', marginBottom: '2px' }}>
+                      {isAdminUser ? 'JCC (진센조) 프리미엄 컨설팅' : '삼성스토어 통합진주 맞춤 컨설팅'}
+                    </div>
+                    <div style={{ fontSize: '10px', color: '#334155', fontWeight: 700, display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                      <span>담당 매니저</span>
+                      <span style={{ color: '#0f172a', fontWeight: 800 }}>{consultDisplayName}</span>
+                    </div>
+                    <div style={{ fontSize: '10px', color: '#334155', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '2px' }}>
+                      <span>상담일자</span>
+                      <input
+                        type="text"
+                        value={customerSurvey.consultDate}
+                        onChange={(e) => setCustomerSurvey((p) => ({ ...p, consultDate: e.target.value }))}
+                        placeholder="YYYY-MM-DD"
+                        style={{
+                          width: '86px',
+                          border: 'none',
+                          borderBottom: '1px solid #d6c3a5',
+                          background: 'transparent',
+                          color: '#0f172a',
+                          fontSize: '10px',
+                          fontWeight: 700,
+                          textAlign: 'right',
+                          outline: 'none',
+                          padding: '0 2px'
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 고객 기본 정보 바 */}
+                <div style={{ background: '#faf8f5', border: '1px solid #e7e0d3', borderRadius: '8px', padding: '6px 12px', display: 'grid', gridTemplateColumns: '1fr 1.25fr 1.1fr 1.25fr', gap: '10px', flexShrink: 0 }}>
+                  {[
+                    { label: '고객님 성함', key: 'customerName', placeholder: '예: 김서연 고객님' },
+                    { label: '연락처', key: 'customerPhone', placeholder: '010-0000-0000' },
+                    { label: '입주·설치 예정일', key: 'targetDate', placeholder: '예: 2027년 3월 초' },
+                    { label: '거주형태·평형', key: 'spaceInfo', placeholder: '예: OO아파트 34평' }
+                  ].map((field) => (
+                    <div key={field.key} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span style={{ fontSize: '9px', fontWeight: 800, color: '#85653d' }}>{field.label}</span>
+                      <input
+                        type="text"
+                        value={customerSurvey[field.key]}
+                        onChange={(e) => setCustomerSurvey((p) => ({ ...p, [field.key]: e.target.value }))}
+                        placeholder={field.placeholder}
+                        style={{
+                          width: '100%',
+                          border: 'none',
+                          borderBottom: '1px solid #cbd5e1',
+                          background: 'transparent',
+                          color: '#0f172a',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          outline: 'none',
+                          padding: '1px 2px'
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                {/* 01. 설레는 시작 유형 (혼수/신규입주/이사 등) */}
+                <div style={{ flexShrink: 0 }}>
+                  <div style={sectionTitleStyle}>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <span style={sectionNumStyle}>01</span>
+                      <span style={{ fontSize: '12px', fontWeight: 900, color: '#0f172a' }}>어떤 설레는 시작을 준비하고 계신가요?</span>
+                    </div>
+                    <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>해당 항목 모두 선택 (중복 가능)</span>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+                    {SURVEY_JOURNEY_TYPES.map((item) => {
+                      const active = (customerSurvey.journeys || []).includes(item.id);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => toggleSurveyArrayItem('journeys', item.id)}
+                          style={{
+                            textAlign: 'left',
+                            padding: '6px 9px',
+                            borderRadius: '7px',
+                            border: active ? '1.5px solid #c28e3a' : '1px solid #e2e8f0',
+                            background: active ? '#fef9ec' : '#ffffff',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: '6px',
+                            boxShadow: 'none'
+                          }}
+                        >
+                          <div style={{ marginTop: '2px' }}>{renderCheckboxMark(active, '#b4833e')}</div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: '11.2px', fontWeight: 800, color: '#0f172a', lineHeight: 1.25 }}>
+                              {item.icon} {item.title}
+                            </div>
+                            <div style={{ fontSize: '9.2px', color: '#64748b', marginTop: '2px', lineHeight: 1.25 }}>
+                              {item.desc}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 02. 함께하는 가족 & 우리 집 일상 스타일 */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: '10px', flexShrink: 0 }}>
+                  <div style={{ border: '1px solid #e7e0d3', borderRadius: '8px', padding: '7px 10px', background: '#fcfbf9' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+                      <span style={sectionNumStyle}>02-A</span>
+                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>함께 살아가는 소중한 가족</span>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 6px' }}>
+                      {SURVEY_FAMILY_OPTIONS.map((opt) => {
+                        const checked = (customerSurvey.family || []).includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => toggleSurveyArrayItem('family', opt)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                              padding: '3px 4px',
+                              borderRadius: '4px',
+                              border: checked ? '1px solid #d6c3a5' : '1px solid transparent',
+                              background: checked ? '#fef9ec' : 'transparent',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              fontSize: '10.2px',
+                              fontWeight: checked ? 800 : 600,
+                              color: '#1e293b'
+                            }}
+                          >
+                            {renderCheckboxMark(checked, '#b4833e')}
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div style={{ border: '1px solid #e7e0d3', borderRadius: '8px', padding: '7px 10px', background: '#fcfbf9' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+                      <span style={sectionNumStyle}>02-B</span>
+                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>우리 집 일상 라이프스타일</span>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 6px' }}>
+                      {SURVEY_LIFESTYLE_OPTIONS.map((opt) => {
+                        const checked = (customerSurvey.lifestyles || []).includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => toggleSurveyArrayItem('lifestyles', opt)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                              padding: '3px 4px',
+                              borderRadius: '4px',
+                              border: checked ? '1px solid #93c5fd' : '1px solid transparent',
+                              background: checked ? '#eff6ff' : 'transparent',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              fontSize: '10.2px',
+                              fontWeight: checked ? 800 : 600,
+                              color: '#1e293b'
+                            }}
+                          >
+                            {renderCheckboxMark(checked, '#1d4ed8')}
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 03. 함께 채워갈 관심 가전 체크리스트 */}
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', background: '#ffffff', flexShrink: 0 }}>
+                  <div style={sectionTitleStyle}>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <span style={sectionNumStyle}>03</span>
+                      <span style={{ fontSize: '12px', fontWeight: 900, color: '#0f172a' }}>함께 채워갈 관심 가전 체크리스트</span>
+                    </div>
+                    <span style={{ fontSize: '9.5px', color: '#64748b', fontWeight: 600 }}>필요하시거나 고민 중인 품목을 모두 골라주세요</span>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                    {SURVEY_APPLIANCE_GROUPS.map((grp) => (
+                      <div key={grp.category} style={{ background: '#f8fafc', borderRadius: '6px', padding: '5px 7px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ fontSize: '10px', fontWeight: 900, color: '#1e3a8a', borderBottom: '1px solid #cbd5e1', paddingBottom: '3px', marginBottom: '4px' }}>
+                          {grp.category}
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                          {grp.items.map((item) => {
+                            const checked = (customerSurvey.appliances || []).includes(item);
+                            return (
+                              <button
+                                key={item}
+                                type="button"
+                                onClick={() => toggleSurveyArrayItem('appliances', item)}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  padding: '1.5px 2px',
+                                  border: 'none',
+                                  borderRadius: '3px',
+                                  background: checked ? '#dbeafe' : 'transparent',
+                                  cursor: 'pointer',
+                                  textAlign: 'left',
+                                  fontSize: '9.9px',
+                                  fontWeight: checked ? 800 : 600,
+                                  color: checked ? '#1e3a8a' : '#334155',
+                                  lineHeight: 1.25
+                                }}
+                              >
+                                {renderCheckboxMark(checked, '#1d4ed8')}
+                                <span>{item}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px', paddingTop: '5px', borderTop: '1px dashed #cbd5e1' }}>
+                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>
+                      📌 희망 모델 · 용량 · 설치 위치 메모:
+                    </span>
+                    <input
+                      type="text"
+                      value={customerSurvey.modelNote}
+                      onChange={(e) => setCustomerSurvey((p) => ({ ...p, modelNote: e.target.value }))}
+                      placeholder="예: TV 75인치 벽걸이(타일), 냉장고 키친핏 2도어+김치 1도어 등"
+                      style={{
+                        flex: 1,
+                        border: 'none',
+                        borderBottom: '1px solid #cbd5e1',
+                        background: 'transparent',
+                        color: '#0f172a',
+                        fontSize: '10.3px',
+                        fontWeight: 600,
+                        outline: 'none',
+                        padding: '1px 3px'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* 04. 공간 인테리어 무드 & 최우선 가치 */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', flexShrink: 0 }}>
+                  <div style={{ border: '1px solid #e7e0d3', borderRadius: '8px', padding: '7px 10px', background: '#fcfbf9' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+                      <span style={sectionNumStyle}>04-A</span>
+                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>선호 인테리어 · 컬러 무드</span>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {SURVEY_MOOD_OPTIONS.map((m) => {
+                        const checked = (customerSurvey.moods || []).includes(m.id);
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => toggleSurveyArrayItem('moods', m.id)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              padding: '3px 5px',
+                              borderRadius: '4px',
+                              border: checked ? '1px solid #c28e3a' : '1px solid transparent',
+                              background: checked ? '#fef9ec' : 'transparent',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              fontSize: '10.2px',
+                              fontWeight: checked ? 800 : 600,
+                              color: '#1e293b'
+                            }}
+                          >
+                            {renderCheckboxMark(checked, '#b4833e')}
+                            <span style={{ width: '11px', height: '11px', borderRadius: '50%', background: m.color, border: `1px solid ${m.border}`, display: 'inline-block', flexShrink: 0 }} />
+                            <span>{m.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div style={{ border: '1px solid #e7e0d3', borderRadius: '8px', padding: '7px 10px', background: '#fcfbf9' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+                      <span style={sectionNumStyle}>04-B</span>
+                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>가전 선택 시 가장 중요하게 보시는 점</span>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {SURVEY_PRIORITY_OPTIONS.map((opt) => {
+                        const checked = (customerSurvey.priorities || []).includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => toggleSurveyArrayItem('priorities', opt)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              padding: '3px 5px',
+                              borderRadius: '4px',
+                              border: checked ? '1px solid #c28e3a' : '1px solid transparent',
+                              background: checked ? '#fef9ec' : 'transparent',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              fontSize: '10.2px',
+                              fontWeight: checked ? 800 : 600,
+                              color: '#1e293b'
+                            }}
+                          >
+                            {renderCheckboxMark(checked, '#b4833e')}
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 05. 생각하시는 예산 범위 & 선호 구매 플랜 */}
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', background: '#f8fafc', flexShrink: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+                    <span style={sectionNumStyle}>05</span>
+                    <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>예상 예산 범위 &amp; 선호하시는 결제 · 구매 플랜</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', marginBottom: '5px' }}>
+                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', minWidth: '58px' }}>예상 예산</span>
+                    {SURVEY_BUDGET_OPTIONS.map((b) => {
+                      const active = customerSurvey.budget === b;
+                      return (
+                        <button
+                          key={b}
+                          type="button"
+                          onClick={() => setCustomerSurvey((p) => ({ ...p, budget: p.budget === b ? '' : b }))}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '2.5px 7px',
+                            borderRadius: '999px',
+                            border: active ? '1.5px solid #1d4ed8' : '1px solid #cbd5e1',
+                            background: active ? '#dbeafe' : '#ffffff',
+                            color: active ? '#1e3a8a' : '#334155',
+                            fontSize: '9.8px',
+                            fontWeight: active ? 800 : 600,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {renderCheckboxMark(active, '#1d4ed8')}
+                          <span>{b}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', minWidth: '58px' }}>구매 방식</span>
+                    {SURVEY_PLAN_OPTIONS.map((pOpt) => {
+                      const active = (customerSurvey.purchasePlans || []).includes(pOpt);
+                      return (
+                        <button
+                          key={pOpt}
+                          type="button"
+                          onClick={() => toggleSurveyArrayItem('purchasePlans', pOpt)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '2.5px 7px',
+                            borderRadius: '999px',
+                            border: active ? '1.5px solid #b4833e' : '1px solid #cbd5e1',
+                            background: active ? '#fef9ec' : '#ffffff',
+                            color: active ? '#78592b' : '#334155',
+                            fontSize: '9.8px',
+                            fontWeight: active ? 800 : 600,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {renderCheckboxMark(active, '#b4833e')}
+                          <span>{pOpt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 06. 고객님 자유 메모 & 공간 고민 노트 */}
+                <div style={{ flexShrink: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <span style={sectionNumStyle}>06</span>
+                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>추가 요청사항 &amp; 공간 고민 노트</span>
+                    </div>
+                    <span style={{ fontSize: '9.2px', color: '#94a3b8' }}>기존 가전 수거 · 냉장고장 리폼 · 사다리차 · 특이사항 등</span>
+                  </div>
+                  <textarea
+                    value={customerSurvey.memo}
+                    onChange={(e) => setCustomerSurvey((p) => ({ ...p, memo: e.target.value }))}
+                    placeholder="고객님의 공간이나 일정에 맞춰 꼭 챙겨드려야 할 내용을 자유롭게 적어주세요."
+                    style={{
+                      width: '100%',
+                      height: '52px',
+                      boxSizing: 'border-box',
+                      padding: '4px 10px',
+                      borderRadius: '7px',
+                      border: '1px solid #e5d5b5',
+                      background: 'repeating-linear-gradient(#ffffff, #ffffff 16px, #f1ece1 17px)',
+                      color: '#0f172a',
+                      fontSize: '10.8px',
+                      fontWeight: 600,
+                      lineHeight: '17px',
+                      resize: 'none',
+                      outline: 'none',
+                      overflow: 'hidden'
+                    }}
+                  />
+                </div>
+
+                {/* 감성 클로징 푸터 */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #e7e0d3', paddingTop: '7px', flexShrink: 0 }}>
+                  <div style={{ fontSize: '10.2px', fontWeight: 800, color: '#78592b' }}>
+                    ✨ 오늘 들려주신 이야기를 바탕으로, 우리 집에 가장 잘 어울리는 가전과 기분 좋은 혜택을 약속드립니다.
+                  </div>
+                  <div style={{ fontSize: '9.3px', color: '#64748b', fontWeight: 600, textAlign: 'right' }}>
+                    {storeInfo}{managerPhone ? ` · 문의 ${managerPhone}` : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
 
   // ============================================================================
   // 1. 접속 ID / PW 로그인 및 신규 아이디 사용 신청 화면 (로컬 · 단독 HTML · 온라인 공통)
@@ -11408,6 +12558,27 @@ export default function BenefitCalculator({ onBack }) {
               }}
             >
               <RotateCcw size={16} /> 새 견적 작성
+            </button>
+            <button
+              type="button"
+              className="customer-survey-trigger-btn"
+              onClick={() => setShowCustomerSurveyModal(true)}
+              title="혼수·이사·신규입주 고객 니즈 파악용 감성 문진표 (체크·A4 한장 출력·저장)"
+              style={{
+                background: 'linear-gradient(135deg, #be185d 0%, #9d174d 100%)',
+                border: '1px solid #f472b6',
+                color: '#ffffff',
+                padding: '0.7rem 1.1rem',
+                borderRadius: '12px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontWeight: 800,
+                fontSize: '0.9rem'
+              }}
+            >
+              <FileCheck2 size={16} /> 고객 문진표
             </button>
             <button
               type="button"
@@ -14272,6 +15443,8 @@ export default function BenefitCalculator({ onBack }) {
         {renderAdminAccountModal()}
         {/* 기능개선요구 메모 작성 및 관리자 알림 메모함 모달 */}
         {renderFeatureRequestModal()}
+        {/* 고객 맞춤 가전 문진표 모달 */}
+        {renderCustomerSurveyModal()}
       </section>
     );
   }
@@ -14394,6 +15567,31 @@ export default function BenefitCalculator({ onBack }) {
             }}
           >
             <RotateCcw size={13} /> 초기화
+          </button>
+          <button
+            type="button"
+            className="customer-survey-trigger-btn"
+            onClick={() => setShowCustomerSurveyModal(true)}
+            title="혼수·이사·신규입주 고객 니즈 파악용 감성 문진표 (체크·A4 한장 출력·저장)"
+            style={{
+              height: '38px',
+              padding: '0 0.85rem',
+              borderRadius: '8px',
+              background: 'linear-gradient(135deg, #be185d 0%, #9d174d 100%)',
+              border: '1px solid #f472b6',
+              color: '#ffffff',
+              cursor: 'pointer',
+              fontSize: '0.82rem',
+              fontWeight: 800,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              whiteSpace: 'nowrap',
+              boxSizing: 'border-box',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            <FileCheck2 size={14} /> 고객 문진표
           </button>
           <button
             type="button"
@@ -21785,6 +22983,8 @@ export default function BenefitCalculator({ onBack }) {
       {renderFeatureRequestModal()}
       {/* 12월 AI구독 제휴카드 공식 정책표 고해상도 팝업 모달 */}
       {renderCardPolicyModal()}
+      {/* 고객 맞춤 가전 문진표 모달 */}
+      {renderCustomerSurveyModal()}
       {/* 견적 보관함 전체 목록 보기 대형 팝업 모달 */}
       {showQuoteListModal && (() => {
         const searchTrimmed = quoteSearchQuery.trim().toLowerCase();

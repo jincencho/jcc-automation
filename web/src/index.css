@@ -907,23 +907,23 @@ body.theme-light {
   border-color: #64748b !important;
 }
 
-/* 기본 타이포그래피 최고대비 (딥 잉크 블랙 — 단, A4 견적서 시트 및 POS 지시서 내부는 다크모드 원형 색상 강제 고정!) */
-.theme-light h1:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-.theme-light h2:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-.theme-light h3:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-.theme-light h4:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-.theme-light h5:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-.theme-light strong:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-.theme-light b:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
+/* 기본 타이포그래피 최고대비 (딥 잉크 블랙 — 단, A4 견적서 시트, 고객 문진표 시트 및 POS 지시서 내부는 원형 색상 강제 고정!) */
+.theme-light h1:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
+.theme-light h2:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
+.theme-light h3:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
+.theme-light h4:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
+.theme-light h5:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
+.theme-light strong:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
+.theme-light b:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)) {
   color: #020617 !important;
 }
 
-.theme-light p:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
+.theme-light p:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)) {
   color: #1e293b !important;
   font-weight: 600;
 }
 
-.theme-light .text-secondary:not(.a4-sheet-wrapper *):not(.a4-print-sheet *):not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
+.theme-light .text-secondary:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)) {
   color: #334155 !important;
 }
 
@@ -1169,14 +1169,14 @@ body.theme-light .a4-manager-card .a4-manager-qr-label {
   }
 }
 
-.theme-light button:not(:disabled):not(.no-rainbow-border),
+.theme-light button:not(:disabled):not(.no-rainbow-border):not(#customer-survey-a4-sheet *),
 .theme-light .calc-btn-interactive,
 .theme-light .calc-select-clickable,
-.theme-light select:not(:disabled),
+.theme-light select:not(:disabled):not(#customer-survey-a4-sheet *),
 .theme-light .calc-input-editable,
 .theme-light .calc-money-wrapper,
-.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]),
-.theme-light textarea:not(:disabled):not([readonly]),
+.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(#customer-survey-a4-sheet *),
+.theme-light textarea:not(:disabled):not([readonly]):not(#customer-survey-a4-sheet *),
 .theme-light label.calc-clickable-label,
 .theme-light label:has(> input[type="checkbox"]:not(:disabled)),
 .theme-light label:has(> input[type="radio"]:not(:disabled)) {
@@ -1193,14 +1193,14 @@ body.theme-light .a4-manager-card .a4-manager-qr-label {
   cursor: pointer;
 }
 
-.theme-light button:not(:disabled):not(.no-rainbow-border):hover,
+.theme-light button:not(:disabled):not(.no-rainbow-border):not(#customer-survey-a4-sheet *):hover,
 .theme-light .calc-btn-interactive:hover,
 .theme-light .calc-select-clickable:hover,
-.theme-light select:not(:disabled):hover,
+.theme-light select:not(:disabled):not(#customer-survey-a4-sheet *):hover,
 .theme-light .calc-input-editable:hover,
 .theme-light .calc-money-wrapper:hover,
-.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):hover,
-.theme-light textarea:not(:disabled):not([readonly]):hover,
+.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(#customer-survey-a4-sheet *):hover,
+.theme-light textarea:not(:disabled):not([readonly]):not(#customer-survey-a4-sheet *):hover,
 .theme-light label:has(> input[type="checkbox"]:not(:disabled)):hover,
 .theme-light label:has(> input[type="radio"]:not(:disabled)):hover {
   animation-duration: 1.65s !important;
@@ -1211,7 +1211,13 @@ body.theme-light .a4-manager-card .a4-manager-qr-label {
 .theme-light .a4-print-sheet input,
 .theme-light .a4-print-sheet select,
 .theme-light .a4-print-sheet textarea,
-.theme-light .a4-print-sheet label {
+.theme-light .a4-print-sheet label,
+.theme-light #customer-survey-a4-sheet button,
+.theme-light #customer-survey-a4-sheet a,
+.theme-light #customer-survey-a4-sheet input,
+.theme-light #customer-survey-a4-sheet select,
+.theme-light #customer-survey-a4-sheet textarea,
+.theme-light #customer-survey-a4-sheet label {
   animation: none !important;
 }
 
@@ -1264,21 +1270,21 @@ body.theme-light .a4-manager-card .a4-manager-qr-label {
    ============================================================================ */
 
 /* 1) 흰색·밝은 회색 인라인 텍스트 -> 진한 네이비 블랙(#0f172a) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: white"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #ffffff"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(255, 255, 255)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f8fafc"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(248, 250, 252)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f1f5f9"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(241, 245, 249)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f0f9ff"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(240, 249, 255)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #ecfdf5"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(236, 253, 245)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #e2e8f0"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(226, 232, 240)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #dbeafe"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(219, 234, 254)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: white"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #ffffff"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(255, 255, 255)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f8fafc"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(248, 250, 252)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f1f5f9"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(241, 245, 249)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f0f9ff"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(240, 249, 255)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #ecfdf5"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(236, 253, 245)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #e2e8f0"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(226, 232, 240)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #dbeafe"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(219, 234, 254)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)) {
   color: #0f172a !important;
 }
 
@@ -1433,11 +1439,11 @@ body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="b
    ============================================================================ */
 
 /* A. 무채색/투명/어두운 배경의 기본·보조 버튼 (설정백업, 설정복원, 취소, 닫기, 확인, 비밀번호표시, 비활성 탭 등) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(15, 23, 42"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgb(15, 23, 42)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(255, 255, 255"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(255,255,255"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: transparent"] {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(15, 23, 42"]:not(#customer-survey-a4-sheet *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgb(15, 23, 42)"]:not(#customer-survey-a4-sheet *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(255, 255, 255"]:not(#customer-survey-a4-sheet *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(255,255,255"]:not(#customer-survey-a4-sheet *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: transparent"]:not(#customer-survey-a4-sheet *) {
   background: #f1f5f9 !important;
   border: 1.5px solid #475569 !important;
   color: #0f172a !important;
@@ -1445,9 +1451,9 @@ body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*=
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
 }
 
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(15, 23, 42"]:hover,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(255, 255, 255"]:hover,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: transparent"]:hover {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(15, 23, 42"]:not(#customer-survey-a4-sheet *):hover,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(255, 255, 255"]:not(#customer-survey-a4-sheet *):hover,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: transparent"]:not(#customer-survey-a4-sheet *):hover {
   background: #e2e8f0 !important;
   border-color: #0f172a !important;
   color: #020617 !important;
@@ -1577,6 +1583,8 @@ body.theme-light #root .glass-panel button.calc-mode-btn-active div[style],
 body.theme-light #root .glass-panel .calc-filled-white-btn,
 body.theme-light #root .glass-panel .calc-filled-white-btn *,
 body.theme-light #root .glass-panel .calc-filled-white-btn span[style],
+body.theme-light #root .customer-survey-trigger-btn,
+body.theme-light #root .customer-survey-trigger-btn *,
 body.theme-light #root .glass-panel .calc-force-white-text,
 body.theme-light #root .glass-panel span.calc-force-white-text[style],
 body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(16, 185, 129)"],
@@ -1609,6 +1617,27 @@ body.theme-light #root .glass-panel .calc-filled-white-btn span.calc-tab-count-b
 .theme-light > div:first-child div[style*="background: rgba(15, 23, 42"] {
   background: #cbd5e1 !important;
   border: 1.5px solid #94a3b8 !important;
+}
+
+body.theme-light #root button.customer-survey-trigger-btn,
+body.theme-light .theme-light button.customer-survey-trigger-btn,
+.theme-light button.customer-survey-trigger-btn {
+  background: linear-gradient(135deg, #be185d 0%, #9d174d 100%) !important;
+  border: 1.5px solid #f472b6 !important;
+  color: #ffffff !important;
+}
+
+body.theme-light #root button.customer-survey-trigger-btn *,
+body.theme-light .theme-light button.customer-survey-trigger-btn *,
+.theme-light button.customer-survey-trigger-btn * {
+  color: #ffffff !important;
+}
+
+/* 고객 문진표 A4 시트는 밝은 테마에서도 순백색·샴페인골드 원형 그대로 보존 */
+body.theme-light #customer-survey-a4-sheet,
+.theme-light #customer-survey-a4-sheet {
+  background: #ffffff !important;
+  color: #1e293b !important;
 }
 
 .theme-light .no-print button[style*="background: rgba(255, 255, 255, 0.05)"],
@@ -3037,6 +3066,8 @@ body.theme-light #root .glass-panel .calc-filled-white-btn span.calc-tab-count-b
    모바일/기기 다크모드 강제 무력화 및 순백색 A4 영수증/견적서 원본 보장 */
 #pos-cashier-print-area,
 #pos-cashier-print-area *,
+#customer-survey-a4-sheet,
+#customer-survey-a4-sheet *,
 .pos-sheet-light-mode,
 .pos-sheet-light-mode *,
 .a4-print-sheet,
@@ -3050,6 +3081,7 @@ body.theme-light #root .glass-panel .calc-filled-white-btn span.calc-tab-count-b
 }
 
 #pos-cashier-print-area,
+#customer-survey-a4-sheet,
 .pos-sheet-light-mode,
 .a4-print-sheet {
   background-color: #ffffff !important;
@@ -3058,6 +3090,7 @@ body.theme-light #root .glass-panel .calc-filled-white-btn span.calc-tab-count-b
 
 @media (prefers-color-scheme: dark) {
   #pos-cashier-print-area,
+  #customer-survey-a4-sheet,
   .pos-sheet-light-mode,
   .a4-print-sheet {
     background-color: #ffffff !important;
@@ -3066,6 +3099,7 @@ body.theme-light #root .glass-panel .calc-filled-white-btn span.calc-tab-count-b
     forced-color-adjust: none !important;
   }
   #pos-cashier-print-area *,
+  #customer-survey-a4-sheet *,
   .pos-sheet-light-mode *,
   .a4-print-sheet *,
   .a4-sheet-wrapper * {
