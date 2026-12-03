@@ -9,7 +9,11 @@ import { BRAND_LOGO_B64 } from './constants/brandAssets';
 import './index.css';
 
 function App() {
-  const [currentView, setCurrentView] = useState('home'); // 'home', 'admin', 'reservation', 'about', 'why-samsung', 'calculator'
+  const isStandaloneSurveyMode =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('mode') === 'survey';
+
+  const [currentView, setCurrentView] = useState(isStandaloneSurveyMode ? 'calculator' : 'home'); // 'home', 'admin', 'reservation', 'about', 'why-samsung', 'calculator'
   const [calcAuthUser, setCalcAuthUser] = useState(() => {
     try {
       const raw = sessionStorage.getItem('jcc_calc_auth_user');
@@ -62,6 +66,14 @@ function App() {
 
     window.scrollTo(0, 0);
   }, [currentView]);
+
+  if (isStandaloneSurveyMode) {
+    return (
+      <div className="app-container" style={{ minHeight: '100dvh', margin: 0, padding: 0, overflow: 'hidden' }}>
+        <BenefitCalculator onBack={() => setCurrentView('home')} />
+      </div>
+    );
+  }
 
   return (
     <div className="app-container">

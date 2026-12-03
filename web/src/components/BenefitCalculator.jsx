@@ -1815,9 +1815,97 @@ export default function BenefitCalculator({ onBack }) {
   const [isExportingSurvey, setIsExportingSurvey] = useState('');
   const [showSurveySigModal, setShowSurveySigModal] = useState(false);
   const [surveySigHasStroke, setSurveySigHasStroke] = useState(false);
+  const surveyUrlParams = React.useMemo(() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      return {
+        isStandalone: p.get('mode') === 'survey',
+        manager: p.get('manager') || '',
+        phone: p.get('phone') || '',
+        store: p.get('store') || ''
+      };
+    } catch {
+      return { isStandalone: false, manager: '', phone: '', store: '' };
+    }
+  }, []);
+  const isStandaloneSurveyMode = surveyUrlParams.isStandalone;
+  const [surveyViewportW, setSurveyViewportW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
+  const [isSurveyFullscreen, setIsSurveyFullscreen] = useState(false);
+  const [isSurveyToolbarCollapsed, setIsSurveyToolbarCollapsed] = useState(false);
   const surveyJsonFileRef = React.useRef(null);
   const surveySigCanvasRef = React.useRef(null);
   const surveySigDrawingRef = React.useRef(false);
+
+  // 삼성 인터넷 · 안드로이드 태블릿 화면 회전/리사이즈/전체화면 상태 실시간 동기화 & 당겨서 새로고침 방지
+  useEffect(() => {
+    if (!showCustomerSurveyModal && !isStandaloneSurveyMode) return;
+    const handleResize = () => setSurveyViewportW(window.innerWidth);
+    const handleFsChange = () => {
+      setIsSurveyFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+    };
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    handleResize();
+    handleFsChange();
+
+    const prevOverscroll = document.documentElement.style.overscrollBehaviorY;
+    document.documentElement.style.overscrollBehaviorY = 'contain';
+    if (isStandaloneSurveyMode) {
+      document.title = '고객 맞춤 가전 문진표 (A4)';
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+      document.documentElement.style.overscrollBehaviorY = prevOverscroll;
+    };
+  }, [showCustomerSurveyModal, isStandaloneSurveyMode]);
+
+  // 문진표 열기: 안드로이드 태블릿·삼성 인터넷에서는 전용 새 창(?mode=survey)으로 꽉 차게 열고, 보안 차단 시 즉시 전체화면 모달로 폴백
+  const openCustomerSurvey = ({ forceNewWindow = false } = {}) => {
+    const isTouchOrTablet =
+      typeof window !== 'undefined' &&
+      (/SamsungBrowser|Android|iPad|iPhone|Tablet/i.test(navigator.userAgent || '') ||
+        ((('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) && window.innerWidth <= 1280));
+
+    if ((forceNewWindow || isTouchOrTablet) && typeof window !== 'undefined' && window.location.protocol !== 'file:') {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('mode', 'survey');
+        const mgrName = getDisplayUserName(currentUser) || '';
+        if (mgrName) url.searchParams.set('manager', mgrName);
+        if (managerPhone) url.searchParams.set('phone', managerPhone);
+        if (storeInfo) url.searchParams.set('store', storeInfo);
+        const win = window.open(url.toString(), '_blank');
+        if (win) {
+          try { win.focus(); } catch {}
+          return;
+        }
+      } catch {}
+    }
+    setShowCustomerSurveyModal(true);
+  };
+
+  // 삼성 인터넷 · 브라우저 내장 전체화면(Fullscreen API) 토글
+  const toggleSurveyFullscreen = async () => {
+    try {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fsEl) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      } else {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      }
+    } catch {
+      showTempNotice('⚠️ 이 기기 브라우저에서는 전체화면 API가 제한되어 있습니다. 상단 툴바 숨기기를 이용해 주세요.');
+    }
+  };
 
   // 현재 접속자 권한 레벨 판별 ('lv1': 1번 계산기 전용 | 'lv2': 1+2번 전체 | 'admin': 전체 + 계정관리)
   const currentUserLevel = currentUser?.level || 'lv1';
@@ -6709,6 +6797,8 @@ export default function BenefitCalculator({ onBack }) {
         if (clonedSheet.parentElement) {
           clonedSheet.parentElement.style.zoom = '1';
           clonedSheet.parentElement.style.transform = 'none';
+          clonedSheet.parentElement.style.width = '794px';
+          clonedSheet.parentElement.style.height = '1123px';
         }
         clonedSheet.style.transform = 'none';
         clonedSheet.style.boxShadow = 'none';
@@ -10694,11 +10784,18 @@ export default function BenefitCalculator({ onBack }) {
   // 고객 맞춤 가전 문진표 (A4 1장 감성 큐레이션 노트 · 체크 · 저장 · PDF/PNG/인쇄)
   // ============================================================================
   const renderCustomerSurveyModal = () => {
-    if (!showCustomerSurveyModal) return null;
+    if (!showCustomerSurveyModal && !isStandaloneSurveyMode) return null;
 
-    const previewAvailW = typeof window !== 'undefined' ? Math.max(300, Math.min(window.innerWidth * 0.94, 880) - 44) : 794;
-    const sheetZoom = Math.min(1, previewAvailW / 794);
-    const consultDisplayName = getDisplayUserName(currentUser) || '전문 매니저';
+    const isFullViewport = isStandaloneSurveyMode || surveyViewportW <= 1180;
+    const previewAvailW = isFullViewport
+      ? Math.max(300, surveyViewportW - 12)
+      : Math.max(300, Math.min(surveyViewportW * 0.94, 900) - 40);
+    const sheetScale = isFullViewport
+      ? Math.min(1.45, Math.max(0.38, previewAvailW / 794))
+      : Math.min(1, Math.max(0.38, previewAvailW / 794));
+    const consultDisplayName = getDisplayUserName(currentUser) || surveyUrlParams.manager || '전문 매니저';
+    const effectiveStoreInfo = storeInfo || surveyUrlParams.store || '경남 진주시 동부로 79 (진주 백화점 / 로드샵 통합매장)';
+    const effectiveManagerPhone = managerPhone || surveyUrlParams.phone || '';
 
     const renderCheckboxMark = (checked, accentColor = '#b4833e') => (
       <span
@@ -10764,36 +10861,40 @@ export default function BenefitCalculator({ onBack }) {
         style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(2, 6, 23, 0.88)',
+          background: isFullViewport ? '#090d16' : 'rgba(2, 6, 23, 0.88)',
           zIndex: 10060,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '0.85rem',
-          backdropFilter: 'blur(8px)'
+          padding: isFullViewport ? '0' : '0.85rem',
+          backdropFilter: isFullViewport ? 'none' : 'blur(8px)'
         }}
-        onClick={() => setShowCustomerSurveyModal(false)}
+        onClick={() => {
+          if (!isStandaloneSurveyMode) setShowCustomerSurveyModal(false);
+        }}
       >
         <div
           className="calc-modal-dialog"
           onClick={(e) => e.stopPropagation()}
           style={{
             background: '#0f172a',
-            border: '2px solid #d4af37',
-            borderRadius: '18px',
-            maxWidth: '940px',
-            width: '96vw',
-            maxHeight: '94vh',
+            border: isFullViewport ? 'none' : '2px solid #d4af37',
+            borderRadius: isFullViewport ? '0' : '18px',
+            maxWidth: isFullViewport ? '100vw' : '940px',
+            width: isFullViewport ? '100vw' : '96vw',
+            height: isFullViewport ? '100dvh' : 'auto',
+            maxHeight: isFullViewport ? '100dvh' : '94vh',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            boxShadow: '0 25px 65px rgba(0, 0, 0, 0.75)'
+            boxShadow: isFullViewport ? 'none' : '0 25px 65px rgba(0, 0, 0, 0.75)'
           }}
         >
-          {/* 모달 상단 헤더 및 액션 바 */}
+          {/* 모달 상단 헤더 및 액션 바 (태블릿 고객 작성 시 접기 가능) */}
+          {!isSurveyToolbarCollapsed ? (
           <div
             style={{
-              padding: '0.85rem 1.2rem',
+              padding: isFullViewport ? '0.6rem 0.9rem' : '0.85rem 1.2rem',
               background: 'linear-gradient(135deg, rgba(120, 53, 15, 0.35) 0%, rgba(15, 23, 42, 0.96) 100%)',
               borderBottom: '1px solid rgba(212, 175, 55, 0.3)',
               display: 'flex',
@@ -10887,6 +10988,32 @@ export default function BenefitCalculator({ onBack }) {
               </button>
               <button
                 type="button"
+                onClick={toggleSurveyFullscreen}
+                style={toolbarBtnStyle('rgba(14, 165, 233, 0.18)', 'rgba(56, 189, 248, 0.45)', '#bae6fd')}
+                title="삼성 인터넷·브라우저 주소창을 숨기고 화면 100% 전체화면으로 전환합니다"
+              >
+                <span>{isSurveyFullscreen ? '⛶ 전체종료' : '⛶ 전체화면'}</span>
+              </button>
+              {!isStandaloneSurveyMode && typeof window !== 'undefined' && window.location.protocol !== 'file:' && (
+                <button
+                  type="button"
+                  onClick={() => openCustomerSurvey({ forceNewWindow: true })}
+                  style={toolbarBtnStyle('rgba(251, 191, 36, 0.16)', 'rgba(251, 191, 36, 0.45)', '#fde68a')}
+                  title="문진표만 단독 새 창(새 탭)으로 꽉 차게 엽니다"
+                >
+                  <span>↗ 새 창</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsSurveyToolbarCollapsed(true)}
+                style={toolbarBtnStyle('rgba(255, 255, 255, 0.08)', 'rgba(255, 255, 255, 0.22)', '#e2e8f0')}
+                title="고객에게 태블릿을 건넬 때 상단 메뉴 바를 숨깁니다"
+              >
+                <span>▲ 메뉴숨김</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleResetSurveyForm}
                 style={toolbarBtnStyle('rgba(255, 255, 255, 0.08)', 'rgba(255, 255, 255, 0.22)', '#e2e8f0')}
                 title="체크와 글씨를 모두 비워 깔끔한 빈 문진표를 출력합니다"
@@ -10896,7 +11023,16 @@ export default function BenefitCalculator({ onBack }) {
               </button>
               <button
                 type="button"
-                onClick={() => setShowCustomerSurveyModal(false)}
+                onClick={() => {
+                  if (isStandaloneSurveyMode) {
+                    window.close();
+                    if (!window.closed) {
+                      window.location.href = window.location.pathname;
+                    }
+                  } else {
+                    setShowCustomerSurveyModal(false);
+                  }
+                }}
                 style={toolbarBtnStyle('rgba(239, 68, 68, 0.18)', 'rgba(239, 68, 68, 0.4)', '#fecaca')}
               >
                 <X size={14} />
@@ -10904,6 +11040,31 @@ export default function BenefitCalculator({ onBack }) {
               </button>
             </div>
           </div>
+          ) : (
+            <button
+              type="button"
+              className="no-rainbow-border"
+              data-survey-export-hide="true"
+              onClick={() => setIsSurveyToolbarCollapsed(false)}
+              style={{
+                position: 'fixed',
+                top: '10px',
+                right: '10px',
+                zIndex: 10070,
+                padding: '6px 12px',
+                borderRadius: '999px',
+                border: '1px solid rgba(212, 175, 55, 0.5)',
+                background: 'rgba(15, 23, 42, 0.88)',
+                color: '#fef3c7',
+                fontSize: '0.76rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(0,0,0,0.35)'
+              }}
+            >
+              ▼ 메뉴 펼치기
+            </button>
+          )}
 
           {/* 저장된 문진 목록 바 */}
           {savedCustomerSurveys.length > 0 && (
@@ -10958,12 +11119,14 @@ export default function BenefitCalculator({ onBack }) {
             </div>
           )}
 
-          {/* A4 용지 1장 본문 스크롤 미리보기 */}
+          {/* A4 용지 1장 본문 스크롤 미리보기 (삼성 인터넷 터치/회전/키보드 최적화) */}
           <div
             style={{
-              padding: '1rem',
+              padding: isFullViewport ? '6px' : '1rem',
               overflowY: 'auto',
-              overflowX: 'auto',
+              overflowX: 'hidden',
+              overscrollBehaviorY: 'contain',
+              WebkitOverflowScrolling: 'touch',
               flex: 1,
               background: '#090d16',
               display: 'flex',
@@ -10971,9 +11134,27 @@ export default function BenefitCalculator({ onBack }) {
               alignItems: 'flex-start'
             }}
           >
-            <div style={{ zoom: sheetZoom, display: 'inline-block' }}>
+            <div
+              data-survey-scale-wrap="true"
+              style={{
+                width: `${Math.round(794 * sheetScale)}px`,
+                height: `${Math.round(1123 * sheetScale)}px`,
+                position: 'relative',
+                flexShrink: 0
+              }}
+            >
               <div
                 id="customer-survey-a4-sheet"
+                onFocusCapture={(e) => {
+                  const tag = e.target?.tagName?.toLowerCase();
+                  if ((tag === 'input' || tag === 'textarea') && isFullViewport) {
+                    setTimeout(() => {
+                      try {
+                        e.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      } catch {}
+                    }, 240);
+                  }
+                }}
                 style={{
                   width: '794px',
                   height: '1123px',
@@ -10988,6 +11169,8 @@ export default function BenefitCalculator({ onBack }) {
                   justifyContent: 'space-between',
                   overflow: 'hidden',
                   borderRadius: '0',
+                  transform: sheetScale !== 1 ? `scale(${sheetScale})` : 'none',
+                  transformOrigin: 'top left',
                   boxShadow: '0 18px 50px rgba(0, 0, 0, 0.55)',
                   fontFamily: '"Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif',
                   textAlign: 'left'
@@ -11691,7 +11874,7 @@ export default function BenefitCalculator({ onBack }) {
                       ✨ 오늘 들려주신 이야기를 바탕으로, 우리 집에 가장 잘 어울리는 가전과 기분 좋은 혜택을 약속드립니다.
                     </div>
                     <div style={{ fontSize: '9.2px', color: '#475569', fontWeight: 700, textAlign: 'right' }}>
-                      {storeInfo}{managerPhone ? ` · 문의 ${managerPhone}` : ''}
+                      {effectiveStoreInfo}{effectiveManagerPhone ? ` · 문의 ${effectiveManagerPhone}` : ''}
                     </div>
                   </div>
                   <div style={{ height: '4px', width: '100%', background: 'linear-gradient(90deg, #1e3a8a 0%, #d4af37 50%, #b4833e 100%)' }} />
@@ -11956,6 +12139,11 @@ export default function BenefitCalculator({ onBack }) {
     );
   };
 
+
+  // 태블릿·삼성 인터넷 전용 새 창 문진표 모드 (?mode=survey) — 로그인/계산기 화면 없이 100% 꽉 차게 바로 표시
+  if (isStandaloneSurveyMode) {
+    return renderCustomerSurveyModal();
+  }
 
   // ============================================================================
   // 1. 접속 ID / PW 로그인 및 신규 아이디 사용 신청 화면 (로컬 · 단독 HTML · 온라인 공통)
@@ -13251,7 +13439,7 @@ export default function BenefitCalculator({ onBack }) {
             <button
               type="button"
               className="customer-survey-trigger-btn"
-              onClick={() => setShowCustomerSurveyModal(true)}
+              onClick={() => openCustomerSurvey()}
               title="혼수·이사·신규입주 고객 니즈 파악용 감성 문진표 (체크·A4 한장 출력·저장)"
               style={{
                 background: 'linear-gradient(135deg, #be185d 0%, #9d174d 100%)',
@@ -16260,7 +16448,7 @@ export default function BenefitCalculator({ onBack }) {
           <button
             type="button"
             className="customer-survey-trigger-btn"
-            onClick={() => setShowCustomerSurveyModal(true)}
+            onClick={() => openCustomerSurvey()}
             title="혼수·이사·신규입주 고객 니즈 파악용 감성 문진표 (체크·A4 한장 출력·저장)"
             style={{
               height: '38px',
