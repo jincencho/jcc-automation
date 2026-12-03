@@ -1836,9 +1836,45 @@ export default function BenefitCalculator({ onBack }) {
   const [surveyViewportW, setSurveyViewportW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
   const [isSurveyFullscreen, setIsSurveyFullscreen] = useState(false);
   const [isSurveyToolbarCollapsed, setIsSurveyToolbarCollapsed] = useState(true);
+  const [surveyUndoCount, setSurveyUndoCount] = useState(0);
+  const surveyHistoryRef = React.useRef([]);
+  const surveyLastSnapRef = React.useRef(null);
+  const surveySkipHistoryRef = React.useRef(false);
   const surveyJsonFileRef = React.useRef(null);
   const surveySigCanvasRef = React.useRef(null);
   const surveySigDrawingRef = React.useRef(false);
+
+  // 문진표 입력 변경 시 자동 히스토리 기록 (오류 입력 및 전체 지우기 1탭 되돌리기 지원)
+  useEffect(() => {
+    const snap = JSON.stringify(customerSurvey);
+    if (surveyLastSnapRef.current === null) {
+      surveyLastSnapRef.current = snap;
+      return;
+    }
+    if (surveySkipHistoryRef.current) {
+      surveySkipHistoryRef.current = false;
+      surveyLastSnapRef.current = snap;
+      return;
+    }
+    if (snap !== surveyLastSnapRef.current) {
+      surveyHistoryRef.current = [...surveyHistoryRef.current.slice(-39), surveyLastSnapRef.current];
+      surveyLastSnapRef.current = snap;
+      setSurveyUndoCount(surveyHistoryRef.current.length);
+    }
+  }, [customerSurvey]);
+
+  const handleUndoSurvey = () => {
+    if (surveyHistoryRef.current.length === 0) return;
+    const prevSnap = surveyHistoryRef.current[surveyHistoryRef.current.length - 1];
+    surveyHistoryRef.current = surveyHistoryRef.current.slice(0, -1);
+    setSurveyUndoCount(surveyHistoryRef.current.length);
+    try {
+      const restored = JSON.parse(prevSnap);
+      surveySkipHistoryRef.current = true;
+      setCustomerSurvey(restored);
+      showTempNotice('↩ 이전 입력 상태로 되돌렸습니다.');
+    } catch {}
+  };
 
   // 삼성 인터넷 · 안드로이드 태블릿 화면 회전/리사이즈/전체화면 상태 실시간 동기화 & 당겨서 새로고침 방지
   useEffect(() => {
@@ -6766,13 +6802,12 @@ export default function BenefitCalculator({ onBack }) {
   };
 
   const handleResetSurveyForm = () => {
-    if (!window.confirm('문진표 체크 및 입력 내용을 모두 비우시겠습니까? (빈 양식 인쇄 가능)')) return;
     if (surveySigCanvasRef.current) {
       const ctx = surveySigCanvasRef.current.getContext('2d');
       ctx.clearRect(0, 0, surveySigCanvasRef.current.width, surveySigCanvasRef.current.height);
     }
     setCustomerSurvey(createEmptyCustomerSurvey(getLocalTodayString()));
-    showTempNotice('🔄 고객 문진표를 빈 양식으로 초기화했습니다.');
+    showTempNotice('🗑️ 모든 칸을 지웠습니다. [↩ 되돌리기] 버튼으로 바로 복구할 수 있습니다.');
   };
 
   const handleApplySurveyToCalculator = () => {
@@ -11096,12 +11131,25 @@ export default function BenefitCalculator({ onBack }) {
               </button>
               <button
                 type="button"
+                onClick={handleUndoSurvey}
+                disabled={surveyUndoCount === 0}
+                style={{
+                  ...toolbarBtnStyle('rgba(251, 191, 36, 0.16)', 'rgba(251, 191, 36, 0.45)', '#fde68a'),
+                  opacity: surveyUndoCount === 0 ? 0.45 : 1,
+                  cursor: surveyUndoCount === 0 ? 'not-allowed' : 'pointer'
+                }}
+                title="방금 입력·체크하거나 지운 내용을 이전 단계로 되돌립니다"
+              >
+                <span>↩ 되돌리기{surveyUndoCount > 0 ? ` (${surveyUndoCount})` : ''}</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleResetSurveyForm}
-                style={toolbarBtnStyle('rgba(255, 255, 255, 0.08)', 'rgba(255, 255, 255, 0.22)', '#e2e8f0')}
-                title="체크와 글씨를 모두 비워 깔끔한 빈 문진표를 출력합니다"
+                style={toolbarBtnStyle('rgba(248, 113, 113, 0.16)', 'rgba(248, 113, 113, 0.4)', '#fecaca')}
+                title="모든 입력칸과 체크·서명을 한 번에 지웁니다 (되돌리기 가능)"
               >
                 <RotateCcw size={13} />
-                <span>빈 양식</span>
+                <span>전체 지우기</span>
               </button>
               <button
                 type="button"
@@ -11123,29 +11171,75 @@ export default function BenefitCalculator({ onBack }) {
             </div>
           </div>
           ) : (
-            <button
-              type="button"
-              className="no-rainbow-border"
+            <div
               data-survey-export-hide="true"
-              onClick={() => setIsSurveyToolbarCollapsed(false)}
               style={{
                 position: 'fixed',
                 bottom: '14px',
                 right: '14px',
                 zIndex: 10070,
-                padding: '8px 14px',
-                borderRadius: '999px',
-                border: '1px solid rgba(212, 175, 55, 0.55)',
-                background: 'rgba(15, 23, 42, 0.9)',
-                color: '#fef3c7',
-                fontSize: '0.8rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                boxShadow: '0 6px 18px rgba(0,0,0,0.4)'
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px'
               }}
             >
-              ⚙️ 메뉴 펼치기
-            </button>
+              {surveyUndoCount > 0 && (
+                <button
+                  type="button"
+                  className="no-rainbow-border"
+                  onClick={handleUndoSurvey}
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: '999px',
+                    border: '1px solid rgba(251, 191, 36, 0.6)',
+                    background: 'rgba(15, 23, 42, 0.92)',
+                    color: '#fde68a',
+                    fontSize: '0.78rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    boxShadow: '0 6px 18px rgba(0,0,0,0.4)'
+                  }}
+                >
+                  ↩ 되돌리기
+                </button>
+              )}
+              <button
+                type="button"
+                className="no-rainbow-border"
+                onClick={handleResetSurveyForm}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(248, 113, 113, 0.55)',
+                  background: 'rgba(15, 23, 42, 0.92)',
+                  color: '#fecaca',
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  boxShadow: '0 6px 18px rgba(0,0,0,0.4)'
+                }}
+              >
+                🗑️ 전체 지우기
+              </button>
+              <button
+                type="button"
+                className="no-rainbow-border"
+                onClick={() => setIsSurveyToolbarCollapsed(false)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(212, 175, 55, 0.55)',
+                  background: 'rgba(15, 23, 42, 0.92)',
+                  color: '#fef3c7',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  boxShadow: '0 6px 18px rgba(0,0,0,0.4)'
+                }}
+              >
+                ⚙️ 메뉴 펼치기
+              </button>
+            </div>
           )}
 
           {/* 저장된 문진 목록 바 (메뉴 펼침 상태에서만 노출해 고객 프라이버시 보호) */}
