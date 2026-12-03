@@ -1155,7 +1155,7 @@ const SURVEY_PLAN_OPTIONS = [
   '일시불',
   '장기무이자할부',
   '특정조건',
-  '매장특별조건'
+  '제휴카드결제가능'
 ];
 
 const SURVEY_INSTALL_OPTIONS = [
@@ -11973,10 +11973,10 @@ export default function BenefitCalculator({ onBack }) {
                         );
                       })}
                     </div>
-                    {/* 특정카드 사용 / 제휴카드 가능 / 월 고정 지출 */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', borderTop: '1px dashed #e2e8f0', paddingTop: '5px' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                        <span style={{ fontSize: '9.6px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>특정카드 사용</span>
+                    {/* 보유 카드 / 신용카드 위주 사용 / 월 최소 사용금액 (질문식) */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', borderTop: '1px dashed #e2e8f0', paddingTop: '5px' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>보유 중인 카드는?</span>
                         {[
                           { v: 'yes', l: '있음' },
                           { v: 'no', l: '없음' }
@@ -11995,12 +11995,12 @@ export default function BenefitCalculator({ onBack }) {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '3px',
-                                padding: '2px 6px',
+                                padding: '2px 5px',
                                 borderRadius: '999px',
                                 border: 'none',
                                 background: active ? '#dbeafe' : '#ffffff',
                                 color: active ? '#1e3a8a' : '#334155',
-                                fontSize: '9.4px',
+                                fontSize: '9.3px',
                                 fontWeight: active ? 800 : 600,
                                 cursor: 'pointer'
                               }}
@@ -12020,12 +12020,12 @@ export default function BenefitCalculator({ onBack }) {
                             specificCardUse: e.target.value.trim() ? 'yes' : p.specificCardUse
                           }))}
                           style={{
-                            width: '72px',
+                            width: '66px',
                             border: 'none',
                             borderBottom: '1px solid #cbd5e1',
                             background: 'transparent',
                             color: '#0f172a',
-                            fontSize: '9.6px',
+                            fontSize: '9.5px',
                             fontWeight: 700,
                             outline: 'none',
                             padding: '1px 2px'
@@ -12033,11 +12033,11 @@ export default function BenefitCalculator({ onBack }) {
                         />
                       </div>
 
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                        <span style={{ fontSize: '9.6px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>제휴카드 사용</span>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>신용카드 위주로 쓰시나요?</span>
                         {[
-                          { v: 'yes', l: '가능' },
-                          { v: 'no', l: '불가' }
+                          { v: 'yes', l: '예' },
+                          { v: 'no', l: '아니오' }
                         ].map((opt) => {
                           const active = customerSurvey.affiliateCardOk === opt.v;
                           return (
@@ -12049,12 +12049,12 @@ export default function BenefitCalculator({ onBack }) {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '3px',
-                                padding: '2px 6px',
+                                padding: '2px 5px',
                                 borderRadius: '999px',
                                 border: 'none',
                                 background: active ? '#dcfce7' : '#ffffff',
                                 color: active ? '#166534' : '#334155',
-                                fontSize: '9.4px',
+                                fontSize: '9.3px',
                                 fontWeight: active ? 800 : 600,
                                 cursor: 'pointer'
                               }}
@@ -12067,26 +12067,26 @@ export default function BenefitCalculator({ onBack }) {
                       </div>
 
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        <span style={{ fontSize: '9.6px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>월 고정 지출</span>
+                        <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>월 최소 얼마나 쓰시나요?</span>
                         <input
                           type="text"
                           data-survey-field="monthlyFixedSpend"
                           value={customerSurvey.monthlyFixedSpend || ''}
                           onChange={(e) => setCustomerSurvey((p) => ({ ...p, monthlyFixedSpend: e.target.value }))}
                           style={{
-                            width: '56px',
+                            width: '50px',
                             border: 'none',
                             borderBottom: '1px solid #cbd5e1',
                             background: 'transparent',
                             color: '#0f172a',
-                            fontSize: '9.8px',
+                            fontSize: '9.6px',
                             fontWeight: 700,
                             textAlign: 'right',
                             outline: 'none',
                             padding: '1px 2px'
                           }}
                         />
-                        <span style={{ fontSize: '9.4px', fontWeight: 700, color: '#475569' }}>만원</span>
+                        <span style={{ fontSize: '9.3px', fontWeight: 700, color: '#475569' }}>만원</span>
                       </div>
                     </div>
                   </div>
