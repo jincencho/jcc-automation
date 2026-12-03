@@ -1796,6 +1796,8 @@ export default function BenefitCalculator({ onBack }) {
     }
   });
   const [isExportingSurvey, setIsExportingSurvey] = useState('');
+  const [showSurveySigModal, setShowSurveySigModal] = useState(false);
+  const [surveySigHasStroke, setSurveySigHasStroke] = useState(false);
   const surveyJsonFileRef = React.useRef(null);
   const surveySigCanvasRef = React.useRef(null);
   const surveySigDrawingRef = React.useRef(false);
@@ -11120,16 +11122,11 @@ export default function BenefitCalculator({ onBack }) {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-end' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', width: '100%', justifyContent: 'space-between' }}>
                           <span style={{ fontSize: '8.8px', fontWeight: 800, color: '#78592b' }}>고객 서명</span>
-                          {customerSurvey.privacySignature && (
+                          {customerSurvey.privacySignature ? (
                             <button
                               type="button"
                               data-survey-export-hide="true"
                               onClick={() => {
-                                const cvs = surveySigCanvasRef.current;
-                                if (cvs) {
-                                  const ctx = cvs.getContext('2d');
-                                  ctx.clearRect(0, 0, cvs.width, cvs.height);
-                                }
                                 setCustomerSurvey((p) => ({ ...p, privacySignature: '' }));
                               }}
                               style={{
@@ -11144,9 +11141,30 @@ export default function BenefitCalculator({ onBack }) {
                             >
                               지우기
                             </button>
+                          ) : (
+                            <span
+                              data-survey-export-hide="true"
+                              style={{ fontSize: '7.8px', color: '#b4833e', fontWeight: 700 }}
+                            >
+                              터치하여 확대서명
+                            </span>
                           )}
                         </div>
                         <div
+                          role="button"
+                          tabIndex={0}
+                          data-survey-sig-trigger="true"
+                          onClick={() => {
+                            setSurveySigHasStroke(false);
+                            setShowSurveySigModal(true);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSurveySigHasStroke(false);
+                              setShowSurveySigModal(true);
+                            }
+                          }}
                           style={{
                             position: 'relative',
                             width: '126px',
@@ -11154,8 +11172,10 @@ export default function BenefitCalculator({ onBack }) {
                             background: '#ffffff',
                             borderBottom: '1px solid #cbd5e1',
                             borderRadius: '4px',
-                            overflow: 'hidden'
+                            overflow: 'hidden',
+                            cursor: 'pointer'
                           }}
+                          title="클릭하거나 터치하면 크게 확대하여 서명할 수 있습니다"
                         >
                           {customerSurvey.privacySignature ? (
                             <img
@@ -11168,69 +11188,6 @@ export default function BenefitCalculator({ onBack }) {
                               (서명)
                             </span>
                           )}
-                          <canvas
-                            ref={surveySigCanvasRef}
-                            width={252}
-                            height={64}
-                            onPointerDown={(e) => {
-                              const cvs = surveySigCanvasRef.current;
-                              if (!cvs) return;
-                              surveySigDrawingRef.current = true;
-                              cvs.setPointerCapture?.(e.pointerId);
-                              const rect = cvs.getBoundingClientRect();
-                              const x = ((e.clientX - rect.left) / rect.width) * cvs.width;
-                              const y = ((e.clientY - rect.top) / rect.height) * cvs.height;
-                              const ctx = cvs.getContext('2d');
-                              ctx.strokeStyle = '#0f172a';
-                              ctx.lineWidth = 3.2;
-                              ctx.lineCap = 'round';
-                              ctx.lineJoin = 'round';
-                              ctx.beginPath();
-                              ctx.moveTo(x, y);
-                            }}
-                            onPointerMove={(e) => {
-                              if (!surveySigDrawingRef.current) return;
-                              const cvs = surveySigCanvasRef.current;
-                              if (!cvs) return;
-                              const rect = cvs.getBoundingClientRect();
-                              const x = ((e.clientX - rect.left) / rect.width) * cvs.width;
-                              const y = ((e.clientY - rect.top) / rect.height) * cvs.height;
-                              const ctx = cvs.getContext('2d');
-                              ctx.lineTo(x, y);
-                              ctx.stroke();
-                            }}
-                            onPointerUp={() => {
-                              if (!surveySigDrawingRef.current) return;
-                              surveySigDrawingRef.current = false;
-                              const cvs = surveySigCanvasRef.current;
-                              if (cvs) {
-                                setCustomerSurvey((p) => ({
-                                  ...p,
-                                  privacySignature: cvs.toDataURL('image/png')
-                                }));
-                              }
-                            }}
-                            onPointerLeave={() => {
-                              if (!surveySigDrawingRef.current) return;
-                              surveySigDrawingRef.current = false;
-                              const cvs = surveySigCanvasRef.current;
-                              if (cvs) {
-                                setCustomerSurvey((p) => ({
-                                  ...p,
-                                  privacySignature: cvs.toDataURL('image/png')
-                                }));
-                              }
-                            }}
-                            style={{
-                              position: 'relative',
-                              width: '126px',
-                              height: '32px',
-                              display: 'block',
-                              cursor: 'crosshair',
-                              touchAction: 'none'
-                            }}
-                            title="마우스 또는 터치로 서명해 주세요"
-                          />
                         </div>
                       </div>
                     </div>
@@ -11662,6 +11619,258 @@ export default function BenefitCalculator({ onBack }) {
             </div>
           </div>
         </div>
+
+        {/* 태블릿·PC 확대 고객 서명 패드 모달 */}
+        {showSurveySigModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="고객 확대 서명 패드"
+            onClick={() => setShowSurveySigModal(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 10060,
+              background: 'rgba(15, 23, 42, 0.78)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px'
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: 'min(94vw, 720px)',
+                background: '#ffffff',
+                color: '#0f172a',
+                borderRadius: '18px',
+                padding: '20px 22px',
+                boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                <div>
+                  <div style={{ fontSize: '1.12rem', fontWeight: 900, color: '#0f172a' }}>
+                    ✍️ 고객 서명 입력
+                  </div>
+                  <div style={{ fontSize: '0.84rem', color: '#64748b', marginTop: '2px' }}>
+                    태블릿 터치·펜 또는 마우스로 아래 넓은 공간에 편하게 서명해 주세요.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="no-rainbow-border"
+                  onClick={() => setShowSurveySigModal(false)}
+                  style={{
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '10px',
+                    border: '1px solid #e2e8f0',
+                    background: '#f8fafc',
+                    color: '#475569',
+                    fontSize: '1rem',
+                    fontWeight: 900,
+                    cursor: 'pointer'
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  height: '240px',
+                  borderRadius: '12px',
+                  border: '2px dashed #cbd5e1',
+                  background: '#fdfcf9',
+                  overflow: 'hidden'
+                }}
+              >
+                {!surveySigHasStroke && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#cbd5e1',
+                      fontSize: '1.25rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.04em',
+                      pointerEvents: 'none'
+                    }}
+                  >
+                    여기에 크게 서명해 주세요
+                  </div>
+                )}
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: '28px',
+                    right: '28px',
+                    bottom: '44px',
+                    borderBottom: '1px solid #e2e8f0',
+                    pointerEvents: 'none'
+                  }}
+                />
+                <canvas
+                  ref={surveySigCanvasRef}
+                  width={1200}
+                  height={420}
+                  onPointerDown={(e) => {
+                    const cvs = surveySigCanvasRef.current;
+                    if (!cvs) return;
+                    surveySigDrawingRef.current = true;
+                    setSurveySigHasStroke(true);
+                    cvs.setPointerCapture?.(e.pointerId);
+                    const rect = cvs.getBoundingClientRect();
+                    const x = ((e.clientX - rect.left) / rect.width) * cvs.width;
+                    const y = ((e.clientY - rect.top) / rect.height) * cvs.height;
+                    const ctx = cvs.getContext('2d');
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 7.5;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!surveySigDrawingRef.current) return;
+                    const cvs = surveySigCanvasRef.current;
+                    if (!cvs) return;
+                    const rect = cvs.getBoundingClientRect();
+                    const x = ((e.clientX - rect.left) / rect.width) * cvs.width;
+                    const y = ((e.clientY - rect.top) / rect.height) * cvs.height;
+                    const ctx = cvs.getContext('2d');
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                  }}
+                  onPointerUp={() => {
+                    surveySigDrawingRef.current = false;
+                  }}
+                  onPointerCancel={() => {
+                    surveySigDrawingRef.current = false;
+                  }}
+                  style={{
+                    position: 'relative',
+                    width: '100%',
+                    height: '100%',
+                    display: 'block',
+                    cursor: 'crosshair',
+                    touchAction: 'none'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="no-rainbow-border"
+                  onClick={() => {
+                    const cvs = surveySigCanvasRef.current;
+                    if (cvs) {
+                      const ctx = cvs.getContext('2d');
+                      ctx.clearRect(0, 0, cvs.width, cvs.height);
+                    }
+                    setSurveySigHasStroke(false);
+                  }}
+                  style={{
+                    padding: '10px 16px',
+                    borderRadius: '10px',
+                    border: '1px solid #cbd5e1',
+                    background: '#f8fafc',
+                    color: '#334155',
+                    fontSize: '0.9rem',
+                    fontWeight: 800,
+                    cursor: 'pointer'
+                  }}
+                >
+                  ↺ 다시 쓰기
+                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="no-rainbow-border"
+                    onClick={() => setShowSurveySigModal(false)}
+                    style={{
+                      padding: '10px 16px',
+                      borderRadius: '10px',
+                      border: '1px solid #cbd5e1',
+                      background: '#ffffff',
+                      color: '#475569',
+                      fontSize: '0.9rem',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    취소
+                  </button>
+                  <button
+                    type="button"
+                    className="no-rainbow-border"
+                    onClick={() => {
+                      const cvs = surveySigCanvasRef.current;
+                      if (cvs && surveySigHasStroke) {
+                        // 여백 자동 트리밍으로 A4 서명칸에 선명하고 꽉 차게 반영
+                        const ctx = cvs.getContext('2d');
+                        const { width, height } = cvs;
+                        const imgData = ctx.getImageData(0, 0, width, height).data;
+                        let minX = width, minY = height, maxX = 0, maxY = 0;
+                        let found = false;
+                        for (let y = 0; y < height; y += 2) {
+                          for (let x = 0; x < width; x += 2) {
+                            if (imgData[(y * width + x) * 4 + 3] > 10) {
+                              if (x < minX) minX = x;
+                              if (y < minY) minY = y;
+                              if (x > maxX) maxX = x;
+                              if (y > maxY) maxY = y;
+                              found = true;
+                            }
+                          }
+                        }
+                        let finalDataUrl = cvs.toDataURL('image/png');
+                        if (found && maxX > minX && maxY > minY) {
+                          const pad = 18;
+                          const sx = Math.max(0, minX - pad);
+                          const sy = Math.max(0, minY - pad);
+                          const sw = Math.min(width - sx, maxX - minX + pad * 2);
+                          const sh = Math.min(height - sy, maxY - minY + pad * 2);
+                          const trimmed = document.createElement('canvas');
+                          trimmed.width = sw;
+                          trimmed.height = sh;
+                          trimmed.getContext('2d').drawImage(cvs, sx, sy, sw, sh, 0, 0, sw, sh);
+                          finalDataUrl = trimmed.toDataURL('image/png');
+                        }
+                        setCustomerSurvey((p) => ({ ...p, privacySignature: finalDataUrl }));
+                      }
+                      setShowSurveySigModal(false);
+                    }}
+                    style={{
+                      padding: '10px 22px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
+                      color: '#ffffff',
+                      fontSize: '0.92rem',
+                      fontWeight: 900,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    ✓ 서명 적용
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
