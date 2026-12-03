@@ -1831,7 +1831,7 @@ export default function BenefitCalculator({ onBack }) {
   const isStandaloneSurveyMode = surveyUrlParams.isStandalone;
   const [surveyViewportW, setSurveyViewportW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
   const [isSurveyFullscreen, setIsSurveyFullscreen] = useState(false);
-  const [isSurveyToolbarCollapsed, setIsSurveyToolbarCollapsed] = useState(false);
+  const [isSurveyToolbarCollapsed, setIsSurveyToolbarCollapsed] = useState(true);
   const surveyJsonFileRef = React.useRef(null);
   const surveySigCanvasRef = React.useRef(null);
   const surveySigDrawingRef = React.useRef(false);
@@ -1887,6 +1887,7 @@ export default function BenefitCalculator({ onBack }) {
         }
       } catch {}
     }
+    setIsSurveyToolbarCollapsed(true);
     setShowCustomerSurveyModal(true);
   };
 
@@ -11048,26 +11049,26 @@ export default function BenefitCalculator({ onBack }) {
               onClick={() => setIsSurveyToolbarCollapsed(false)}
               style={{
                 position: 'fixed',
-                top: '10px',
-                right: '10px',
+                bottom: '14px',
+                right: '14px',
                 zIndex: 10070,
-                padding: '6px 12px',
+                padding: '8px 14px',
                 borderRadius: '999px',
-                border: '1px solid rgba(212, 175, 55, 0.5)',
-                background: 'rgba(15, 23, 42, 0.88)',
+                border: '1px solid rgba(212, 175, 55, 0.55)',
+                background: 'rgba(15, 23, 42, 0.9)',
                 color: '#fef3c7',
-                fontSize: '0.76rem',
+                fontSize: '0.8rem',
                 fontWeight: 800,
                 cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(0,0,0,0.35)'
+                boxShadow: '0 6px 18px rgba(0,0,0,0.4)'
               }}
             >
-              ▼ 메뉴 펼치기
+              ⚙️ 메뉴 펼치기
             </button>
           )}
 
-          {/* 저장된 문진 목록 바 */}
-          {savedCustomerSurveys.length > 0 && (
+          {/* 저장된 문진 목록 바 (메뉴 펼침 상태에서만 노출해 고객 프라이버시 보호) */}
+          {!isSurveyToolbarCollapsed && savedCustomerSurveys.length > 0 && (
             <div
               style={{
                 padding: '0.45rem 1.2rem',
