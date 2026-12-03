@@ -2615,6 +2615,12 @@ body.theme-light #customer-survey-a4-sheet,
     border-right: none !important;
   }
 
+  #customer-survey-a4-sheet input::placeholder,
+  #customer-survey-a4-sheet textarea::placeholder {
+    color: transparent !important;
+    opacity: 0 !important;
+  }
+
   strong, b, h1, h2, h3, h4, th, .a4-header h1, .a4-plan-title, [class*="bold"] {
     font-weight: 700 !important;
   }

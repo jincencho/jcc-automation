@@ -11002,9 +11002,9 @@ export default function BenefitCalculator({ onBack }) {
                       <span>상담일자</span>
                       <input
                         type="text"
+                        data-survey-field="consultDate"
                         value={customerSurvey.consultDate}
                         onChange={(e) => setCustomerSurvey((p) => ({ ...p, consultDate: e.target.value }))}
-                        placeholder="YYYY-MM-DD"
                         style={{
                           width: '86px',
                           border: 'none',
@@ -11026,18 +11026,18 @@ export default function BenefitCalculator({ onBack }) {
                 <div style={{ background: '#faf8f5', border: 'none', borderRadius: '8px', padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '7px', flexShrink: 0 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr 1.1fr 1.25fr', gap: '10px' }}>
                     {[
-                      { label: '고객님 성함', key: 'customerName', placeholder: '예: 김서연 고객님' },
-                      { label: '연락처', key: 'customerPhone', placeholder: '010-0000-0000' },
-                      { label: '입주·설치 예정일', key: 'targetDate', placeholder: '예: 2027년 3월 초' },
-                      { label: '거주형태·평형', key: 'spaceInfo', placeholder: '예: OO아파트 34평' }
+                      { label: '고객님 성함', key: 'customerName' },
+                      { label: '연락처', key: 'customerPhone' },
+                      { label: '입주·설치 예정일', key: 'targetDate' },
+                      { label: '거주형태·평형', key: 'spaceInfo' }
                     ].map((field) => (
                       <div key={field.key} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                         <span style={{ fontSize: '9px', fontWeight: 800, color: '#85653d' }}>{field.label}</span>
                         <input
                           type="text"
+                          data-survey-field={field.key}
                           value={customerSurvey[field.key]}
                           onChange={(e) => setCustomerSurvey((p) => ({ ...p, [field.key]: e.target.value }))}
-                          placeholder={field.placeholder}
                           style={{
                             width: '100%',
                             border: 'none',
@@ -11295,6 +11295,7 @@ export default function BenefitCalculator({ onBack }) {
                             </span>
                             <input
                               type="text"
+                              data-survey-field={item.dateKey}
                               value={dateVal}
                               onClick={(e) => e.stopPropagation()}
                               onChange={(e) => {
@@ -11307,7 +11308,6 @@ export default function BenefitCalculator({ onBack }) {
                                   return { ...p, [item.dateKey]: val, journeys: nextJourneys };
                                 });
                               }}
-                              placeholder={item.datePlaceholder}
                               style={{
                                 flex: 1,
                                 minWidth: 0,
@@ -11457,9 +11457,9 @@ export default function BenefitCalculator({ onBack }) {
                     </span>
                     <input
                       type="text"
+                      data-survey-field="modelNote"
                       value={customerSurvey.modelNote}
                       onChange={(e) => setCustomerSurvey((p) => ({ ...p, modelNote: e.target.value }))}
-                      placeholder="예: TV 75인치 벽걸이(타일), 냉장고 키친핏 2도어+김치 1도어 등"
                       style={{
                         flex: 1,
                         border: 'none',
@@ -11627,9 +11627,9 @@ export default function BenefitCalculator({ onBack }) {
                     <span style={{ fontSize: '9.2px', color: '#94a3b8' }}>기존 가전 수거 · 냉장고장 리폼 · 사다리차 · 특이사항 등</span>
                   </div>
                   <textarea
+                    data-survey-field="memo"
                     value={customerSurvey.memo}
                     onChange={(e) => setCustomerSurvey((p) => ({ ...p, memo: e.target.value }))}
-                    placeholder="고객님의 공간이나 일정에 맞춰 꼭 챙겨드려야 할 내용을 자유롭게 적어주세요."
                     style={{
                       width: '100%',
                       height: '44px',
