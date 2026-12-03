@@ -1139,13 +1139,13 @@ const SURVEY_MOOD_OPTIONS = [
   { id: 'dark', label: '다크 · 에센셜 메탈 (모던/시크)', color: '#334155', border: '#1e293b' }
 ];
 
-const SURVEY_PRIORITY_MAX = 2;
-
 const SURVEY_PRIORITY_OPTIONS = [
-  '합리적인 가격 · 체감 혜택',
-  '제품 성능 · 최신 기술력',
-  '오래 쓰는 내구성 · 브랜드 신뢰',
-  '믿을 수 있는 A/S · 무상보증 · 정기 케어'
+  { label: '최대 할인 · 체감 혜택가', desc: '최대 할인과 실속 있는 체감가' },
+  { label: '탄탄한 기본 성능 · 실용성', desc: '충실한 기본 성능과 사용 편의성' },
+  { label: '디자인 · 인테리어 조화', desc: '우리 집과 어우러지는 인테리어' },
+  { label: '에너지 효율 · 전기세 절감', desc: '에너지 1등급과 장기 유지비 절감' },
+  { label: '안심 A/S · 보증 · 정기 케어', desc: '빠른 A/S와 무상보증 · 정기 케어' },
+  { label: '프리미엄 · 하이엔드 신제품', desc: '오래 만족하는 프리미엄 고가치 모델' }
 ];
 
 const SURVEY_BUDGET_OPTIONS = [
@@ -10860,7 +10860,7 @@ export default function BenefitCalculator({ onBack }) {
       { short: '02-A 가족', badge: '02-A', title: '가족 구성을 알려주세요', subtitle: '인원수 1가지를 선택하시고, 반려동물이 있다면 함께 체크해 주세요' },
       { short: '02-B 일상', badge: '02-B', title: '우리 집 일상 라이프스타일', subtitle: '해당하는 항목을 모두 체크해 주세요 (다중선택)' },
       { short: '03-A 무드', badge: '03-A', title: '선호 인테리어 · 컬러 무드', subtitle: '우리 집에 어울리는 컬러와 분위기를 골라 주세요' },
-      { short: '03-B 가치', badge: '03-B', title: '가전 선택 시 가장 중요하게 보시는 점', subtitle: '가장 중요하게 생각하시는 기준을 최대 2개까지 골라 주세요' },
+      { short: '03-B 가치', badge: '03-B', title: '가전 선택 시 가장 중요하게 보시는 점', subtitle: '중요하게 생각하시는 기준을 모두 체크해 주세요 (다중선택)' },
       { short: '04 가전', badge: '04', title: '함께 채워갈 관심 가전 체크리스트', subtitle: '필요하시거나 고민 중인 품목을 모두 골라 주세요' },
       { short: '05 예산', badge: '05', title: '예산 & 결제 계획 · 카드 혜택', subtitle: '예상 예산과 결제 방식, 주로 쓰시는 카드를 알려주시면 최적 혜택을 비교해 드립니다' },
       { short: '06 설치', badge: '06', title: '설치 관련 궁금한 점', subtitle: '매니저에게 확인하고 싶은 설치 질문을 모두 체크해 주세요' }
@@ -11108,7 +11108,7 @@ export default function BenefitCalculator({ onBack }) {
                 )}
                 {surveyStepIndex === 5 && (
                   <div style={{ padding: '6px 14px', borderRadius: '999px', background: '#fef5e4', color: '#855821', fontSize: '14px', fontWeight: 900, whiteSpace: 'nowrap' }}>
-                    {(customerSurvey.priorities || []).length} / {SURVEY_PRIORITY_MAX} 선택
+                    선택된 기준 {(customerSurvey.priorities || []).length}개
                   </div>
                 )}
               </div>
@@ -11505,40 +11505,41 @@ export default function BenefitCalculator({ onBack }) {
                 </div>
               )}
 
-              {/* STEP 5: 03-B. 가전 선택 시 가장 중요하게 보시는 점 (2×2, 최대 2개) */}
+              {/* STEP 5: 03-B. 가전 선택 시 가장 중요하게 보시는 점 (3×2 · 1안 제목 + 2안 설명 · 자유 다중선택) */}
               {surveyStepIndex === 5 && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '16px' }}>
-                  {SURVEY_PRIORITY_OPTIONS.map((opt) => {
-                    const checked = (customerSurvey.priorities || []).includes(opt);
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px' }}>
+                  {SURVEY_PRIORITY_OPTIONS.map((item) => {
+                    const checked = (customerSurvey.priorities || []).includes(item.label);
                     return (
                       <button
-                        key={opt}
+                        key={item.label}
                         type="button"
                         className="no-rainbow-border"
-                        onClick={() => setCustomerSurvey((p) => {
-                          const prev = Array.isArray(p.priorities) ? p.priorities : [];
-                          if (prev.includes(opt)) return { ...p, priorities: prev.filter((x) => x !== opt) };
-                          return { ...p, priorities: [...prev, opt].slice(-SURVEY_PRIORITY_MAX) };
-                        })}
+                        onClick={() => toggleSurveyArrayItem('priorities', item.label)}
                         style={{
-                          padding: '26px 22px',
-                          minHeight: '114px',
+                          padding: '22px 20px',
+                          minHeight: '124px',
                           borderRadius: '16px',
                           border: checked ? '2.5px solid #b4833e' : '1.5px solid #e2d6c1',
                           background: checked ? '#fef5e4' : '#ffffff',
                           color: '#0f172a',
-                          fontSize: '17.5px',
-                          fontWeight: checked ? 900 : 700,
                           cursor: 'pointer',
                           display: 'flex',
-                          alignItems: 'center',
-                          gap: '14px',
+                          alignItems: 'flex-start',
+                          gap: '12px',
                           textAlign: 'left',
                           wordBreak: 'keep-all'
                         }}
                       >
-                        {renderStepCheckbox(checked, '#b4833e')}
-                        <span>{opt}</span>
+                        <div style={{ marginTop: '2px' }}>{renderStepCheckbox(checked, '#b4833e')}</div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
+                          <span style={{ fontSize: '16.5px', fontWeight: 900, color: '#0f172a', lineHeight: 1.3 }}>
+                            {item.label}
+                          </span>
+                          <span style={{ fontSize: '13.5px', fontWeight: 600, color: checked ? '#784f1e' : '#64748b', lineHeight: 1.4 }}>
+                            {item.desc}
+                          </span>
+                        </div>
                       </button>
                     );
                   })}
@@ -12982,39 +12983,36 @@ export default function BenefitCalculator({ onBack }) {
                     <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
                       <span style={sectionNumStyle}>03-B</span>
                       <span style={{ fontSize: '12.4px', fontWeight: 900, color: '#0f172a' }}>가전 선택 시 가장 중요하게 보시는 점</span>
-                      <span style={{ fontSize: '9.8px', color: '#475569', fontWeight: 700, marginLeft: '5px' }}>(최대 2개)</span>
                     </div>
-                    <div data-survey-print-border="warm" style={{ border: 'none', borderRadius: '8px', padding: '8px 10px', background: '#faf8f5', flex: 1 }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4.5px' }}>
-                        {SURVEY_PRIORITY_OPTIONS.map((opt) => {
-                          const checked = (customerSurvey.priorities || []).includes(opt);
+                    <div data-survey-print-border="warm" style={{ border: 'none', borderRadius: '8px', padding: '8px 9px', background: '#faf8f5', flex: 1, display: 'flex', alignItems: 'center' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px 5px', width: '100%' }}>
+                        {SURVEY_PRIORITY_OPTIONS.map((item) => {
+                          const checked = (customerSurvey.priorities || []).includes(item.label);
                           return (
                             <button
-                              key={opt}
+                              key={item.label}
                               type="button"
-                              onClick={() => setCustomerSurvey((p) => {
-                                const prev = Array.isArray(p.priorities) ? p.priorities : [];
-                                if (prev.includes(opt)) return { ...p, priorities: prev.filter((x) => x !== opt) };
-                                const next = [...prev, opt];
-                                return { ...p, priorities: next.slice(-SURVEY_PRIORITY_MAX) };
-                              })}
+                              onClick={() => toggleSurveyArrayItem('priorities', item.label)}
                               style={{
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '6px',
-                                padding: '2px 4px',
+                                gap: '4.5px',
+                                padding: '2.5px 3px',
                                 borderRadius: '4px',
                                 border: 'none',
                                 background: checked ? '#fef5e4' : 'transparent',
                                 cursor: 'pointer',
                                 textAlign: 'left',
-                                fontSize: '10.7px',
+                                fontSize: '9.8px',
+                                letterSpacing: '-0.03em',
                                 fontWeight: checked ? 900 : 700,
-                                color: '#0f172a'
+                                color: '#0f172a',
+                                whiteSpace: 'nowrap',
+                                minWidth: 0
                               }}
                             >
                               {renderCheckboxMark(checked, '#b4833e')}
-                              <span>{opt}</span>
+                              <span>{item.label}</span>
                             </button>
                           );
                         })}
