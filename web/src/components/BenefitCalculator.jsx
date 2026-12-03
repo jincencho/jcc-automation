@@ -6816,6 +6816,7 @@ export default function BenefitCalculator({ onBack }) {
         });
         const inputs = clonedSheet.querySelectorAll('input, textarea');
         inputs.forEach((el) => {
+          if (el.type === 'date' || el.closest('[data-survey-export-hide="true"]')) return;
           const isTextarea = el.tagName.toLowerCase() === 'textarea';
           const cs = clonedDoc.defaultView ? clonedDoc.defaultView.getComputedStyle(el) : null;
           const div = clonedDoc.createElement('div');
@@ -10798,6 +10799,77 @@ export default function BenefitCalculator({ onBack }) {
     const effectiveStoreInfo = storeInfo || surveyUrlParams.store || '경남 진주시 동부로 79 (진주 백화점 / 로드샵 통합매장)';
     const effectiveManagerPhone = managerPhone || surveyUrlParams.phone || '';
 
+    const isTabletTouchEnv =
+      typeof window !== 'undefined' &&
+      (/SamsungBrowser|Android|iPad|iPhone|Tablet/i.test(navigator.userAgent || '') ||
+        ('ontouchstart' in window) ||
+        (navigator.maxTouchPoints > 0));
+
+    const toIsoDateValue = (str) => {
+      const m = String(str || '').trim().match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
+      if (!m) return '';
+      return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+    };
+
+    const triggerSiblingDatePicker = (inputEl) => {
+      if (!isTabletTouchEnv || !inputEl?.parentElement) return;
+      const picker = inputEl.parentElement.querySelector('input[type="date"]');
+      if (picker) {
+        try {
+          picker.showPicker?.();
+        } catch {}
+      }
+    };
+
+    const renderDatePickerTrigger = (currentVal, onPickDate, ariaLabel) => (
+      <span
+        data-survey-export-hide="true"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          position: 'relative',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: '18px',
+          height: '18px',
+          flexShrink: 0,
+          borderRadius: '4px',
+          background: '#f6ecd8',
+          color: '#78592b',
+          fontSize: '10px',
+          cursor: 'pointer',
+          overflow: 'hidden'
+        }}
+        title={`${ariaLabel} 달력에서 선택`}
+      >
+        <span style={{ pointerEvents: 'none', lineHeight: 1 }}>📅</span>
+        <input
+          type="date"
+          aria-label={ariaLabel}
+          data-survey-date-picker="true"
+          value={toIsoDateValue(currentVal)}
+          onClick={(e) => {
+            e.stopPropagation();
+            try { e.currentTarget.showPicker?.(); } catch {}
+          }}
+          onChange={(e) => {
+            if (e.target.value) onPickDate(e.target.value);
+          }}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            opacity: 0,
+            cursor: 'pointer',
+            border: 'none',
+            padding: 0,
+            margin: 0
+          }}
+        />
+      </span>
+    );
+
     const renderCheckboxMark = (checked, accentColor = '#b4833e') => (
       <span
         style={{
@@ -11202,24 +11274,32 @@ export default function BenefitCalculator({ onBack }) {
                       </div>
                       <div style={{ fontSize: '9.8px', color: '#334155', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                         <span>상담일자</span>
-                        <input
-                          type="text"
-                          data-survey-field="consultDate"
-                          value={customerSurvey.consultDate}
-                          onChange={(e) => setCustomerSurvey((p) => ({ ...p, consultDate: e.target.value }))}
-                          style={{
-                            width: '86px',
-                            border: 'none',
-                            borderBottom: '1px solid #d6c3a5',
-                            background: 'transparent',
-                            color: '#0f172a',
-                            fontSize: '9.8px',
-                            fontWeight: 700,
-                            textAlign: 'right',
-                            outline: 'none',
-                            padding: '0 2px'
-                          }}
-                        />
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                          <input
+                            type="text"
+                            data-survey-field="consultDate"
+                            value={customerSurvey.consultDate}
+                            onClick={(e) => triggerSiblingDatePicker(e.currentTarget)}
+                            onChange={(e) => setCustomerSurvey((p) => ({ ...p, consultDate: e.target.value }))}
+                            style={{
+                              width: '78px',
+                              border: 'none',
+                              borderBottom: '1px solid #d6c3a5',
+                              background: 'transparent',
+                              color: '#0f172a',
+                              fontSize: '9.8px',
+                              fontWeight: 700,
+                              textAlign: 'right',
+                              outline: 'none',
+                              padding: '0 2px'
+                            }}
+                          />
+                          {renderDatePickerTrigger(
+                            customerSurvey.consultDate,
+                            (val) => setCustomerSurvey((p) => ({ ...p, consultDate: val })),
+                            '상담일자'
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -11232,30 +11312,42 @@ export default function BenefitCalculator({ onBack }) {
                 <div style={{ background: '#faf8f5', border: 'none', borderRadius: '8px', padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '7px', flexShrink: 0 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr 1.1fr 1.25fr', gap: '10px' }}>
                     {[
-                      { label: '고객님 성함', key: 'customerName' },
-                      { label: '연락처', key: 'customerPhone' },
-                      { label: '입주·설치 예정일', key: 'targetDate' },
-                      { label: '거주형태·평형', key: 'spaceInfo' }
+                      { label: '고객님 성함', key: 'customerName', isDate: false },
+                      { label: '연락처', key: 'customerPhone', isDate: false },
+                      { label: '입주·설치 예정일', key: 'targetDate', isDate: true },
+                      { label: '거주형태·평형', key: 'spaceInfo', isDate: false }
                     ].map((field) => (
                       <div key={field.key} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                         <span style={{ fontSize: '9px', fontWeight: 800, color: '#85653d' }}>{field.label}</span>
-                        <input
-                          type="text"
-                          data-survey-field={field.key}
-                          value={customerSurvey[field.key]}
-                          onChange={(e) => setCustomerSurvey((p) => ({ ...p, [field.key]: e.target.value }))}
-                          style={{
-                            width: '100%',
-                            border: 'none',
-                            borderBottom: '1px solid #cbd5e1',
-                            background: 'transparent',
-                            color: '#0f172a',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            outline: 'none',
-                            padding: '1px 2px'
-                          }}
-                        />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+                          <input
+                            type="text"
+                            data-survey-field={field.key}
+                            value={customerSurvey[field.key]}
+                            onClick={(e) => {
+                              if (field.isDate) triggerSiblingDatePicker(e.currentTarget);
+                            }}
+                            onChange={(e) => setCustomerSurvey((p) => ({ ...p, [field.key]: e.target.value }))}
+                            style={{
+                              flex: 1,
+                              minWidth: 0,
+                              width: '100%',
+                              border: 'none',
+                              borderBottom: '1px solid #cbd5e1',
+                              background: 'transparent',
+                              color: '#0f172a',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              outline: 'none',
+                              padding: '1px 2px'
+                            }}
+                          />
+                          {field.isDate && renderDatePickerTrigger(
+                            customerSurvey[field.key],
+                            (val) => setCustomerSurvey((p) => ({ ...p, [field.key]: val })),
+                            field.label
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -11458,7 +11550,10 @@ export default function BenefitCalculator({ onBack }) {
                               type="text"
                               data-survey-field={item.dateKey}
                               value={dateVal}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                triggerSiblingDatePicker(e.currentTarget);
+                              }}
                               onChange={(e) => {
                                 const val = e.target.value;
                                 setCustomerSurvey((p) => {
@@ -11482,6 +11577,17 @@ export default function BenefitCalculator({ onBack }) {
                                 padding: '1px 2px'
                               }}
                             />
+                            {renderDatePickerTrigger(
+                              dateVal,
+                              (val) => setCustomerSurvey((p) => {
+                                const prevJourneys = Array.isArray(p.journeys) ? p.journeys : [];
+                                const nextJourneys = val.trim() && !prevJourneys.includes(item.id)
+                                  ? [...prevJourneys, item.id]
+                                  : prevJourneys;
+                                return { ...p, [item.dateKey]: val, journeys: nextJourneys };
+                              }),
+                              item.dateLabel
+                            )}
                           </div>
                         </div>
                       );
