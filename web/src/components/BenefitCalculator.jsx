@@ -1162,6 +1162,8 @@ function createEmptyCustomerSurvey(todayStr) {
     weddingDate: '',
     purchaseDate: '',
     contractDate: '',
+    privacyConsent: '',
+    privacySignature: '',
     family: [],
     lifestyles: [],
     appliances: [],
@@ -1791,6 +1793,8 @@ export default function BenefitCalculator({ onBack }) {
   });
   const [isExportingSurvey, setIsExportingSurvey] = useState('');
   const surveyJsonFileRef = React.useRef(null);
+  const surveySigCanvasRef = React.useRef(null);
+  const surveySigDrawingRef = React.useRef(false);
 
   // 현재 접속자 권한 레벨 판별 ('lv1': 1번 계산기 전용 | 'lv2': 1+2번 전체 | 'admin': 전체 + 계정관리)
   const currentUserLevel = currentUser?.level || 'lv1';
@@ -6611,7 +6615,7 @@ export default function BenefitCalculator({ onBack }) {
   const handleExportSurveyJson = () => {
     const safeName = (customerSurvey.customerName || '방문고객님').trim().replace(/[^a-zA-Z0-9가-힣_-]/g, '');
     const safeDate = (customerSurvey.consultDate || getLocalTodayString()).replace(/[^0-9-]/g, '');
-    const filename = `JCC_고객문진_${safeName}_${safeDate}.json`;
+    const filename = `고객문진_${safeName}_${safeDate}.json`;
     const blob = new Blob([JSON.stringify({ type: 'jcc_customer_survey_v1', data: customerSurvey }, null, 2)], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -6647,6 +6651,10 @@ export default function BenefitCalculator({ onBack }) {
 
   const handleResetSurveyForm = () => {
     if (!window.confirm('문진표 체크 및 입력 내용을 모두 비우시겠습니까? (빈 양식 인쇄 가능)')) return;
+    if (surveySigCanvasRef.current) {
+      const ctx = surveySigCanvasRef.current.getContext('2d');
+      ctx.clearRect(0, 0, surveySigCanvasRef.current.width, surveySigCanvasRef.current.height);
+    }
     setCustomerSurvey(createEmptyCustomerSurvey(getLocalTodayString()));
     showTempNotice('🔄 고객 문진표를 빈 양식으로 초기화했습니다.');
   };
@@ -6681,6 +6689,9 @@ export default function BenefitCalculator({ onBack }) {
         }
         clonedSheet.style.transform = 'none';
         clonedSheet.style.boxShadow = 'none';
+        clonedSheet.querySelectorAll('[data-survey-export-hide="true"]').forEach((el) => {
+          el.style.display = 'none';
+        });
         const inputs = clonedSheet.querySelectorAll('input, textarea');
         inputs.forEach((el) => {
           const isTextarea = el.tagName.toLowerCase() === 'textarea';
@@ -10935,7 +10946,7 @@ export default function BenefitCalculator({ onBack }) {
                   height: '1123px',
                   minHeight: '1123px',
                   maxHeight: '1123px',
-                  padding: '20px 28px 18px 28px',
+                  padding: '18px 28px 16px 28px',
                   background: '#ffffff',
                   color: '#1e293b',
                   boxSizing: 'border-box',
@@ -10952,28 +10963,28 @@ export default function BenefitCalculator({ onBack }) {
                 {/* 최상단 골드·네이비 감성 악센트 라인 */}
                 <div style={{ height: '4px', width: '100%', borderRadius: '2px', background: 'linear-gradient(90deg, #b4833e 0%, #d4af37 50%, #1e3a8a 100%)', flexShrink: 0 }} />
 
-                {/* 헤더: 감성 타이틀 & 컨설팅 배지 */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', borderBottom: '1px solid #e7e0d3', paddingBottom: '8px', flexShrink: 0 }}>
+                {/* 헤더: 감성 타이틀 & 접속 매니저 상단 고정 배지 */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', borderBottom: '1px solid #e7e0d3', paddingBottom: '7px', flexShrink: 0 }}>
                   <div>
                     <div style={{ fontSize: '9px', fontWeight: 800, letterSpacing: '0.16em', color: '#9a6b32', marginBottom: '2px' }}>
                       BESPOKE HOME &amp; LIFESTYLE CURATION NOTE
                     </div>
-                    <h2 style={{ margin: 0, fontSize: '19px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.025em', lineHeight: 1.25 }}>
+                    <h2 style={{ margin: 0, fontSize: '18.5px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.025em', lineHeight: 1.25 }}>
                       우리 집의 설레는 시작, 맞춤 가전 큐레이션 노트
                     </h2>
-                    <div style={{ fontSize: '9.8px', letterSpacing: '-0.02em', color: '#64748b', marginTop: '3px', fontWeight: 500 }}>
+                    <div style={{ fontSize: '9.8px', letterSpacing: '-0.02em', color: '#64748b', marginTop: '2px', fontWeight: 500 }}>
                       새로운 공간에서 펼쳐질 고객님의 소중한 일상을 들려주세요. 라이프스타일에 꼭 맞는 가전과 최적의 혜택을 정성껏 설계해 드립니다.
                     </div>
                   </div>
-                  <div style={{ background: '#fdfaf3', border: 'none', borderRadius: '8px', padding: '7px 11px', minWidth: '175px', flexShrink: 0 }}>
-                    <div style={{ fontSize: '9.5px', fontWeight: 900, color: '#9a6b32', marginBottom: '2px' }}>
-                      {isAdminUser ? 'JCC (진센조) 프리미엄 컨설팅' : '삼성스토어 통합진주 맞춤 컨설팅'}
+                  <div style={{ background: '#fdfaf3', border: 'none', borderRadius: '8px', padding: '7px 11px', minWidth: '182px', flexShrink: 0 }}>
+                    <div style={{ fontSize: '9.5px', fontWeight: 900, color: '#9a6b32', marginBottom: '3px' }}>
+                      삼성스토어 통합진주 맞춤 컨설팅
                     </div>
-                    <div style={{ fontSize: '10px', color: '#334155', fontWeight: 700, display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
-                      <span>담당 매니저</span>
-                      <span style={{ color: '#0f172a', fontWeight: 800 }}>{consultDisplayName}</span>
+                    <div style={{ fontSize: '10.2px', color: '#334155', fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', background: '#f6ecd8', padding: '2px 6px', borderRadius: '4px', marginBottom: '3px' }}>
+                      <span style={{ color: '#78592b', fontSize: '9.3px' }}>담당 매니저</span>
+                      <span style={{ color: '#0f172a', fontWeight: 900 }}>{consultDisplayName}</span>
                     </div>
-                    <div style={{ fontSize: '10px', color: '#334155', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '2px' }}>
+                    <div style={{ fontSize: '10px', color: '#334155', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                       <span>상담일자</span>
                       <input
                         type="text"
@@ -10997,35 +11008,218 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
                 </div>
 
-                {/* 고객 기본 정보 바 */}
-                <div style={{ background: '#faf8f5', border: 'none', borderRadius: '8px', padding: '7px 12px', display: 'grid', gridTemplateColumns: '1fr 1.25fr 1.1fr 1.25fr', gap: '10px', flexShrink: 0 }}>
-                  {[
-                    { label: '고객님 성함', key: 'customerName', placeholder: '예: 김서연 고객님' },
-                    { label: '연락처', key: 'customerPhone', placeholder: '010-0000-0000' },
-                    { label: '입주·설치 예정일', key: 'targetDate', placeholder: '예: 2027년 3월 초' },
-                    { label: '거주형태·평형', key: 'spaceInfo', placeholder: '예: OO아파트 34평' }
-                  ].map((field) => (
-                    <div key={field.key} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                      <span style={{ fontSize: '9px', fontWeight: 800, color: '#85653d' }}>{field.label}</span>
-                      <input
-                        type="text"
-                        value={customerSurvey[field.key]}
-                        onChange={(e) => setCustomerSurvey((p) => ({ ...p, [field.key]: e.target.value }))}
-                        placeholder={field.placeholder}
-                        style={{
-                          width: '100%',
-                          border: 'none',
-                          borderBottom: '1px solid #cbd5e1',
-                          background: 'transparent',
-                          color: '#0f172a',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          outline: 'none',
-                          padding: '1px 2px'
-                        }}
-                      />
+                {/* 고객 기본 정보 + 개인정보 수집·이용 동의서 및 서명란 */}
+                <div style={{ background: '#faf8f5', border: 'none', borderRadius: '8px', padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '7px', flexShrink: 0 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr 1.1fr 1.25fr', gap: '10px' }}>
+                    {[
+                      { label: '고객님 성함', key: 'customerName', placeholder: '예: 김서연 고객님' },
+                      { label: '연락처', key: 'customerPhone', placeholder: '010-0000-0000' },
+                      { label: '입주·설치 예정일', key: 'targetDate', placeholder: '예: 2027년 3월 초' },
+                      { label: '거주형태·평형', key: 'spaceInfo', placeholder: '예: OO아파트 34평' }
+                    ].map((field) => (
+                      <div key={field.key} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        <span style={{ fontSize: '9px', fontWeight: 800, color: '#85653d' }}>{field.label}</span>
+                        <input
+                          type="text"
+                          value={customerSurvey[field.key]}
+                          onChange={(e) => setCustomerSurvey((p) => ({ ...p, [field.key]: e.target.value }))}
+                          placeholder={field.placeholder}
+                          style={{
+                            width: '100%',
+                            border: 'none',
+                            borderBottom: '1px solid #cbd5e1',
+                            background: 'transparent',
+                            color: '#0f172a',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            outline: 'none',
+                            padding: '1px 2px'
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* 개인정보 수집 및 이용 동의서 (보유기간: 수집일로부터 15일) + 고객 서명란 */}
+                  <div style={{ borderTop: '1px dashed #e2d5be', paddingTop: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ flex: 1, fontSize: '8.7px', color: '#475569', lineHeight: 1.42 }}>
+                      <div style={{ fontSize: '9.4px', fontWeight: 900, color: '#78592b', marginBottom: '1.5px' }}>
+                        [개인정보 수집 및 이용 동의서]
+                      </div>
+                      <div>
+                        • <strong>수집 항목</strong>: 성함, 연락처, 입주·예식·계약 일정 및 희망 가전 정보 &nbsp;|&nbsp; <strong>이용 목적</strong>: 맞춤 가전 견적 산출 및 혜택 안내
+                      </div>
+                      <div>
+                        • <strong>보유 및 이용기간</strong>: <strong style={{ color: '#0f172a' }}>수집일로부터 15일</strong> (기간 경과 시 지체 없이 파기 · 동의 거부 시 맞춤 견적 안내가 제한될 수 있습니다)
+                      </div>
                     </div>
-                  ))}
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                        <button
+                          type="button"
+                          onClick={() => setCustomerSurvey((p) => ({ ...p, privacyConsent: p.privacyConsent === 'agree' ? '' : 'agree' }))}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '1.5px 4px',
+                            border: 'none',
+                            borderRadius: '4px',
+                            background: customerSurvey.privacyConsent === 'agree' ? '#fef5e4' : 'transparent',
+                            color: '#0f172a',
+                            fontSize: '9.4px',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {renderCheckboxMark(customerSurvey.privacyConsent === 'agree', '#b4833e')}
+                          <span>동의함</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCustomerSurvey((p) => ({ ...p, privacyConsent: p.privacyConsent === 'disagree' ? '' : 'disagree' }))}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '1.5px 4px',
+                            border: 'none',
+                            borderRadius: '4px',
+                            background: customerSurvey.privacyConsent === 'disagree' ? '#fee2e2' : 'transparent',
+                            color: '#475569',
+                            fontSize: '9.4px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {renderCheckboxMark(customerSurvey.privacyConsent === 'disagree', '#dc2626')}
+                          <span>미동의</span>
+                        </button>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-end' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', width: '100%', justifyContent: 'space-between' }}>
+                          <span style={{ fontSize: '8.8px', fontWeight: 800, color: '#78592b' }}>고객 서명</span>
+                          {customerSurvey.privacySignature && (
+                            <button
+                              type="button"
+                              data-survey-export-hide="true"
+                              onClick={() => {
+                                const cvs = surveySigCanvasRef.current;
+                                if (cvs) {
+                                  const ctx = cvs.getContext('2d');
+                                  ctx.clearRect(0, 0, cvs.width, cvs.height);
+                                }
+                                setCustomerSurvey((p) => ({ ...p, privacySignature: '' }));
+                              }}
+                              style={{
+                                border: 'none',
+                                background: 'transparent',
+                                color: '#94a3b8',
+                                fontSize: '8.2px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                padding: 0
+                              }}
+                            >
+                              지우기
+                            </button>
+                          )}
+                        </div>
+                        <div
+                          style={{
+                            position: 'relative',
+                            width: '126px',
+                            height: '32px',
+                            background: '#ffffff',
+                            borderBottom: '1px solid #cbd5e1',
+                            borderRadius: '4px',
+                            overflow: 'hidden'
+                          }}
+                        >
+                          {customerSurvey.privacySignature ? (
+                            <img
+                              src={customerSurvey.privacySignature}
+                              alt="고객 서명"
+                              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }}
+                            />
+                          ) : (
+                            <span style={{ position: 'absolute', right: '6px', bottom: '4px', fontSize: '8.5px', color: '#cbd5e1', fontWeight: 700, pointerEvents: 'none' }}>
+                              (서명)
+                            </span>
+                          )}
+                          <canvas
+                            ref={surveySigCanvasRef}
+                            width={252}
+                            height={64}
+                            onPointerDown={(e) => {
+                              const cvs = surveySigCanvasRef.current;
+                              if (!cvs) return;
+                              surveySigDrawingRef.current = true;
+                              cvs.setPointerCapture?.(e.pointerId);
+                              const rect = cvs.getBoundingClientRect();
+                              const x = ((e.clientX - rect.left) / rect.width) * cvs.width;
+                              const y = ((e.clientY - rect.top) / rect.height) * cvs.height;
+                              const ctx = cvs.getContext('2d');
+                              ctx.strokeStyle = '#0f172a';
+                              ctx.lineWidth = 3.2;
+                              ctx.lineCap = 'round';
+                              ctx.lineJoin = 'round';
+                              ctx.beginPath();
+                              ctx.moveTo(x, y);
+                            }}
+                            onPointerMove={(e) => {
+                              if (!surveySigDrawingRef.current) return;
+                              const cvs = surveySigCanvasRef.current;
+                              if (!cvs) return;
+                              const rect = cvs.getBoundingClientRect();
+                              const x = ((e.clientX - rect.left) / rect.width) * cvs.width;
+                              const y = ((e.clientY - rect.top) / rect.height) * cvs.height;
+                              const ctx = cvs.getContext('2d');
+                              ctx.lineTo(x, y);
+                              ctx.stroke();
+                            }}
+                            onPointerUp={() => {
+                              if (!surveySigDrawingRef.current) return;
+                              surveySigDrawingRef.current = false;
+                              const cvs = surveySigCanvasRef.current;
+                              if (cvs) {
+                                setCustomerSurvey((p) => ({
+                                  ...p,
+                                  privacySignature: cvs.toDataURL('image/png'),
+                                  privacyConsent: p.privacyConsent || 'agree'
+                                }));
+                              }
+                            }}
+                            onPointerLeave={() => {
+                              if (!surveySigDrawingRef.current) return;
+                              surveySigDrawingRef.current = false;
+                              const cvs = surveySigCanvasRef.current;
+                              if (cvs) {
+                                setCustomerSurvey((p) => ({
+                                  ...p,
+                                  privacySignature: cvs.toDataURL('image/png'),
+                                  privacyConsent: p.privacyConsent || 'agree'
+                                }));
+                              }
+                            }}
+                            style={{
+                              position: 'relative',
+                              width: '126px',
+                              height: '32px',
+                              display: 'block',
+                              cursor: 'crosshair',
+                              touchAction: 'none'
+                            }}
+                            title="마우스 또는 터치로 서명해 주세요"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* 01. 설레는 시작 유형 (혼수·신규입주·이사 3가지 + 일자 기재) */}
@@ -11423,14 +11617,14 @@ export default function BenefitCalculator({ onBack }) {
                     placeholder="고객님의 공간이나 일정에 맞춰 꼭 챙겨드려야 할 내용을 자유롭게 적어주세요."
                     style={{
                       width: '100%',
-                      height: '62px',
+                      height: '44px',
                       boxSizing: 'border-box',
-                      padding: '4px 6px',
+                      padding: '3px 6px',
                       borderRadius: '4px',
                       border: 'none',
                       background: 'repeating-linear-gradient(#ffffff, #ffffff 19px, #efeae0 20px)',
                       color: '#0f172a',
-                      fontSize: '10.8px',
+                      fontSize: '10.6px',
                       fontWeight: 600,
                       lineHeight: '20px',
                       resize: 'none',
