@@ -11490,29 +11490,40 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
                 </div>
 
-                {/* 01. 설레는 시작 유형 (혼수·신규입주·이사 3가지 + 일자 기재) */}
+                {/* 01. 설레는 시작 유형 (혼수·신규입주·이사 3가지 중 택1 + 미선택 흐림 + 일자 기재) */}
                 <div style={{ flexShrink: 0 }}>
                   <div style={sectionTitleStyle}>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
                       <span style={sectionNumStyle}>01</span>
                       <span style={{ fontSize: '12px', fontWeight: 900, color: '#0f172a' }}>어떤 설레는 시작을 준비하고 계신가요?</span>
                     </div>
-                    <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>해당 유형 체크 후 일자를 기재해 주세요</span>
+                    <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>1가지 유형 선택 후 일자를 기재해 주세요 (택1)</span>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
                     {SURVEY_JOURNEY_TYPES.map((item) => {
-                      const active = (customerSurvey.journeys || []).includes(item.id);
+                      const selectedJourneys = Array.isArray(customerSurvey.journeys) ? customerSurvey.journeys : [];
+                      const active = selectedJourneys.includes(item.id);
+                      const isDimmed = selectedJourneys.length > 0 && !active;
                       const dateVal = customerSurvey[item.dateKey] || '';
+                      const toggleSingleJourney = () => {
+                        setCustomerSurvey((p) => {
+                          const prev = Array.isArray(p.journeys) ? p.journeys : [];
+                          return { ...p, journeys: prev.includes(item.id) ? [] : [item.id] };
+                        });
+                      };
                       return (
                         <div
                           key={item.id}
                           role="button"
                           tabIndex={0}
-                          onClick={() => toggleSurveyArrayItem('journeys', item.id)}
+                          data-survey-journey-card={item.id}
+                          data-survey-journey-active={active ? 'true' : 'false'}
+                          data-survey-journey-dimmed={isDimmed ? 'true' : 'false'}
+                          onClick={toggleSingleJourney}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              toggleSurveyArrayItem('journeys', item.id);
+                              toggleSingleJourney();
                             }
                           }}
                           style={{
@@ -11520,7 +11531,10 @@ export default function BenefitCalculator({ onBack }) {
                             padding: '9px 11px',
                             borderRadius: '8px',
                             border: 'none',
-                            background: active ? '#fef5e4' : '#faf8f5',
+                            background: active ? '#fef5e4' : (isDimmed ? '#f8fafc' : '#faf8f5'),
+                            opacity: isDimmed ? 0.36 : 1,
+                            filter: isDimmed ? 'grayscale(0.6)' : 'none',
+                            transition: 'opacity 0.18s ease, filter 0.18s ease, background 0.18s ease',
                             cursor: 'pointer',
                             display: 'flex',
                             flexDirection: 'column',
@@ -11556,13 +11570,11 @@ export default function BenefitCalculator({ onBack }) {
                               }}
                               onChange={(e) => {
                                 const val = e.target.value;
-                                setCustomerSurvey((p) => {
-                                  const prevJourneys = Array.isArray(p.journeys) ? p.journeys : [];
-                                  const nextJourneys = val.trim() && !prevJourneys.includes(item.id)
-                                    ? [...prevJourneys, item.id]
-                                    : prevJourneys;
-                                  return { ...p, [item.dateKey]: val, journeys: nextJourneys };
-                                });
+                                setCustomerSurvey((p) => ({
+                                  ...p,
+                                  [item.dateKey]: val,
+                                  journeys: val.trim() ? [item.id] : p.journeys
+                                }));
                               }}
                               style={{
                                 flex: 1,
@@ -11579,13 +11591,11 @@ export default function BenefitCalculator({ onBack }) {
                             />
                             {renderDatePickerTrigger(
                               dateVal,
-                              (val) => setCustomerSurvey((p) => {
-                                const prevJourneys = Array.isArray(p.journeys) ? p.journeys : [];
-                                const nextJourneys = val.trim() && !prevJourneys.includes(item.id)
-                                  ? [...prevJourneys, item.id]
-                                  : prevJourneys;
-                                return { ...p, [item.dateKey]: val, journeys: nextJourneys };
-                              }),
+                              (val) => setCustomerSurvey((p) => ({
+                                ...p,
+                                [item.dateKey]: val,
+                                journeys: val.trim() ? [item.id] : p.journeys
+                              })),
                               item.dateLabel
                             )}
                           </div>
