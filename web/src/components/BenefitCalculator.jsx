@@ -12939,7 +12939,7 @@ export default function BenefitCalculator({ onBack }) {
                 </div>
 
                 {/* 03. 공간 인테리어 무드 & 최우선 가치 */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '9px', flexShrink: 0 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.82fr) minmax(0, 1.18fr)', gap: '9px', flexShrink: 0 }}>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
                       <span data-survey-sec-num="03-A" style={sectionNumStyle}>03-A</span>
@@ -12984,8 +12984,8 @@ export default function BenefitCalculator({ onBack }) {
                       <span style={sectionNumStyle}>03-B</span>
                       <span style={{ fontSize: '12.4px', fontWeight: 900, color: '#0f172a' }}>가전 선택 시 가장 중요하게 보시는 점</span>
                     </div>
-                    <div data-survey-print-border="warm" style={{ border: 'none', borderRadius: '8px', padding: '8px 9px', background: '#faf8f5', flex: 1, display: 'flex', alignItems: 'center' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px 5px', width: '100%' }}>
+                    <div data-survey-print-border="warm" style={{ border: 'none', borderRadius: '8px', padding: '8px 11px', background: '#faf8f5', flex: 1, display: 'flex', alignItems: 'center' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '7px 10px', width: '100%' }}>
                         {SURVEY_PRIORITY_OPTIONS.map((item) => {
                           const checked = (customerSurvey.priorities || []).includes(item.label);
                           return (
@@ -12996,15 +12996,15 @@ export default function BenefitCalculator({ onBack }) {
                               style={{
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '4.5px',
-                                padding: '2.5px 3px',
+                                gap: '5.5px',
+                                padding: '2.5px 4px',
                                 borderRadius: '4px',
                                 border: 'none',
                                 background: checked ? '#fef5e4' : 'transparent',
                                 cursor: 'pointer',
                                 textAlign: 'left',
-                                fontSize: '9.8px',
-                                letterSpacing: '-0.03em',
+                                fontSize: '10.3px',
+                                letterSpacing: '-0.02em',
                                 fontWeight: checked ? 900 : 700,
                                 color: '#0f172a',
                                 whiteSpace: 'nowrap',
