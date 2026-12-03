@@ -12092,14 +12092,28 @@ export default function BenefitCalculator({ onBack }) {
                 </div>
                 </div>
 
-                {/* 풀블리드 바닥글 (A4 하단 끝까지 완전 밀착 고정) */}
+                {/* 풀블리드 바닥글 (A4 하단 끝까지 완전 밀착 고정 · 전국 유일 맞춤 큐레이션 강조) */}
                 <div style={{ width: '100%', flexShrink: 0, background: 'linear-gradient(135deg, #fbf7ef 0%, #f5ecdc 100%)', borderTop: '1.5px solid #e2d5be' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 26px' }}>
-                    <div style={{ fontSize: '10px', fontWeight: 800, color: '#78592b' }}>
-                      ✨ 오늘 들려주신 이야기를 바탕으로, 우리 집에 가장 잘 어울리는 가전과 기분 좋은 혜택을 약속드립니다.
-                    </div>
-                    <div style={{ fontSize: '9.2px', color: '#475569', fontWeight: 700, textAlign: 'right' }}>
-                      {effectiveStoreInfo}{effectiveManagerPhone ? ` · 문의 ${effectiveManagerPhone}` : ''}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '9px 26px' }}>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        padding: '2.5px 9px',
+                        borderRadius: '999px',
+                        background: 'linear-gradient(135deg, #9a6b32 0%, #1e3a8a 100%)',
+                        color: '#ffffff',
+                        fontSize: '9.6px',
+                        fontWeight: 900,
+                        letterSpacing: '0.02em',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                      }}
+                    >
+                      ✨ 전국 유일
+                    </span>
+                    <div style={{ fontSize: '11.3px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1.3 }}>
+                      전국 유일의 프리미엄 맞춤 큐레이션으로, <span style={{ color: '#855821' }}>우리 집에 가장 잘 어울리는 가전과 기분 좋은 혜택</span>을 약속드립니다.
                     </div>
                   </div>
                   <div style={{ height: '4px', width: '100%', background: 'linear-gradient(90deg, #1e3a8a 0%, #d4af37 50%, #b4833e 100%)' }} />
