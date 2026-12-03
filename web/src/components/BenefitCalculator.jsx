@@ -1152,9 +1152,10 @@ const SURVEY_BUDGET_OPTIONS = [
 ];
 
 const SURVEY_PLAN_OPTIONS = [
-  '일시불 · 카드 할부 구매',
-  '삼성 AI 구독 (초기비용 절감+무상케어)',
-  '일반구매 vs AI 구독 1:1 비교 희망 ✨'
+  '일시불',
+  '장기무이자할부',
+  '특정조건',
+  '매장특별조건'
 ];
 
 const SURVEY_INSTALL_OPTIONS = [
@@ -1185,6 +1186,7 @@ function createEmptyCustomerSurvey(todayStr) {
     priorities: [],
     budget: '',
     purchasePlans: [],
+    purchaseSpecialNote: '',
     specificCardUse: '',
     specificCardName: '',
     affiliateCardOk: '',
@@ -11873,6 +11875,79 @@ export default function BenefitCalculator({ onBack }) {
                       <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', minWidth: '58px' }}>구매 방식</span>
                       {SURVEY_PLAN_OPTIONS.map((pOpt) => {
                         const active = (customerSurvey.purchasePlans || []).includes(pOpt);
+                        if (pOpt === '특정조건') {
+                          return (
+                            <div
+                              key={pOpt}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '2.5px 7px',
+                                borderRadius: '999px',
+                                border: 'none',
+                                background: active ? '#fef5e4' : '#ffffff',
+                                color: active ? '#78592b' : '#334155',
+                                fontSize: '9.6px',
+                                fontWeight: active ? 800 : 600
+                              }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCustomerSurvey((p) => {
+                                    const prev = Array.isArray(p.purchasePlans) ? p.purchasePlans : [];
+                                    const willRemove = prev.includes(pOpt);
+                                    return {
+                                      ...p,
+                                      purchasePlans: willRemove ? prev.filter((x) => x !== pOpt) : [...prev, pOpt],
+                                      ...(willRemove ? { purchaseSpecialNote: '' } : {})
+                                    };
+                                  });
+                                }}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  border: 'none',
+                                  background: 'transparent',
+                                  color: 'inherit',
+                                  fontSize: 'inherit',
+                                  fontWeight: 'inherit',
+                                  padding: 0,
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                {renderCheckboxMark(active, '#b4833e')}
+                                <span>{pOpt}</span>
+                              </button>
+                              <input
+                                type="text"
+                                data-survey-field="purchaseSpecialNote"
+                                value={customerSurvey.purchaseSpecialNote || ''}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setCustomerSurvey((p) => {
+                                    const prev = Array.isArray(p.purchasePlans) ? p.purchasePlans : [];
+                                    const nextPlans = val.trim() && !prev.includes(pOpt) ? [...prev, pOpt] : prev;
+                                    return { ...p, purchaseSpecialNote: val, purchasePlans: nextPlans };
+                                  });
+                                }}
+                                style={{
+                                  width: '104px',
+                                  border: 'none',
+                                  borderBottom: '1px solid #cbd5e1',
+                                  background: 'transparent',
+                                  color: '#0f172a',
+                                  fontSize: '9.5px',
+                                  fontWeight: 700,
+                                  outline: 'none',
+                                  padding: '0 2px'
+                                }}
+                              />
+                            </div>
+                          );
+                        }
                         return (
                           <button
                             key={pOpt}
@@ -11882,7 +11957,7 @@ export default function BenefitCalculator({ onBack }) {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '4px',
-                              padding: '2.5px 7px',
+                              padding: '2.5px 8px',
                               borderRadius: '999px',
                               border: 'none',
                               background: active ? '#fef5e4' : '#ffffff',
