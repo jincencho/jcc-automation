@@ -6858,6 +6858,22 @@ export default function BenefitCalculator({ onBack }) {
             el.style.border = 'none';
           }
         });
+        clonedSheet.querySelectorAll('[data-survey-print-border]').forEach((el) => {
+          const tone = el.getAttribute('data-survey-print-border');
+          el.style.boxSizing = 'border-box';
+          if (tone === 'warm-active') {
+            el.style.border = '1px solid #b4833e';
+          } else if (tone === 'warm') {
+            el.style.border = '1px solid #cbb696';
+          } else if (tone === 'cool-wrap') {
+            el.style.border = '1px solid #b8c2d0';
+            el.style.borderRadius = '8px';
+            el.style.padding = '5px';
+            el.style.background = '#ffffff';
+          } else {
+            el.style.border = '1px solid #b8c2d0';
+          }
+        });
         const inputs = clonedSheet.querySelectorAll('input, textarea');
         inputs.forEach((el) => {
           if (el.type === 'date' || el.closest('[data-survey-export-hide="true"]')) return;
@@ -11372,7 +11388,7 @@ export default function BenefitCalculator({ onBack }) {
                         새로운 공간에서 펼쳐질 고객님의 소중한 일상을 들려주세요. 들려주신 이야기를 바탕으로 가장 알맞은 가전을 제안해 드립니다.
                       </div>
                     </div>
-                    <div style={{ background: '#ffffff', border: 'none', borderRadius: '8px', padding: '6px 10px', minWidth: '188px', flexShrink: 0 }}>
+                    <div data-survey-print-border="warm" style={{ background: '#ffffff', border: 'none', borderRadius: '8px', padding: '6px 10px', minWidth: '188px', flexShrink: 0 }}>
                       <div style={{ fontSize: '10px', fontWeight: 900, color: '#855821', marginBottom: '3px' }}>
                         삼성스토어 통합진주 맞춤 컨설팅
                       </div>
@@ -11417,7 +11433,7 @@ export default function BenefitCalculator({ onBack }) {
                 <div style={{ flex: 1, minHeight: 0, padding: '10px 18px 10px 18px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
 
                 {/* 고객 기본 정보 + 개인정보 수집·이용 동의서 및 서명란 */}
-                <div style={{ background: '#faf8f5', border: 'none', borderRadius: '8px', padding: '9px 12px', display: 'flex', flexDirection: 'column', gap: '7px', flexShrink: 0 }}>
+                <div data-survey-print-border="warm" style={{ background: '#faf8f5', border: 'none', borderRadius: '8px', padding: '9px 12px', display: 'flex', flexDirection: 'column', gap: '7px', flexShrink: 0 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.85fr) minmax(0, 1.1fr) minmax(0, 1.05fr) minmax(0, 1.65fr)', gap: '10px', alignItems: 'end' }}>
                     {[
                       { label: '고객님 성함', key: 'customerName', isDate: false },
@@ -11687,6 +11703,7 @@ export default function BenefitCalculator({ onBack }) {
                           data-survey-journey-card={item.id}
                           data-survey-journey-active={active ? 'true' : 'false'}
                           data-survey-journey-dimmed={isDimmed ? 'true' : 'false'}
+                          data-survey-print-border={active ? 'warm-active' : 'warm'}
                           onClick={toggleSingleJourney}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
@@ -11785,7 +11802,7 @@ export default function BenefitCalculator({ onBack }) {
                       <span data-survey-sec-num="02-A" style={sectionNumStyle}>02-A</span>
                       <span style={{ fontSize: '12.4px', fontWeight: 900, color: '#0f172a' }}>가족 구성</span>
                     </div>
-                    <div style={{ border: 'none', borderRadius: '8px', padding: '8px 9px', background: '#faf8f5', flex: 1 }}>
+                    <div data-survey-print-border="warm" style={{ border: 'none', borderRadius: '8px', padding: '8px 9px', background: '#faf8f5', flex: 1 }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         {SURVEY_FAMILY_OPTIONS.map((opt) => {
                           const checked = (customerSurvey.family || []).includes(opt);
@@ -11843,7 +11860,7 @@ export default function BenefitCalculator({ onBack }) {
                       </div>
                       <span style={{ fontSize: '9.8px', color: '#475569', fontWeight: 700 }}>해당 항목을 모두 체크해 주세요</span>
                     </div>
-                    <div style={{ border: 'none', borderRadius: '8px', padding: '8px 10px', background: '#faf8f5', flex: 1 }}>
+                    <div data-survey-print-border="warm" style={{ border: 'none', borderRadius: '8px', padding: '8px 10px', background: '#faf8f5', flex: 1 }}>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4.5px 6px' }}>
                         {SURVEY_LIFESTYLE_OPTIONS.map((opt) => {
                           const checked = (customerSurvey.lifestyles || []).includes(opt);
@@ -11885,7 +11902,7 @@ export default function BenefitCalculator({ onBack }) {
                       <span data-survey-sec-num="03-A" style={sectionNumStyle}>03-A</span>
                       <span style={{ fontSize: '12.4px', fontWeight: 900, color: '#0f172a' }}>선호 인테리어 · 컬러 무드</span>
                     </div>
-                    <div style={{ border: 'none', borderRadius: '8px', padding: '8px 10px', background: '#faf8f5', flex: 1 }}>
+                    <div data-survey-print-border="warm" style={{ border: 'none', borderRadius: '8px', padding: '8px 10px', background: '#faf8f5', flex: 1 }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4.5px' }}>
                         {SURVEY_MOOD_OPTIONS.map((m) => {
                           const checked = (customerSurvey.moods || []).includes(m.id);
@@ -11925,7 +11942,7 @@ export default function BenefitCalculator({ onBack }) {
                       <span style={{ fontSize: '12.4px', fontWeight: 900, color: '#0f172a' }}>가전 선택 시 가장 중요하게 보시는 점</span>
                       <span style={{ fontSize: '9.8px', color: '#475569', fontWeight: 700, marginLeft: '5px' }}>(최대 2개)</span>
                     </div>
-                    <div style={{ border: 'none', borderRadius: '8px', padding: '8px 10px', background: '#faf8f5', flex: 1 }}>
+                    <div data-survey-print-border="warm" style={{ border: 'none', borderRadius: '8px', padding: '8px 10px', background: '#faf8f5', flex: 1 }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4.5px' }}>
                         {SURVEY_PRIORITY_OPTIONS.map((opt) => {
                           const checked = (customerSurvey.priorities || []).includes(opt);
@@ -11975,7 +11992,7 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
                     {SURVEY_APPLIANCE_GROUPS.map((grp) => (
-                      <div key={grp.category} style={{ background: '#f8fafc', borderRadius: '7px', padding: '8px 9px', border: 'none' }}>
+                      <div key={grp.category} data-survey-print-border="cool" style={{ background: '#f8fafc', borderRadius: '7px', padding: '8px 9px', border: 'none' }}>
                         <div style={{ fontSize: '10.8px', fontWeight: 900, color: '#1e3a8a', borderBottom: '1.2px solid #cbd5e1', paddingBottom: '4px', marginBottom: '5px' }}>
                           {grp.category}
                         </div>
@@ -12022,7 +12039,7 @@ export default function BenefitCalculator({ onBack }) {
                       <span style={{ fontSize: '12.4px', fontWeight: 900, color: '#0f172a' }}>예산 &amp; 결제 계획</span>
                     </div>
                   </div>
-                  <div style={{ border: 'none', borderRadius: '8px', padding: '9px 11px', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                  <div data-survey-print-border="cool" style={{ border: 'none', borderRadius: '8px', padding: '9px 11px', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: '7px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                       <span style={{ fontSize: '10.6px', fontWeight: 900, color: '#1e293b', minWidth: '58px' }}>예산 범위</span>
                       {SURVEY_BUDGET_OPTIONS.map((b) => {
@@ -12236,7 +12253,7 @@ export default function BenefitCalculator({ onBack }) {
                     </div>
                     <span style={{ fontSize: '9.8px', color: '#475569', fontWeight: 700 }}>매니저에게 확인하고 싶은 설치 질문을 모두 체크해 주세요</span>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '5px 5px' }}>
+                  <div data-survey-print-border="cool-wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '5px 5px' }}>
                     {SURVEY_INSTALL_OPTIONS.map((iOpt) => {
                       const active = (customerSurvey.installChecks || []).includes(iOpt);
                       return (
