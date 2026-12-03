@@ -1154,20 +1154,11 @@ const SURVEY_PLAN_OPTIONS = [
   '일반구매 vs AI 구독 1:1 비교 희망 ✨'
 ];
 
-const SURVEY_BENEFIT_OPTIONS = [
-  '다품목 동시구매 혜택',
-  '혼수·입주 특별혜택',
-  '제휴카드 할인 안내',
-  '폐가전 무상수거',
-  '보상판매 상담'
-];
-
 const SURVEY_INSTALL_OPTIONS = [
   '엘리베이터 이용 가능',
   '사다리차 필요',
   '냉장고장 리폼 필요',
-  '에어컨 배관·타공 확인',
-  '선결제·희망일 배송 지정'
+  '에어컨 배관·타공 확인'
 ];
 
 function createEmptyCustomerSurvey(todayStr) {
@@ -1191,7 +1182,10 @@ function createEmptyCustomerSurvey(todayStr) {
     priorities: [],
     budget: '',
     purchasePlans: [],
-    benefitChecks: [],
+    specificCardUse: '',
+    specificCardName: '',
+    affiliateCardOk: '',
+    monthlyFixedSpend: '',
     installChecks: [],
     memo: ''
   };
@@ -10901,14 +10895,19 @@ export default function BenefitCalculator({ onBack }) {
     };
 
     const sectionNumStyle = {
-      fontSize: '10.5px',
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: '28px',
+      fontSize: '10.2px',
       fontWeight: 900,
       color: '#9a6b32',
       background: '#fdf6e7',
       border: 'none',
-      padding: '1.5px 7px',
+      padding: '1.5px 6px',
       borderRadius: '4px',
-      marginRight: '6px'
+      marginRight: '6px',
+      flexShrink: 0
     };
 
     const toolbarBtnStyle = (bg, border, color) => ({
@@ -11494,7 +11493,7 @@ export default function BenefitCalculator({ onBack }) {
                 <div style={{ flexShrink: 0 }}>
                   <div style={sectionTitleStyle}>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <span style={sectionNumStyle}>01</span>
+                      <span data-survey-sec-num="01" style={sectionNumStyle}>01</span>
                       <span style={{ fontSize: '12px', fontWeight: 900, color: '#0f172a' }}>어떤 설레는 시작을 준비하고 계신가요?</span>
                     </div>
                     <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>1가지 유형 선택 후 일자를 기재해 주세요 (택1)</span>
@@ -11617,84 +11616,88 @@ export default function BenefitCalculator({ onBack }) {
 
                 {/* 02. 함께하는 가족 & 우리 집 일상 스타일 */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: '10px', flexShrink: 0 }}>
-                  <div style={{ border: 'none', borderRadius: '8px', padding: '8px 11px', background: '#faf8f5' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-                      <span style={sectionNumStyle}>02-A</span>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+                      <span data-survey-sec-num="02-A" style={sectionNumStyle}>02-A</span>
                       <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>함께 살아가는 소중한 가족</span>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 6px' }}>
-                      {SURVEY_FAMILY_OPTIONS.map((opt) => {
-                        const checked = (customerSurvey.family || []).includes(opt);
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => toggleSurveyArrayItem('family', opt)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              padding: '3px 4px',
-                              borderRadius: '4px',
-                              border: 'none',
-                              background: checked ? '#fef5e4' : 'transparent',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                              fontSize: '10.2px',
-                              fontWeight: checked ? 800 : 600,
-                              color: '#1e293b'
-                            }}
-                          >
-                            {renderCheckboxMark(checked, '#b4833e')}
-                            <span>{opt}</span>
-                          </button>
-                        );
-                      })}
+                    <div style={{ border: 'none', borderRadius: '8px', padding: '7px 10px', background: '#faf8f5', flex: 1 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 6px' }}>
+                        {SURVEY_FAMILY_OPTIONS.map((opt) => {
+                          const checked = (customerSurvey.family || []).includes(opt);
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => toggleSurveyArrayItem('family', opt)}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                padding: '2.5px 4px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: checked ? '#fef5e4' : 'transparent',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                fontSize: '10.2px',
+                                fontWeight: checked ? 800 : 600,
+                                color: '#1e293b'
+                              }}
+                            >
+                              {renderCheckboxMark(checked, '#b4833e')}
+                              <span>{opt}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
 
-                  <div style={{ border: 'none', borderRadius: '8px', padding: '8px 11px', background: '#faf8f5' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
                       <span style={sectionNumStyle}>02-B</span>
                       <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>우리 집 일상 라이프스타일</span>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 6px' }}>
-                      {SURVEY_LIFESTYLE_OPTIONS.map((opt) => {
-                        const checked = (customerSurvey.lifestyles || []).includes(opt);
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => toggleSurveyArrayItem('lifestyles', opt)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              padding: '3px 4px',
-                              borderRadius: '4px',
-                              border: 'none',
-                              background: checked ? '#e8f1ff' : 'transparent',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                              fontSize: '10.2px',
-                              fontWeight: checked ? 800 : 600,
-                              color: '#1e293b'
-                            }}
-                          >
-                            {renderCheckboxMark(checked, '#1d4ed8')}
-                            <span>{opt}</span>
-                          </button>
-                        );
-                      })}
+                    <div style={{ border: 'none', borderRadius: '8px', padding: '7px 10px', background: '#faf8f5', flex: 1 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 6px' }}>
+                        {SURVEY_LIFESTYLE_OPTIONS.map((opt) => {
+                          const checked = (customerSurvey.lifestyles || []).includes(opt);
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => toggleSurveyArrayItem('lifestyles', opt)}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                padding: '2.5px 4px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: checked ? '#e8f1ff' : 'transparent',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                fontSize: '10.2px',
+                                fontWeight: checked ? 800 : 600,
+                                color: '#1e293b'
+                              }}
+                            >
+                              {renderCheckboxMark(checked, '#1d4ed8')}
+                              <span>{opt}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 {/* 03. 함께 채워갈 관심 가전 체크리스트 */}
-                <div style={{ border: 'none', borderRadius: '8px', padding: '4px 2px', background: '#ffffff', flexShrink: 0 }}>
+                <div style={{ border: 'none', borderRadius: '8px', padding: '0', background: '#ffffff', flexShrink: 0 }}>
                   <div style={sectionTitleStyle}>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <span style={sectionNumStyle}>03</span>
+                      <span data-survey-sec-num="03" style={sectionNumStyle}>03</span>
                       <span style={{ fontSize: '12px', fontWeight: 900, color: '#0f172a' }}>함께 채워갈 관심 가전 체크리스트</span>
                     </div>
                     <span style={{ fontSize: '9.5px', color: '#64748b', fontWeight: 600 }}>대상품목 24종 · 필요하시거나 고민 중인 품목을 모두 골라주세요</span>
@@ -11764,172 +11767,267 @@ export default function BenefitCalculator({ onBack }) {
 
                 {/* 04. 공간 인테리어 무드 & 최우선 가치 */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', flexShrink: 0 }}>
-                  <div style={{ border: 'none', borderRadius: '8px', padding: '8px 11px', background: '#faf8f5' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-                      <span style={sectionNumStyle}>04-A</span>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+                      <span data-survey-sec-num="04-A" style={sectionNumStyle}>04-A</span>
                       <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>선호 인테리어 · 컬러 무드</span>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {SURVEY_MOOD_OPTIONS.map((m) => {
-                        const checked = (customerSurvey.moods || []).includes(m.id);
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => toggleSurveyArrayItem('moods', m.id)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              padding: '3px 5px',
-                              borderRadius: '4px',
-                              border: 'none',
-                              background: checked ? '#fef5e4' : 'transparent',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                              fontSize: '10.2px',
-                              fontWeight: checked ? 800 : 600,
-                              color: '#1e293b'
-                            }}
-                          >
-                            {renderCheckboxMark(checked, '#b4833e')}
-                            <span style={{ width: '11px', height: '11px', borderRadius: '50%', background: m.color, border: `1px solid ${m.border}`, display: 'inline-block', flexShrink: 0 }} />
-                            <span>{m.label}</span>
-                          </button>
-                        );
-                      })}
+                    <div style={{ border: 'none', borderRadius: '8px', padding: '7px 10px', background: '#faf8f5', flex: 1 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3.5px' }}>
+                        {SURVEY_MOOD_OPTIONS.map((m) => {
+                          const checked = (customerSurvey.moods || []).includes(m.id);
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => toggleSurveyArrayItem('moods', m.id)}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '2.5px 5px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: checked ? '#fef5e4' : 'transparent',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                fontSize: '10.2px',
+                                fontWeight: checked ? 800 : 600,
+                                color: '#1e293b'
+                              }}
+                            >
+                              {renderCheckboxMark(checked, '#b4833e')}
+                              <span style={{ width: '11px', height: '11px', borderRadius: '50%', background: m.color, border: `1px solid ${m.border}`, display: 'inline-block', flexShrink: 0 }} />
+                              <span>{m.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
 
-                  <div style={{ border: 'none', borderRadius: '8px', padding: '8px 11px', background: '#faf8f5' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
                       <span style={sectionNumStyle}>04-B</span>
                       <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>가전 선택 시 가장 중요하게 보시는 점</span>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {SURVEY_PRIORITY_OPTIONS.map((opt) => {
-                        const checked = (customerSurvey.priorities || []).includes(opt);
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => toggleSurveyArrayItem('priorities', opt)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              padding: '3px 5px',
-                              borderRadius: '4px',
-                              border: 'none',
-                              background: checked ? '#fef5e4' : 'transparent',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                              fontSize: '10.2px',
-                              fontWeight: checked ? 800 : 600,
-                              color: '#1e293b'
-                            }}
-                          >
-                            {renderCheckboxMark(checked, '#b4833e')}
-                            <span>{opt}</span>
-                          </button>
-                        );
-                      })}
+                    <div style={{ border: 'none', borderRadius: '8px', padding: '7px 10px', background: '#faf8f5', flex: 1 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3.5px' }}>
+                        {SURVEY_PRIORITY_OPTIONS.map((opt) => {
+                          const checked = (customerSurvey.priorities || []).includes(opt);
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => toggleSurveyArrayItem('priorities', opt)}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '2.5px 5px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: checked ? '#fef5e4' : 'transparent',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                fontSize: '10.2px',
+                                fontWeight: checked ? 800 : 600,
+                                color: '#1e293b'
+                              }}
+                            >
+                              {renderCheckboxMark(checked, '#b4833e')}
+                              <span>{opt}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* 05. 생각하시는 예산 범위 & 선호 구매 플랜 */}
-                <div style={{ border: 'none', borderRadius: '8px', padding: '8px 11px', background: '#f8fafc', flexShrink: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-                    <span style={sectionNumStyle}>05</span>
-                    <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>예상 예산 범위 &amp; 선호하시는 결제 · 구매 플랜</span>
+                {/* 05. 생각하시는 예산 범위 & 선호 결제·카드·월 지출 확인 */}
+                <div style={{ flexShrink: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <span data-survey-sec-num="05" style={sectionNumStyle}>05</span>
+                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>예상 예산 범위 &amp; 선호하시는 결제 · 구매 플랜</span>
+                    </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', marginBottom: '5px' }}>
-                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', minWidth: '58px' }}>예상 예산</span>
-                    {SURVEY_BUDGET_OPTIONS.map((b) => {
-                      const active = customerSurvey.budget === b;
-                      return (
-                        <button
-                          key={b}
-                          type="button"
-                          onClick={() => setCustomerSurvey((p) => ({ ...p, budget: p.budget === b ? '' : b }))}
+                  <div style={{ border: 'none', borderRadius: '8px', padding: '7px 11px', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', minWidth: '58px' }}>예상 예산</span>
+                      {SURVEY_BUDGET_OPTIONS.map((b) => {
+                        const active = customerSurvey.budget === b;
+                        return (
+                          <button
+                            key={b}
+                            type="button"
+                            onClick={() => setCustomerSurvey((p) => ({ ...p, budget: p.budget === b ? '' : b }))}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '2.5px 8px',
+                              borderRadius: '999px',
+                              border: 'none',
+                              background: active ? '#dbeafe' : '#ffffff',
+                              color: active ? '#1e3a8a' : '#334155',
+                              fontSize: '9.7px',
+                              fontWeight: active ? 800 : 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {renderCheckboxMark(active, '#1d4ed8')}
+                            <span>{b}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', minWidth: '58px' }}>구매 방식</span>
+                      {SURVEY_PLAN_OPTIONS.map((pOpt) => {
+                        const active = (customerSurvey.purchasePlans || []).includes(pOpt);
+                        return (
+                          <button
+                            key={pOpt}
+                            type="button"
+                            onClick={() => toggleSurveyArrayItem('purchasePlans', pOpt)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '2.5px 7px',
+                              borderRadius: '999px',
+                              border: 'none',
+                              background: active ? '#fef5e4' : '#ffffff',
+                              color: active ? '#78592b' : '#334155',
+                              fontSize: '9.6px',
+                              fontWeight: active ? 800 : 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {renderCheckboxMark(active, '#b4833e')}
+                            <span>{pOpt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {/* 특정카드 사용 / 제휴카드 가능 / 월 고정 지출 */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', borderTop: '1px dashed #e2e8f0', paddingTop: '5px' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <span style={{ fontSize: '9.6px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>특정카드 사용</span>
+                        {[
+                          { v: 'yes', l: '있음' },
+                          { v: 'no', l: '없음' }
+                        ].map((opt) => {
+                          const active = customerSurvey.specificCardUse === opt.v;
+                          return (
+                            <button
+                              key={opt.v}
+                              type="button"
+                              onClick={() => setCustomerSurvey((p) => ({
+                                ...p,
+                                specificCardUse: p.specificCardUse === opt.v ? '' : opt.v,
+                                ...(opt.v === 'no' ? { specificCardName: '' } : {})
+                              }))}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '3px',
+                                padding: '2px 6px',
+                                borderRadius: '999px',
+                                border: 'none',
+                                background: active ? '#dbeafe' : '#ffffff',
+                                color: active ? '#1e3a8a' : '#334155',
+                                fontSize: '9.4px',
+                                fontWeight: active ? 800 : 600,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {renderCheckboxMark(active, '#1d4ed8')}
+                              <span>{opt.l}</span>
+                            </button>
+                          );
+                        })}
+                        <input
+                          type="text"
+                          data-survey-field="specificCardName"
+                          value={customerSurvey.specificCardName || ''}
+                          onChange={(e) => setCustomerSurvey((p) => ({
+                            ...p,
+                            specificCardName: e.target.value,
+                            specificCardUse: e.target.value.trim() ? 'yes' : p.specificCardUse
+                          }))}
                           style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '3px 8px',
-                            borderRadius: '999px',
+                            width: '72px',
                             border: 'none',
-                            background: active ? '#dbeafe' : '#ffffff',
-                            color: active ? '#1e3a8a' : '#334155',
-                            fontSize: '9.8px',
-                            fontWeight: active ? 800 : 600,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          {renderCheckboxMark(active, '#1d4ed8')}
-                          <span>{b}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', minWidth: '58px' }}>구매 방식</span>
-                    {SURVEY_PLAN_OPTIONS.map((pOpt) => {
-                      const active = (customerSurvey.purchasePlans || []).includes(pOpt);
-                      return (
-                        <button
-                          key={pOpt}
-                          type="button"
-                          onClick={() => toggleSurveyArrayItem('purchasePlans', pOpt)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '2.5px 7px',
-                            borderRadius: '999px',
-                            border: 'none',
-                            background: active ? '#fef5e4' : '#ffffff',
-                            color: active ? '#78592b' : '#334155',
+                            borderBottom: '1px solid #cbd5e1',
+                            background: 'transparent',
+                            color: '#0f172a',
                             fontSize: '9.6px',
-                            fontWeight: active ? 800 : 600,
-                            cursor: 'pointer'
+                            fontWeight: 700,
+                            outline: 'none',
+                            padding: '1px 2px'
                           }}
-                        >
-                          {renderCheckboxMark(active, '#b4833e')}
-                          <span>{pOpt}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', minWidth: '58px' }}>희망 혜택</span>
-                    {SURVEY_BENEFIT_OPTIONS.map((bOpt) => {
-                      const active = (customerSurvey.benefitChecks || []).includes(bOpt);
-                      return (
-                        <button
-                          key={bOpt}
-                          type="button"
-                          onClick={() => toggleSurveyArrayItem('benefitChecks', bOpt)}
+                        />
+                      </div>
+
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <span style={{ fontSize: '9.6px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>제휴카드 사용</span>
+                        {[
+                          { v: 'yes', l: '가능' },
+                          { v: 'no', l: '불가' }
+                        ].map((opt) => {
+                          const active = customerSurvey.affiliateCardOk === opt.v;
+                          return (
+                            <button
+                              key={opt.v}
+                              type="button"
+                              onClick={() => setCustomerSurvey((p) => ({ ...p, affiliateCardOk: p.affiliateCardOk === opt.v ? '' : opt.v }))}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '3px',
+                                padding: '2px 6px',
+                                borderRadius: '999px',
+                                border: 'none',
+                                background: active ? '#dcfce7' : '#ffffff',
+                                color: active ? '#166534' : '#334155',
+                                fontSize: '9.4px',
+                                fontWeight: active ? 800 : 600,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {renderCheckboxMark(active, '#15803d')}
+                              <span>{opt.l}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <span style={{ fontSize: '9.6px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>월 고정 지출</span>
+                        <input
+                          type="text"
+                          data-survey-field="monthlyFixedSpend"
+                          value={customerSurvey.monthlyFixedSpend || ''}
+                          onChange={(e) => setCustomerSurvey((p) => ({ ...p, monthlyFixedSpend: e.target.value }))}
                           style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '2.5px 7px',
-                            borderRadius: '999px',
+                            width: '56px',
                             border: 'none',
-                            background: active ? '#dcfce7' : '#ffffff',
-                            color: active ? '#166534' : '#334155',
-                            fontSize: '9.5px',
-                            fontWeight: active ? 800 : 600,
-                            cursor: 'pointer'
+                            borderBottom: '1px solid #cbd5e1',
+                            background: 'transparent',
+                            color: '#0f172a',
+                            fontSize: '9.8px',
+                            fontWeight: 700,
+                            textAlign: 'right',
+                            outline: 'none',
+                            padding: '1px 2px'
                           }}
-                        >
-                          {renderCheckboxMark(active, '#15803d')}
-                          <span>{bOpt}</span>
-                        </button>
-                      );
-                    })}
+                        />
+                        <span style={{ fontSize: '9.4px', fontWeight: 700, color: '#475569' }}>만원</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -11937,7 +12035,7 @@ export default function BenefitCalculator({ onBack }) {
                 <div style={{ flexShrink: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <span style={sectionNumStyle}>06</span>
+                      <span data-survey-sec-num="06" style={sectionNumStyle}>06</span>
                       <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>설치 환경 확인 &amp; 추가 요청사항 노트</span>
                     </div>
                     <span style={{ fontSize: '9px', color: '#94a3b8' }}>배송·설치 시 확인이 필요한 항목을 체크해 주세요</span>
