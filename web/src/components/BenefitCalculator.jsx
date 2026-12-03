@@ -1063,19 +1063,23 @@ const SURVEY_JOURNEY_TYPES = [
 const SURVEY_FAMILY_OPTIONS = [
   '1인 싱글',
   '신혼 · 2인 가구',
-  '3~4인 가족',
-  '5인 이상 · 다인원'
+  '3인 이상 · 다인원',
+  '반려동물 함께 거주 🐾'
 ];
 
 const SURVEY_LIFESTYLE_OPTIONS = [
-  '집밥 · 요리를 자주 해요',
-  '맞벌이라 가사 시간 단축 중시',
-  '세탁물 · 대용량 이불 빨래 많음',
-  '영화 · 스포츠 대화면 시청 선호',
-  '조용하고 쾌적한 공기·온도 중시',
-  '에너지 1등급 · 전기료 절감 중시',
-  '반려동물 함께 거주 (털·냄새 케어)',
-  '손님 초대 · 홈카페 · 와인 즐김'
+  '집밥 · 요리 자주 함',
+  '맞벌이 · 가사 단축',
+  '대용량 · 이불 빨래',
+  '영화 · 대화면 시청',
+  '공기질 · 미세먼지 케어',
+  '에너지 1등급 · 절전',
+  '홈카페 · 와인 · 손님초대',
+  '위생 · 살균 · 스팀 케어',
+  '소음 민감 · 저소음 선호',
+  '재택근무 · 홈오피스',
+  'AI 자동화 · 스마트홈',
+  '인테리어 · 공간 일체감'
 ];
 
 const SURVEY_APPLIANCE_GROUPS = [
@@ -11614,14 +11618,14 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
                 </div>
 
-                {/* 02. 함께하는 가족(간결) & 우리 집 일상 라이프스타일(다양) */}
-                <div style={{ display: 'grid', gridTemplateColumns: '0.58fr 1.65fr', gap: '10px', flexShrink: 0 }}>
+                {/* 02. 함께하는 가족(간결) & 우리 집 일상 라이프스타일(12종 다중선택) */}
+                <div style={{ display: 'grid', gridTemplateColumns: '0.54fr 1.85fr', gap: '10px', flexShrink: 0 }}>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
                       <span data-survey-sec-num="02-A" style={sectionNumStyle}>02-A</span>
                       <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>가족 구성</span>
                     </div>
-                    <div style={{ border: 'none', borderRadius: '8px', padding: '6px 9px', background: '#faf8f5', flex: 1 }}>
+                    <div style={{ border: 'none', borderRadius: '8px', padding: '6px 8px', background: '#faf8f5', flex: 1 }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                         {SURVEY_FAMILY_OPTIONS.map((opt) => {
                           const checked = (customerSurvey.family || []).includes(opt);
@@ -11634,15 +11638,16 @@ export default function BenefitCalculator({ onBack }) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '5px',
-                                padding: '2px 4px',
+                                padding: '2px 3px',
                                 borderRadius: '4px',
                                 border: 'none',
                                 background: checked ? '#fef5e4' : 'transparent',
                                 cursor: 'pointer',
                                 textAlign: 'left',
-                                fontSize: '10.1px',
+                                fontSize: '9.8px',
                                 fontWeight: checked ? 800 : 600,
-                                color: '#1e293b'
+                                color: '#1e293b',
+                                whiteSpace: 'nowrap'
                               }}
                             >
                               {renderCheckboxMark(checked, '#b4833e')}
@@ -11655,12 +11660,15 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={sectionNumStyle}>02-B</span>
-                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>우리 집 일상 라이프스타일</span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <span style={sectionNumStyle}>02-B</span>
+                        <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>우리 집 일상 라이프스타일</span>
+                      </div>
+                      <span style={{ fontSize: '9px', color: '#94a3b8', fontWeight: 600 }}>해당 항목 모두 체크 (다중선택)</span>
                     </div>
-                    <div style={{ border: 'none', borderRadius: '8px', padding: '6px 10px', background: '#faf8f5', flex: 1 }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px 8px' }}>
+                    <div style={{ border: 'none', borderRadius: '8px', padding: '6px 9px', background: '#faf8f5', flex: 1 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '3px 6px' }}>
                         {SURVEY_LIFESTYLE_OPTIONS.map((opt) => {
                           const checked = (customerSurvey.lifestyles || []).includes(opt);
                           return (
@@ -11671,16 +11679,17 @@ export default function BenefitCalculator({ onBack }) {
                               style={{
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '5px',
-                                padding: '2px 4px',
+                                gap: '4px',
+                                padding: '2px 3px',
                                 borderRadius: '4px',
                                 border: 'none',
                                 background: checked ? '#e8f1ff' : 'transparent',
                                 cursor: 'pointer',
                                 textAlign: 'left',
-                                fontSize: '10px',
+                                fontSize: '9.6px',
                                 fontWeight: checked ? 800 : 600,
-                                color: '#1e293b'
+                                color: '#1e293b',
+                                whiteSpace: 'nowrap'
                               }}
                             >
                               {renderCheckboxMark(checked, '#1d4ed8')}
