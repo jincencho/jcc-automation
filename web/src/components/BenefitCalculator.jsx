@@ -11041,16 +11041,19 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
 
                   {/* 개인정보 수집 및 이용 동의서 (보유기간: 수집일로부터 15일) + 고객 서명란 */}
-                  <div style={{ borderTop: '1px dashed #e2d5be', paddingTop: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ flex: 1, fontSize: '8.7px', color: '#475569', lineHeight: 1.42 }}>
-                      <div style={{ fontSize: '9.4px', fontWeight: 900, color: '#78592b', marginBottom: '1.5px' }}>
+                  <div style={{ borderTop: '1px dashed #e2d5be', paddingTop: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ flex: 1, fontSize: '9.2px', color: '#334155', lineHeight: 1.42 }}>
+                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#78592b', marginBottom: '2px' }}>
                         [개인정보 수집 및 이용 동의서]
                       </div>
                       <div>
-                        • <strong>수집 항목</strong>: 성함, 연락처, 입주·예식·계약 일정 및 희망 가전 정보 &nbsp;|&nbsp; <strong>이용 목적</strong>: 맞춤 가전 견적 산출 및 혜택 안내
+                        • <strong style={{ color: '#0f172a' }}>수집 항목</strong>: 성함, 연락처, 입주·예식·계약 일정, 거주형태·평형 및 상담내용(희망 가전·예산 등)
                       </div>
                       <div>
-                        • <strong>보유 및 이용기간</strong>: <strong style={{ color: '#0f172a' }}>수집일로부터 15일</strong> (기간 경과 시 지체 없이 파기 · 동의 거부 시 맞춤 견적 안내가 제한될 수 있습니다)
+                        • <strong style={{ color: '#0f172a' }}>이용 목적</strong>: 맞춤 가전 상담, 견적 산출 및 상담 결과 안내 &nbsp;|&nbsp; <strong style={{ color: '#0f172a' }}>보유·이용기간</strong>: <strong style={{ color: '#0f172a', fontSize: '9.8px', textDecoration: 'underline' }}>수집일로부터 15일</strong> (경과 시 지체 없이 파기)
+                      </div>
+                      <div>
+                        • <strong style={{ color: '#0f172a' }}>동의 거부 권리</strong>: 귀하는 동의를 거부할 권리가 있으며, 거부 시 맞춤 견적 및 상담 안내가 제한될 수 있습니다.
                       </div>
                     </div>
 
@@ -11189,8 +11192,7 @@ export default function BenefitCalculator({ onBack }) {
                               if (cvs) {
                                 setCustomerSurvey((p) => ({
                                   ...p,
-                                  privacySignature: cvs.toDataURL('image/png'),
-                                  privacyConsent: p.privacyConsent || 'agree'
+                                  privacySignature: cvs.toDataURL('image/png')
                                 }));
                               }
                             }}
@@ -11201,8 +11203,7 @@ export default function BenefitCalculator({ onBack }) {
                               if (cvs) {
                                 setCustomerSurvey((p) => ({
                                   ...p,
-                                  privacySignature: cvs.toDataURL('image/png'),
-                                  privacyConsent: p.privacyConsent || 'agree'
+                                  privacySignature: cvs.toDataURL('image/png')
                                 }));
                               }
                             }}
