@@ -1829,15 +1829,18 @@ export default function BenefitCalculator({ onBack }) {
       const p = new URLSearchParams(window.location.search);
       return {
         isStandalone: p.get('mode') === 'survey',
+        view: p.get('view') === 'step' ? 'step' : 'a4',
         manager: p.get('manager') || '',
         phone: p.get('phone') || '',
         store: p.get('store') || ''
       };
     } catch {
-      return { isStandalone: false, manager: '', phone: '', store: '' };
+      return { isStandalone: false, view: 'a4', manager: '', phone: '', store: '' };
     }
   }, []);
   const isStandaloneSurveyMode = surveyUrlParams.isStandalone;
+  const [surveyViewMode, setSurveyViewMode] = useState(() => surveyUrlParams.view);
+  const [surveyStepIndex, setSurveyStepIndex] = useState(0);
   const [surveyViewportW, setSurveyViewportW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
   const [isSurveyFullscreen, setIsSurveyFullscreen] = useState(false);
   const [isSurveyToolbarCollapsed, setIsSurveyToolbarCollapsed] = useState(true);
@@ -10848,7 +10851,1018 @@ export default function BenefitCalculator({ onBack }) {
   const renderCustomerSurveyModal = () => {
     if (!showCustomerSurveyModal && !isStandaloneSurveyMode) return null;
 
-    const isFullViewport = isStandaloneSurveyMode || surveyViewportW <= 1180;
+    const isFullViewport = isStandaloneSurveyMode || surveyViewMode === 'step' || surveyViewportW <= 1180;
+    const isStepMode = surveyViewMode === 'step';
+
+    const SURVEY_STEP_META = [
+      { short: '기본·동의', badge: 'STEP 01', title: '고객님 기본정보 및 개인정보 동의', subtitle: '기본정보를 입력하시고 동의 체크 후 서명해 주세요' },
+      { short: '01 시작', badge: '01', title: '어떤 시작을 준비하고 계신가요?', subtitle: '유형 1가지를 선택하고 날짜를 적어 주세요' },
+      { short: '02-A 가족', badge: '02-A', title: '가족 구성을 알려주세요', subtitle: '인원수 1가지를 선택하시고, 반려동물이 있다면 함께 체크해 주세요' },
+      { short: '02-B 일상', badge: '02-B', title: '우리 집 일상 라이프스타일', subtitle: '해당하는 항목을 모두 체크해 주세요 (다중선택)' },
+      { short: '03-A 무드', badge: '03-A', title: '선호 인테리어 · 컬러 무드', subtitle: '우리 집에 어울리는 컬러와 분위기를 골라 주세요' },
+      { short: '03-B 가치', badge: '03-B', title: '가전 선택 시 가장 중요하게 보시는 점', subtitle: '가장 중요하게 생각하시는 기준을 최대 2개까지 골라 주세요' },
+      { short: '04 가전', badge: '04', title: '함께 채워갈 관심 가전 체크리스트', subtitle: '필요하시거나 고민 중인 품목을 모두 골라 주세요' },
+      { short: '05 예산', badge: '05', title: '예산 & 결제 계획 · 카드 혜택', subtitle: '예상 예산과 결제 방식, 주로 쓰시는 카드를 알려주시면 최적 혜택을 비교해 드립니다' },
+      { short: '06 설치', badge: '06', title: '설치 관련 궁금한 점', subtitle: '매니저에게 확인하고 싶은 설치 질문을 모두 체크해 주세요' }
+    ];
+
+    const renderStepCheckbox = (checked, accent = '#b4833e') => (
+      <span
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: '20px',
+          height: '20px',
+          borderRadius: '6px',
+          border: checked ? `2px solid ${accent}` : '2px solid #cbd5e1',
+          background: checked ? accent : '#ffffff',
+          color: '#ffffff',
+          fontSize: '13px',
+          fontWeight: 900,
+          lineHeight: 1,
+          flexShrink: 0
+        }}
+      >
+        {checked ? '✓' : ''}
+      </span>
+    );
+
+    const renderStepWizard = () => {
+      const meta = SURVEY_STEP_META[surveyStepIndex] || SURVEY_STEP_META[0];
+      const totalSteps = SURVEY_STEP_META.length;
+      const isFirst = surveyStepIndex === 0;
+      const isLast = surveyStepIndex === totalSteps - 1;
+      const selectedJourneys = Array.isArray(customerSurvey.journeys) ? customerSurvey.journeys : [];
+      const clearOtherJourneyDates = (keepDateKey = '') => ({
+        ...(keepDateKey !== 'weddingDate' ? { weddingDate: '' } : {}),
+        ...(keepDateKey !== 'purchaseDate' ? { purchaseDate: '' } : {}),
+        ...(keepDateKey !== 'contractDate' ? { contractDate: '' } : {})
+      });
+      const stepCompleted = [
+        Boolean((customerSurvey.customerName || '').trim() || customerSurvey.privacyConsent || customerSurvey.privacySignature),
+        selectedJourneys.length > 0,
+        (customerSurvey.family || []).length > 0,
+        (customerSurvey.lifestyles || []).length > 0,
+        (customerSurvey.moods || []).length > 0,
+        (customerSurvey.priorities || []).length > 0,
+        (customerSurvey.appliances || []).length > 0,
+        Boolean(customerSurvey.budget || (customerSurvey.purchasePlans || []).length > 0 || (customerSurvey.specificCardName || '').trim()),
+        (customerSurvey.installChecks || []).length > 0
+      ];
+
+      return (
+        <div
+          data-survey-step-wizard="true"
+          data-survey-step-index={surveyStepIndex}
+          style={{
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            background: 'linear-gradient(180deg, #fbf8f2 0%, #f5f2eb 100%)',
+            color: '#0f172a',
+            fontFamily: "'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif",
+            overflow: 'hidden'
+          }}
+        >
+          {/* 상단 슬림 진행 바 */}
+          <div
+            style={{
+              flexShrink: 0,
+              background: '#ffffff',
+              borderBottom: '1px solid #e6dcc8',
+              padding: '10px 20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+              <span
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  background: 'linear-gradient(135deg, #9a6b32 0%, #1e3a8a 100%)',
+                  color: '#ffffff',
+                  fontSize: '12px',
+                  fontWeight: 900,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0
+                }}
+              >
+                {surveyStepIndex + 1} / {totalSteps}
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', overflowX: 'auto', scrollbarWidth: 'none' }}>
+                {SURVEY_STEP_META.map((st, idx) => {
+                  const isCurrent = idx === surveyStepIndex;
+                  const isDone = stepCompleted[idx];
+                  return (
+                    <button
+                      key={st.short}
+                      type="button"
+                      className="no-rainbow-border"
+                      onClick={() => setSurveyStepIndex(idx)}
+                      style={{
+                        padding: '5px 10px',
+                        borderRadius: '999px',
+                        border: isCurrent ? '1.5px solid #9a6b32' : (isDone ? '1px solid #cbd5e1' : '1px solid #e2e8f0'),
+                        background: isCurrent ? '#fef5e4' : (isDone ? '#eff6ff' : '#f8fafc'),
+                        color: isCurrent ? '#784f1e' : (isDone ? '#1d4ed8' : '#64748b'),
+                        fontSize: '12px',
+                        fontWeight: isCurrent ? 900 : 700,
+                        whiteSpace: 'nowrap',
+                        cursor: 'pointer',
+                        flexShrink: 0
+                      }}
+                    >
+                      {isDone && !isCurrent ? '✓ ' : ''}{st.short}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              {surveyUndoCount > 0 && (
+                <button
+                  type="button"
+                  className="no-rainbow-border"
+                  onClick={handleUndoSurvey}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid #fcd34d',
+                    background: '#fffbeb',
+                    color: '#92400e',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  ↩ 되돌리기
+                </button>
+              )}
+              <button
+                type="button"
+                className="no-rainbow-border"
+                onClick={handleResetSurveyForm}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid #fecaca',
+                  background: '#fef2f2',
+                  color: '#b91c1c',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                🗑️ 지우기
+              </button>
+              <button
+                type="button"
+                className="no-rainbow-border"
+                onClick={() => {
+                  setSurveyViewMode('a4');
+                  setIsSurveyToolbarCollapsed(false);
+                }}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #1e3a8a',
+                  background: '#1e3a8a',
+                  color: '#ffffff',
+                  fontSize: '12px',
+                  fontWeight: 900,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                📄 A4 결과지 보기
+              </button>
+            </div>
+          </div>
+
+          {/* 얇은 진행률 게이지 */}
+          <div style={{ width: '100%', height: '4px', background: '#e6dcc8', flexShrink: 0 }}>
+            <div
+              style={{
+                width: `${((surveyStepIndex + 1) / totalSteps) * 100}%`,
+                height: '100%',
+                background: 'linear-gradient(90deg, #b4833e 0%, #1e3a8a 100%)',
+                transition: 'width 0.25s ease'
+              }}
+            />
+          </div>
+
+          {/* 중앙 태블릿 가로 메인 스테이지 */}
+          <div
+            style={{
+              flex: 1,
+              minHeight: 0,
+              overflowY: 'auto',
+              padding: '18px 28px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            <div style={{ width: '100%', maxWidth: '1160px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* 단계 제목 헤더 */}
+              <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px' }}>
+                <div>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                    <span
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '6px',
+                        background: '#1e3a8a',
+                        color: '#ffffff',
+                        fontSize: '12px',
+                        fontWeight: 900,
+                        letterSpacing: '0.03em'
+                      }}
+                    >
+                      {meta.badge}
+                    </span>
+                    <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#855821' }}>
+                      삼성스토어 통합진주 맞춤 컨설팅 · 담당 {consultDisplayName}
+                    </span>
+                  </div>
+                  <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
+                    {meta.title}
+                  </h2>
+                  <div style={{ fontSize: '14px', color: '#475569', fontWeight: 600, marginTop: '4px' }}>
+                    {meta.subtitle}
+                  </div>
+                </div>
+                {surveyStepIndex === 6 && (
+                  <div style={{ padding: '6px 14px', borderRadius: '999px', background: '#dbeafe', color: '#1e3a8a', fontSize: '14px', fontWeight: 900, whiteSpace: 'nowrap' }}>
+                    선택된 품목 {(customerSurvey.appliances || []).length}개
+                  </div>
+                )}
+                {surveyStepIndex === 5 && (
+                  <div style={{ padding: '6px 14px', borderRadius: '999px', background: '#fef5e4', color: '#855821', fontSize: '14px', fontWeight: 900, whiteSpace: 'nowrap' }}>
+                    {(customerSurvey.priorities || []).length} / {SURVEY_PRIORITY_MAX} 선택
+                  </div>
+                )}
+              </div>
+
+              {/* STEP 0: 기본정보 · 개인정보 동의서 · 서명 */}
+              {surveyStepIndex === 0 && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1.25fr 0.85fr', gap: '18px', alignItems: 'stretch' }}>
+                  <div style={{ background: '#ffffff', border: '1px solid #e2d6c1', borderRadius: '16px', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
+                      {[
+                        { label: '고객님 성함', key: 'customerName', isDate: false },
+                        { label: '연락처', key: 'customerPhone', isDate: false },
+                        { label: '설치 희망일', key: 'targetDate', isDate: true }
+                      ].map((f) => (
+                        <div key={f.key} style={{ display: 'flex', flexDirection: 'column', gap: '5px', minWidth: 0 }}>
+                          <span style={{ fontSize: '13px', fontWeight: 800, color: '#6b471c' }}>{f.label}</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#faf8f5', border: '1.5px solid #d6c3a5', borderRadius: '10px', padding: '8px 12px' }}>
+                            <input
+                              type="text"
+                              value={customerSurvey[f.key] || ''}
+                              onClick={(e) => { if (f.isDate) triggerSiblingDatePicker(e.currentTarget); }}
+                              onChange={(e) => setCustomerSurvey((p) => ({ ...p, [f.key]: e.target.value }))}
+                              style={{ flex: 1, minWidth: 0, width: '100%', border: 'none', background: 'transparent', color: '#0f172a', fontSize: '16px', fontWeight: 800, outline: 'none' }}
+                            />
+                            {f.isDate && renderDatePickerTrigger(customerSurvey[f.key], (val) => setCustomerSurvey((p) => ({ ...p, [f.key]: val })), f.label)}
+                          </div>
+                        </div>
+                      ))}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', minWidth: 0 }}>
+                        <span style={{ fontSize: '13px', fontWeight: 800, color: '#6b471c' }}>거주형태 · 평형</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#faf8f5', border: '1.5px solid #d6c3a5', borderRadius: '10px', padding: '5px 8px' }}>
+                          {['아파트', '단독주택'].map((rType) => {
+                            const active = customerSurvey.residenceType === rType;
+                            return (
+                              <button
+                                key={rType}
+                                type="button"
+                                className="no-rainbow-border"
+                                onClick={() => setCustomerSurvey((p) => ({ ...p, residenceType: p.residenceType === rType ? '' : rType }))}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  padding: '5px 8px',
+                                  borderRadius: '8px',
+                                  border: active ? '1.5px solid #b4833e' : '1px solid #e2e8f0',
+                                  background: active ? '#fef5e4' : '#ffffff',
+                                  color: '#0f172a',
+                                  fontSize: '13px',
+                                  fontWeight: active ? 900 : 700,
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap',
+                                  flexShrink: 0
+                                }}
+                              >
+                                {renderStepCheckbox(active, '#b4833e')}
+                                <span>{rType}</span>
+                              </button>
+                            );
+                          })}
+                          <input
+                            type="text"
+                            aria-label="평형"
+                            value={customerSurvey.spaceInfo || ''}
+                            onChange={(e) => setCustomerSurvey((p) => ({ ...p, spaceInfo: e.target.value }))}
+                            style={{ flex: 1, minWidth: '50px', width: '100%', border: 'none', borderBottom: '1.5px solid #94a3b8', background: 'transparent', color: '#0f172a', fontSize: '15px', fontWeight: 800, outline: 'none', padding: '2px 4px' }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 개인정보 동의서 */}
+                    <div style={{ background: '#faf8f5', border: '1px solid #e2d6c1', borderRadius: '12px', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 900, color: '#6b471c' }}>[개인정보 수집 및 이용 동의서]</div>
+                      <div style={{ fontSize: '12px', color: '#334155', lineHeight: 1.5, wordBreak: 'keep-all' }}>
+                        <div>• <strong>수집 항목</strong>: 성명, 연락처, 설치 희망일, 예식·입주·이사 예정일, 거주형태·평형, 이용 카드·월 이용금액·카드 혜택, 서명 및 상담내용</div>
+                        <div>• <strong>이용 목적</strong>: 맞춤 가전 상담, 견적 산출 및 상담 결과 안내 &nbsp;|&nbsp; <strong>보유·이용기간</strong>: <strong style={{ textDecoration: 'underline', color: '#0f172a' }}>수집일로부터 15일</strong> (경과 시 파기)</div>
+                        <div>• <strong>동의 거부 권리</strong>: 고객님은 동의를 거부할 권리가 있으며, 거부 시 맞춤 견적 및 상담 안내가 제한될 수 있습니다.</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '10px', marginTop: '2px' }}>
+                        {[
+                          { val: 'agree', label: '개인정보 수집·이용에 동의합니다', accent: '#b4833e', bg: '#fef5e4' },
+                          { val: 'disagree', label: '미동의', accent: '#64748b', bg: '#f1f5f9' }
+                        ].map((opt) => {
+                          const active = customerSurvey.privacyConsent === opt.val;
+                          return (
+                            <button
+                              key={opt.val}
+                              type="button"
+                              className="no-rainbow-border"
+                              onClick={() => setCustomerSurvey((p) => ({ ...p, privacyConsent: p.privacyConsent === opt.val ? '' : opt.val }))}
+                              style={{
+                                flex: opt.val === 'agree' ? 1 : '0 0 auto',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '8px',
+                                padding: '10px 16px',
+                                borderRadius: '10px',
+                                border: active ? `2px solid ${opt.accent}` : '1.5px solid #cbd5e1',
+                                background: active ? opt.bg : '#ffffff',
+                                color: '#0f172a',
+                                fontSize: '14.5px',
+                                fontWeight: active ? 900 : 700,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {renderStepCheckbox(active, opt.accent)}
+                              <span>{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 우측 서명 카드 */}
+                  <div style={{ background: '#ffffff', border: '1px solid #e2d6c1', borderRadius: '16px', padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#0f172a' }}>✍️ 고객 서명</div>
+                        <div style={{ fontSize: '12.5px', color: '#64748b', marginTop: '2px' }}>아래 영역을 터치하면 크게 서명할 수 있습니다</div>
+                      </div>
+                      {customerSurvey.privacySignature && (
+                        <button
+                          type="button"
+                          className="no-rainbow-border"
+                          onClick={() => setCustomerSurvey((p) => ({ ...p, privacySignature: '' }))}
+                          style={{ padding: '5px 10px', borderRadius: '8px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          서명 지우기
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="no-rainbow-border"
+                      onClick={() => setShowSurveySigModal(true)}
+                      style={{
+                        flex: 1,
+                        minHeight: '210px',
+                        borderRadius: '14px',
+                        border: customerSurvey.privacySignature ? '2px solid #b4833e' : '2px dashed #cbd5e1',
+                        background: '#fdfcf9',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        cursor: 'pointer',
+                        padding: '16px'
+                      }}
+                    >
+                      {customerSurvey.privacySignature ? (
+                        <img
+                          src={customerSurvey.privacySignature}
+                          alt="고객 서명 미리보기"
+                          style={{ maxWidth: '100%', maxHeight: '160px', objectFit: 'contain' }}
+                        />
+                      ) : (
+                        <>
+                          <span style={{ fontSize: '32px' }}>✍️</span>
+                          <span style={{ fontSize: '17px', fontWeight: 900, color: '#475569' }}>터치하여 고객 서명하기</span>
+                          <span style={{ fontSize: '12.5px', color: '#94a3b8', fontWeight: 600 }}>손가락 또는 펜으로 편하게 서명해 주세요</span>
+                        </>
+                      )}
+                    </button>
+                    <div style={{ fontSize: '12px', color: '#64748b', textAlign: 'center', fontWeight: 600 }}>
+                      상담일자: <strong style={{ color: '#0f172a' }}>{customerSurvey.consultDate}</strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 1: 01. 어떤 시작을 준비하고 계신가요? */}
+              {surveyStepIndex === 1 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '18px' }}>
+                  {SURVEY_JOURNEY_TYPES.map((item) => {
+                    const active = selectedJourneys.includes(item.id);
+                    const isDimmed = selectedJourneys.length > 0 && !active;
+                    const dateVal = customerSurvey[item.dateKey] || '';
+                    const toggleSingle = () => {
+                      setCustomerSurvey((p) => {
+                        const prev = Array.isArray(p.journeys) ? p.journeys : [];
+                        if (prev.includes(item.id)) return { ...p, journeys: [], ...clearOtherJourneyDates('') };
+                        return { ...p, journeys: [item.id], ...clearOtherJourneyDates(item.dateKey) };
+                      });
+                    };
+                    return (
+                      <div
+                        key={item.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={toggleSingle}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSingle(); } }}
+                        style={{
+                          padding: '24px 20px',
+                          borderRadius: '18px',
+                          border: active ? '2.5px solid #b4833e' : '1.5px solid #e2d6c1',
+                          background: active ? '#fef5e4' : '#ffffff',
+                          opacity: isDimmed ? 0.45 : 1,
+                          filter: isDimmed ? 'grayscale(0.5)' : 'none',
+                          transition: 'all 0.2s ease',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          gap: '18px',
+                          minHeight: '230px'
+                        }}
+                      >
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                            <span style={{ fontSize: '34px' }}>{item.icon}</span>
+                            {renderStepCheckbox(active, '#b4833e')}
+                          </div>
+                          <div style={{ fontSize: '19px', fontWeight: 900, color: '#0f172a', lineHeight: 1.3 }}>{item.title}</div>
+                          <div style={{ fontSize: '13.5px', color: '#475569', fontWeight: 600, marginTop: '6px', lineHeight: 1.4 }}>{item.desc}</div>
+                        </div>
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff', border: '1.5px solid #d6c3a5', borderRadius: '10px', padding: '8px 12px' }}
+                        >
+                          <span style={{ fontSize: '13.5px', fontWeight: 800, color: '#784f1e', whiteSpace: 'nowrap' }}>{item.dateLabel}</span>
+                          <input
+                            type="text"
+                            value={dateVal}
+                            onClick={(e) => { e.stopPropagation(); triggerSiblingDatePicker(e.currentTarget); }}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setCustomerSurvey((p) => ({
+                                ...p,
+                                ...(val.trim() ? clearOtherJourneyDates(item.dateKey) : {}),
+                                [item.dateKey]: val,
+                                journeys: val.trim() ? [item.id] : p.journeys
+                              }));
+                            }}
+                            style={{ flex: 1, minWidth: 0, width: '100%', border: 'none', background: 'transparent', color: '#0f172a', fontSize: '15px', fontWeight: 800, outline: 'none' }}
+                          />
+                          {renderDatePickerTrigger(
+                            dateVal,
+                            (val) => setCustomerSurvey((p) => ({
+                              ...p,
+                              ...(val.trim() ? clearOtherJourneyDates(item.dateKey) : {}),
+                              [item.dateKey]: val,
+                              journeys: val.trim() ? [item.id] : p.journeys
+                            })),
+                            item.dateLabel
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* STEP 2: 02-A. 가족 구성 */}
+              {surveyStepIndex === 2 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px' }}>
+                    {SURVEY_FAMILY_HEADCOUNT_OPTIONS.map((opt) => {
+                      const checked = (customerSurvey.family || []).includes(opt);
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          className="no-rainbow-border"
+                          onClick={() => setCustomerSurvey((p) => {
+                            const prev = Array.isArray(p.family) ? p.family : [];
+                            const keepPet = prev.filter((x) => x === SURVEY_FAMILY_PET_OPTION);
+                            return { ...p, family: prev.includes(opt) ? keepPet : [opt, ...keepPet] };
+                          })}
+                          style={{
+                            padding: '26px 20px',
+                            borderRadius: '16px',
+                            border: checked ? '2.5px solid #b4833e' : '1.5px solid #e2d6c1',
+                            background: checked ? '#fef5e4' : '#ffffff',
+                            color: '#0f172a',
+                            fontSize: '18px',
+                            fontWeight: checked ? 900 : 700,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            minHeight: '110px',
+                            textAlign: 'left'
+                          }}
+                        >
+                          {renderStepCheckbox(checked, '#b4833e')}
+                          <span>{opt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(() => {
+                    const petChecked = (customerSurvey.family || []).includes(SURVEY_FAMILY_PET_OPTION);
+                    return (
+                      <button
+                        type="button"
+                        className="no-rainbow-border"
+                        onClick={() => toggleSurveyArrayItem('family', SURVEY_FAMILY_PET_OPTION)}
+                        style={{
+                          padding: '18px 22px',
+                          borderRadius: '16px',
+                          border: petChecked ? '2.5px solid #b4833e' : '1.5px dashed #cbb696',
+                          background: petChecked ? '#fef5e4' : '#ffffff',
+                          color: '#0f172a',
+                          fontSize: '17px',
+                          fontWeight: petChecked ? 900 : 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '12px'
+                        }}
+                      >
+                        {renderStepCheckbox(petChecked, '#b4833e')}
+                        <span>+ {SURVEY_FAMILY_PET_OPTION} (추가 선택 가능)</span>
+                      </button>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* STEP 3: 02-B. 우리 집 일상 라이프스타일 (4×3) */}
+              {surveyStepIndex === 3 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '12px' }}>
+                  {SURVEY_LIFESTYLE_OPTIONS.map((opt) => {
+                    const checked = (customerSurvey.lifestyles || []).includes(opt);
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        className="no-rainbow-border"
+                        onClick={() => toggleSurveyArrayItem('lifestyles', opt)}
+                        style={{
+                          padding: '16px 14px',
+                          minHeight: '72px',
+                          borderRadius: '14px',
+                          border: checked ? '2px solid #1d4ed8' : '1.5px solid #e2e8f0',
+                          background: checked ? '#eff6ff' : '#ffffff',
+                          color: checked ? '#1e3a8a' : '#0f172a',
+                          fontSize: '15px',
+                          fontWeight: checked ? 900 : 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          textAlign: 'left',
+                          wordBreak: 'keep-all'
+                        }}
+                      >
+                        {renderStepCheckbox(checked, '#1d4ed8')}
+                        <span>{opt}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* STEP 4: 03-A. 선호 인테리어 · 컬러 무드 (2×2) */}
+              {surveyStepIndex === 4 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '16px' }}>
+                  {SURVEY_MOOD_OPTIONS.map((m) => {
+                    const checked = (customerSurvey.moods || []).includes(m.id);
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className="no-rainbow-border"
+                        onClick={() => toggleSurveyArrayItem('moods', m.id)}
+                        style={{
+                          padding: '24px 22px',
+                          minHeight: '110px',
+                          borderRadius: '16px',
+                          border: checked ? '2.5px solid #b4833e' : '1.5px solid #e2d6c1',
+                          background: checked ? '#fef5e4' : '#ffffff',
+                          color: '#0f172a',
+                          fontSize: '17px',
+                          fontWeight: checked ? 900 : 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '14px',
+                          textAlign: 'left'
+                        }}
+                      >
+                        {renderStepCheckbox(checked, '#b4833e')}
+                        <span style={{ width: '38px', height: '38px', borderRadius: '50%', background: m.color, border: `2px solid ${m.border}`, flexShrink: 0 }} />
+                        <span>{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* STEP 5: 03-B. 가전 선택 시 가장 중요하게 보시는 점 (2×2, 최대 2개) */}
+              {surveyStepIndex === 5 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '16px' }}>
+                  {SURVEY_PRIORITY_OPTIONS.map((opt) => {
+                    const checked = (customerSurvey.priorities || []).includes(opt);
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        className="no-rainbow-border"
+                        onClick={() => setCustomerSurvey((p) => {
+                          const prev = Array.isArray(p.priorities) ? p.priorities : [];
+                          if (prev.includes(opt)) return { ...p, priorities: prev.filter((x) => x !== opt) };
+                          return { ...p, priorities: [...prev, opt].slice(-SURVEY_PRIORITY_MAX) };
+                        })}
+                        style={{
+                          padding: '26px 22px',
+                          minHeight: '114px',
+                          borderRadius: '16px',
+                          border: checked ? '2.5px solid #b4833e' : '1.5px solid #e2d6c1',
+                          background: checked ? '#fef5e4' : '#ffffff',
+                          color: '#0f172a',
+                          fontSize: '17.5px',
+                          fontWeight: checked ? 900 : 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '14px',
+                          textAlign: 'left',
+                          wordBreak: 'keep-all'
+                        }}
+                      >
+                        {renderStepCheckbox(checked, '#b4833e')}
+                        <span>{opt}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* STEP 6: 04. 관심 가전 체크리스트 (가로 4열) */}
+              {surveyStepIndex === 6 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '14px' }}>
+                  {SURVEY_APPLIANCE_GROUPS.map((grp) => (
+                    <div key={grp.category} style={{ background: '#ffffff', border: '1.5px solid #dbe2ec', borderRadius: '16px', padding: '14px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div style={{ fontSize: '14.5px', fontWeight: 900, color: '#1e3a8a', borderBottom: '1.5px solid #e2e8f0', paddingBottom: '7px', marginBottom: '4px' }}>
+                        {grp.category}
+                      </div>
+                      {grp.items.map((item) => {
+                        const checked = (customerSurvey.appliances || []).includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            className="no-rainbow-border"
+                            onClick={() => toggleSurveyArrayItem('appliances', item)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '9px',
+                              padding: '9px 10px',
+                              borderRadius: '10px',
+                              border: checked ? '1.5px solid #2563eb' : '1px solid transparent',
+                              background: checked ? '#eff6ff' : '#f8fafc',
+                              color: checked ? '#1e3a8a' : '#0f172a',
+                              fontSize: '14.5px',
+                              fontWeight: checked ? 900 : 700,
+                              cursor: 'pointer',
+                              textAlign: 'left'
+                            }}
+                          >
+                            {renderStepCheckbox(checked, '#1d4ed8')}
+                            <span>{item}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* STEP 7: 05. 예산 & 결제 계획 · 카드 혜택 */}
+              {surveyStepIndex === 7 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div style={{ background: '#ffffff', border: '1.5px solid #dbe2ec', borderRadius: '16px', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 900, color: '#1e3a8a' }}>예산 범위</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px' }}>
+                      {SURVEY_BUDGET_OPTIONS.map((b) => {
+                        const active = customerSurvey.budget === b;
+                        return (
+                          <button
+                            key={b}
+                            type="button"
+                            className="no-rainbow-border"
+                            onClick={() => setCustomerSurvey((p) => ({ ...p, budget: p.budget === b ? '' : b }))}
+                            style={{
+                              padding: '12px 14px',
+                              borderRadius: '12px',
+                              border: active ? '2px solid #1d4ed8' : '1.5px solid #e2e8f0',
+                              background: active ? '#dbeafe' : '#f8fafc',
+                              color: active ? '#1e3a8a' : '#0f172a',
+                              fontSize: '15px',
+                              fontWeight: active ? 900 : 700,
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '10px'
+                            }}
+                          >
+                            {renderStepCheckbox(active, '#1d4ed8')}
+                            <span>{b}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div style={{ background: '#ffffff', border: '1.5px solid #e2d6c1', borderRadius: '16px', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 900, color: '#784f1e' }}>결제 방식 &amp; 카드 혜택 비교</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      {SURVEY_PLAN_OPTIONS.map((pOpt) => {
+                        const active = (customerSurvey.purchasePlans || []).includes(pOpt);
+                        if (pOpt === SURVEY_PLAN_OTHER_OPTION) {
+                          return (
+                            <div
+                              key={pOpt}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                padding: '8px 14px',
+                                borderRadius: '12px',
+                                border: active ? '2px solid #b4833e' : '1.5px solid #e2e8f0',
+                                background: active ? '#fef5e4' : '#f8fafc',
+                                flex: 1,
+                                minWidth: '260px'
+                              }}
+                            >
+                              <button
+                                type="button"
+                                className="no-rainbow-border"
+                                onClick={() => setCustomerSurvey((p) => {
+                                  const prev = Array.isArray(p.purchasePlans) ? p.purchasePlans : [];
+                                  const willRemove = prev.includes(pOpt);
+                                  return {
+                                    ...p,
+                                    purchasePlans: willRemove ? prev.filter((x) => x !== pOpt) : [...prev, pOpt],
+                                    ...(willRemove ? { purchaseSpecialNote: '' } : {})
+                                  };
+                                })}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', border: 'none', background: 'transparent', fontSize: '15px', fontWeight: active ? 900 : 700, color: '#0f172a', cursor: 'pointer', padding: 0, whiteSpace: 'nowrap' }}
+                              >
+                                {renderStepCheckbox(active, '#b4833e')}
+                                <span>{pOpt}</span>
+                              </button>
+                              <input
+                                type="text"
+                                value={customerSurvey.purchaseSpecialNote || ''}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setCustomerSurvey((p) => {
+                                    const prev = Array.isArray(p.purchasePlans) ? p.purchasePlans : [];
+                                    const nextPlans = val.trim() && !prev.includes(pOpt) ? [...prev, pOpt] : prev;
+                                    return { ...p, purchaseSpecialNote: val, purchasePlans: nextPlans };
+                                  });
+                                }}
+                                style={{ flex: 1, minWidth: 0, border: 'none', borderBottom: '1.5px solid #94a3b8', background: 'transparent', color: '#0f172a', fontSize: '15px', fontWeight: 800, outline: 'none', padding: '2px 4px' }}
+                              />
+                            </div>
+                          );
+                        }
+                        return (
+                          <button
+                            key={pOpt}
+                            type="button"
+                            className="no-rainbow-border"
+                            onClick={() => toggleSurveyArrayItem('purchasePlans', pOpt)}
+                            style={{
+                              padding: '10px 18px',
+                              borderRadius: '12px',
+                              border: active ? '2px solid #b4833e' : '1.5px solid #e2e8f0',
+                              background: active ? '#fef5e4' : '#f8fafc',
+                              color: '#0f172a',
+                              fontSize: '15px',
+                              fontWeight: active ? 900 : 700,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '8px'
+                            }}
+                          >
+                            {renderStepCheckbox(active, '#b4833e')}
+                            <span>{pOpt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 0.85fr 1.15fr', gap: '12px', borderTop: '1px dashed #cbd5e1', paddingTop: '12px' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 800, color: '#6b471c' }}>혜택 비교를 위해, 주로 쓰시는 카드는?</span>
+                        <input
+                          type="text"
+                          value={customerSurvey.specificCardName || ''}
+                          onChange={(e) => setCustomerSurvey((p) => ({ ...p, specificCardName: e.target.value }))}
+                          style={{ padding: '9px 12px', borderRadius: '10px', border: '1.5px solid #d6c3a5', background: '#faf8f5', color: '#0f172a', fontSize: '15.5px', fontWeight: 800, outline: 'none' }}
+                        />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 800, color: '#1e293b' }}>한 달 평균 이용 금액은?</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 12px', borderRadius: '10px', border: '1.5px solid #cbd5e1', background: '#f8fafc' }}>
+                          <input
+                            type="text"
+                            value={customerSurvey.monthlyFixedSpend || ''}
+                            onChange={(e) => setCustomerSurvey((p) => ({ ...p, monthlyFixedSpend: e.target.value }))}
+                            style={{ flex: 1, minWidth: 0, width: '100%', border: 'none', background: 'transparent', color: '#0f172a', fontSize: '15.5px', fontWeight: 800, textAlign: 'right', outline: 'none' }}
+                          />
+                          <span style={{ fontSize: '14px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>만원</span>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 800, color: '#1e293b' }}>현재 받고 계신 혜택은?</span>
+                        <input
+                          type="text"
+                          value={customerSurvey.currentCardBenefit || ''}
+                          onChange={(e) => setCustomerSurvey((p) => ({ ...p, currentCardBenefit: e.target.value }))}
+                          style={{ padding: '9px 12px', borderRadius: '10px', border: '1.5px solid #cbd5e1', background: '#f8fafc', color: '#0f172a', fontSize: '15.5px', fontWeight: 800, outline: 'none' }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 8: 06. 설치 관련 궁금한 점 (4×2) */}
+              {surveyStepIndex === 8 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '14px' }}>
+                  {SURVEY_INSTALL_OPTIONS.map((iOpt) => {
+                    const active = (customerSurvey.installChecks || []).includes(iOpt);
+                    return (
+                      <button
+                        key={iOpt}
+                        type="button"
+                        className="no-rainbow-border"
+                        onClick={() => toggleSurveyArrayItem('installChecks', iOpt)}
+                        style={{
+                          padding: '20px 16px',
+                          minHeight: '94px',
+                          borderRadius: '16px',
+                          border: active ? '2px solid #0284c7' : '1.5px solid #dbe2ec',
+                          background: active ? '#e0f2fe' : '#ffffff',
+                          color: active ? '#075985' : '#0f172a',
+                          fontSize: '15px',
+                          fontWeight: active ? 900 : 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          textAlign: 'left',
+                          wordBreak: 'keep-all',
+                          lineHeight: 1.35
+                        }}
+                      >
+                        {renderStepCheckbox(active, '#0284c7')}
+                        <span>{iOpt}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 하단 고정 네비게이션 바 */}
+          <div
+            style={{
+              flexShrink: 0,
+              background: '#ffffff',
+              borderTop: '1px solid #e6dcc8',
+              padding: '12px 28px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '16px'
+            }}
+          >
+            <button
+              type="button"
+              className="no-rainbow-border"
+              disabled={isFirst}
+              onClick={() => setSurveyStepIndex((i) => Math.max(0, i - 1))}
+              style={{
+                padding: '12px 24px',
+                borderRadius: '12px',
+                border: '1.5px solid #cbd5e1',
+                background: isFirst ? '#f8fafc' : '#ffffff',
+                color: isFirst ? '#94a3b8' : '#0f172a',
+                fontSize: '15.5px',
+                fontWeight: 800,
+                cursor: isFirst ? 'not-allowed' : 'pointer',
+                minWidth: '140px'
+              }}
+            >
+              ← 이전 단계
+            </button>
+
+            <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#64748b', textAlign: 'center' }}>
+              입력하신 내용은 A4 맞춤 문진표에 실시간으로 정리됩니다 ({surveyStepIndex + 1} / {totalSteps})
+            </div>
+
+            {!isLast ? (
+              <button
+                type="button"
+                className="no-rainbow-border"
+                onClick={() => setSurveyStepIndex((i) => Math.min(totalSteps - 1, i + 1))}
+                style={{
+                  padding: '12px 28px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
+                  color: '#ffffff',
+                  fontSize: '16px',
+                  fontWeight: 900,
+                  cursor: 'pointer',
+                  minWidth: '160px',
+                  boxShadow: '0 6px 18px rgba(30, 58, 138, 0.25)'
+                }}
+              >
+                다음 단계 →
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="no-rainbow-border"
+                onClick={() => {
+                  setSurveyViewMode('a4');
+                  setIsSurveyToolbarCollapsed(false);
+                }}
+                style={{
+                  padding: '12px 28px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #9a6b32 0%, #1e3a8a 100%)',
+                  color: '#ffffff',
+                  fontSize: '16px',
+                  fontWeight: 900,
+                  cursor: 'pointer',
+                  minWidth: '240px',
+                  boxShadow: '0 6px 20px rgba(154, 107, 50, 0.35)'
+                }}
+              >
+                ✨ 작성 완료 · A4 결과지 보기
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    };
     const previewAvailW = isFullViewport
       ? Math.max(300, surveyViewportW - 12)
       : Math.max(300, Math.min(surveyViewportW * 0.94, 900) - 40);
@@ -11028,6 +12042,8 @@ export default function BenefitCalculator({ onBack }) {
             boxShadow: isFullViewport ? 'none' : '0 25px 65px rgba(0, 0, 0, 0.75)'
           }}
         >
+          {isStepMode ? renderStepWizard() : (
+          <>
           {/* 모달 상단 헤더 및 액션 바 (태블릿 고객 작성 시 접기 가능) */}
           {!isSurveyToolbarCollapsed ? (
           <div
@@ -11144,6 +12160,14 @@ export default function BenefitCalculator({ onBack }) {
               )}
               <button
                 type="button"
+                onClick={() => setSurveyViewMode('step')}
+                style={toolbarBtnStyle('rgba(16, 185, 129, 0.2)', 'rgba(52, 211, 153, 0.5)', '#a7f3d0')}
+                title="태블릿 가로화면에 맞춘 9단계 순차 입력 모드로 전환합니다"
+              >
+                <span>📱 단계별 입력</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setIsSurveyToolbarCollapsed(true)}
                 style={toolbarBtnStyle('rgba(255, 255, 255, 0.08)', 'rgba(255, 255, 255, 0.22)', '#e2e8f0')}
                 title="고객에게 태블릿을 건넬 때 상단 메뉴 바를 숨깁니다"
@@ -11241,6 +12265,24 @@ export default function BenefitCalculator({ onBack }) {
                 }}
               >
                 🗑️ 전체 지우기
+              </button>
+              <button
+                type="button"
+                className="no-rainbow-border"
+                onClick={() => setSurveyViewMode('step')}
+                style={{
+                  padding: '8px 13px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(52, 211, 153, 0.6)',
+                  background: 'rgba(6, 78, 59, 0.92)',
+                  color: '#a7f3d0',
+                  fontSize: '0.78rem',
+                  fontWeight: 900,
+                  cursor: 'pointer',
+                  boxShadow: '0 6px 18px rgba(0,0,0,0.4)'
+                }}
+              >
+                📱 단계별 입력
               </button>
               <button
                 type="button"
@@ -12317,6 +13359,8 @@ export default function BenefitCalculator({ onBack }) {
               </div>
             </div>
           </div>
+          </>
+          )}
         </div>
 
         {/* 태블릿·PC 확대 고객 서명 패드 모달 */}
