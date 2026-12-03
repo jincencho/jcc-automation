@@ -11174,8 +11174,9 @@ export default function BenefitCalculator({ onBack }) {
                             aria-label="평형"
                             value={customerSurvey.spaceInfo || ''}
                             onChange={(e) => setCustomerSurvey((p) => ({ ...p, spaceInfo: e.target.value }))}
-                            style={{ flex: 1, minWidth: '50px', width: '100%', border: 'none', borderBottom: '1.5px solid #94a3b8', background: 'transparent', color: '#0f172a', fontSize: '15px', fontWeight: 800, outline: 'none', padding: '2px 4px' }}
+                            style={{ flex: 1, minWidth: '42px', width: '100%', border: 'none', borderBottom: '1.5px solid #94a3b8', background: 'transparent', color: '#0f172a', fontSize: '15px', fontWeight: 800, textAlign: 'right', outline: 'none', padding: '2px 4px' }}
                           />
+                          <span style={{ fontSize: '14px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap', flexShrink: 0 }}>평</span>
                         </div>
                       </div>
                     </div>
@@ -12563,10 +12564,12 @@ export default function BenefitCalculator({ onBack }) {
                             color: '#0f172a',
                             fontSize: '11.2px',
                             fontWeight: 800,
+                            textAlign: 'right',
                             outline: 'none',
                             padding: '1px 2px'
                           }}
                         />
+                        <span style={{ fontSize: '10.6px', fontWeight: 800, color: '#1e293b', whiteSpace: 'nowrap', flexShrink: 0 }}>평</span>
                       </div>
                     </div>
                   </div>
