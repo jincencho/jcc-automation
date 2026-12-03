@@ -1116,11 +1116,11 @@ const SURVEY_APPLIANCE_GROUPS = [
     category: 'TV · 오디오 · IT',
     items: [
       'TV',
-      '2nd TV',
-      '모니터',
+      '무빙스타일',
       '오디오',
       'PC',
-      '태블릿'
+      '태블릿',
+      '휴대폰'
     ]
   }
 ];
