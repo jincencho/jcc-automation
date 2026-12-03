@@ -11505,10 +11505,18 @@ export default function BenefitCalculator({ onBack }) {
                       const active = selectedJourneys.includes(item.id);
                       const isDimmed = selectedJourneys.length > 0 && !active;
                       const dateVal = customerSurvey[item.dateKey] || '';
+                      const clearOtherJourneyDates = (keepDateKey = '') => ({
+                        ...(keepDateKey !== 'weddingDate' ? { weddingDate: '' } : {}),
+                        ...(keepDateKey !== 'purchaseDate' ? { purchaseDate: '' } : {}),
+                        ...(keepDateKey !== 'contractDate' ? { contractDate: '' } : {})
+                      });
                       const toggleSingleJourney = () => {
                         setCustomerSurvey((p) => {
                           const prev = Array.isArray(p.journeys) ? p.journeys : [];
-                          return { ...p, journeys: prev.includes(item.id) ? [] : [item.id] };
+                          if (prev.includes(item.id)) {
+                            return { ...p, journeys: [], ...clearOtherJourneyDates('') };
+                          }
+                          return { ...p, journeys: [item.id], ...clearOtherJourneyDates(item.dateKey) };
                         });
                       };
                       return (
@@ -11572,6 +11580,7 @@ export default function BenefitCalculator({ onBack }) {
                                 const val = e.target.value;
                                 setCustomerSurvey((p) => ({
                                   ...p,
+                                  ...(val.trim() ? clearOtherJourneyDates(item.dateKey) : {}),
                                   [item.dateKey]: val,
                                   journeys: val.trim() ? [item.id] : p.journeys
                                 }));
@@ -11593,6 +11602,7 @@ export default function BenefitCalculator({ onBack }) {
                               dateVal,
                               (val) => setCustomerSurvey((p) => ({
                                 ...p,
+                                ...(val.trim() ? clearOtherJourneyDates(item.dateKey) : {}),
                                 [item.dateKey]: val,
                                 journeys: val.trim() ? [item.id] : p.journeys
                               })),
