@@ -1061,10 +1061,10 @@ const SURVEY_JOURNEY_TYPES = [
 ];
 
 const SURVEY_FAMILY_OPTIONS = [
-  '1인 싱글',
-  '신혼 · 2인 가구',
-  '3인 이상 · 다인원',
-  '반려동물 함께 거주 🐾'
+  '1인 · 나만의 싱글 라이프',
+  '2인 · 알콩달콩 신혼·부부',
+  '3인+ · 북적북적 패밀리',
+  '반려동물 · 소중한 댕냥이 🐾'
 ];
 
 const SURVEY_LIFESTYLE_OPTIONS = [
@@ -11619,7 +11619,7 @@ export default function BenefitCalculator({ onBack }) {
                 </div>
 
                 {/* 02. 함께하는 가족(간결) & 우리 집 일상 라이프스타일(12종 다중선택) */}
-                <div style={{ display: 'grid', gridTemplateColumns: '0.54fr 1.85fr', gap: '10px', flexShrink: 0 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '0.64fr 1.85fr', gap: '10px', flexShrink: 0 }}>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
                       <span data-survey-sec-num="02-A" style={sectionNumStyle}>02-A</span>
