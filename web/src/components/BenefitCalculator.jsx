@@ -1174,6 +1174,7 @@ function createEmptyCustomerSurvey(todayStr) {
     customerName: '',
     customerPhone: '',
     targetDate: '',
+    residenceType: '',
     spaceInfo: '',
     consultDate: todayStr || getLocalTodayString(),
     journeys: [],
@@ -11413,16 +11414,15 @@ export default function BenefitCalculator({ onBack }) {
 
                 {/* 고객 기본 정보 + 개인정보 수집·이용 동의서 및 서명란 */}
                 <div style={{ background: '#faf8f5', border: 'none', borderRadius: '8px', padding: '7px 11px', display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: 0 }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr 1.1fr 1.25fr', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.85fr) minmax(0, 1.1fr) minmax(0, 1.05fr) minmax(0, 1.65fr)', gap: '10px', alignItems: 'end' }}>
                     {[
                       { label: '고객님 성함', key: 'customerName', isDate: false },
                       { label: '연락처', key: 'customerPhone', isDate: false },
-                      { label: '입주·설치 예정일', key: 'targetDate', isDate: true },
-                      { label: '거주형태·평형', key: 'spaceInfo', isDate: false }
+                      { label: '설치 희망일', key: 'targetDate', isDate: true }
                     ].map((field) => (
-                      <div key={field.key} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <div key={field.key} style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
                         <span style={{ fontSize: '10px', fontWeight: 800, color: '#6b471c' }}>{field.label}</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '3px', minWidth: 0 }}>
                           <input
                             type="text"
                             data-survey-field={field.key}
@@ -11453,6 +11453,58 @@ export default function BenefitCalculator({ onBack }) {
                         </div>
                       </div>
                     ))}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                      <span style={{ fontSize: '10px', fontWeight: 800, color: '#6b471c' }}>거주형태</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', minWidth: 0, paddingBottom: '1px' }}>
+                        {['아파트', '단독주택'].map((rType) => {
+                          const active = customerSurvey.residenceType === rType;
+                          return (
+                            <button
+                              key={rType}
+                              type="button"
+                              onClick={() => setCustomerSurvey((p) => ({ ...p, residenceType: p.residenceType === rType ? '' : rType }))}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '3.5px',
+                                padding: '1.5px 5px',
+                                borderRadius: '5px',
+                                border: 'none',
+                                background: active ? '#fef5e4' : 'transparent',
+                                color: '#0f172a',
+                                fontSize: '10.6px',
+                                fontWeight: active ? 900 : 700,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
+                              }}
+                            >
+                              {renderCheckboxMark(active, '#b4833e')}
+                              <span>{rType}</span>
+                            </button>
+                          );
+                        })}
+                        <input
+                          type="text"
+                          data-survey-field="spaceInfo"
+                          value={customerSurvey.spaceInfo}
+                          onChange={(e) => setCustomerSurvey((p) => ({ ...p, spaceInfo: e.target.value }))}
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            width: '100%',
+                            border: 'none',
+                            borderBottom: '1px solid #94a3b8',
+                            background: 'transparent',
+                            color: '#0f172a',
+                            fontSize: '11.2px',
+                            fontWeight: 800,
+                            outline: 'none',
+                            padding: '1px 2px'
+                          }}
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   {/* 개인정보 수집 및 이용 동의서 (보유기간: 수집일로부터 15일) + 고객 서명란 */}
@@ -11602,7 +11654,7 @@ export default function BenefitCalculator({ onBack }) {
                     </div>
                     <span style={{ fontSize: '10px', color: '#475569', fontWeight: 700 }}>1가지 유형 선택 후 일자를 기재해 주세요 (택1)</span>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
                     {SURVEY_JOURNEY_TYPES.map((item) => {
                       const selectedJourneys = Array.isArray(customerSurvey.journeys) ? customerSurvey.journeys : [];
                       const active = selectedJourneys.includes(item.id);
@@ -11650,7 +11702,9 @@ export default function BenefitCalculator({ onBack }) {
                             display: 'flex',
                             flexDirection: 'column',
                             gap: '5px',
-                            boxShadow: 'none'
+                            boxShadow: 'none',
+                            minWidth: 0,
+                            overflow: 'hidden'
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
@@ -11690,6 +11744,7 @@ export default function BenefitCalculator({ onBack }) {
                               }}
                               style={{
                                 flex: 1,
+                                width: '100%',
                                 minWidth: 0,
                                 border: 'none',
                                 borderBottom: '1px solid #9a6b32',
