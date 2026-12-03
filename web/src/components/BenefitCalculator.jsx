@@ -11973,43 +11973,10 @@ export default function BenefitCalculator({ onBack }) {
                         );
                       })}
                     </div>
-                    {/* 보유 카드 / 신용카드 위주 사용 / 월 최소 사용금액 (질문식) */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', borderTop: '1px dashed #e2e8f0', paddingTop: '5px' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>보유 중인 카드는?</span>
-                        {[
-                          { v: 'yes', l: '있음' },
-                          { v: 'no', l: '없음' }
-                        ].map((opt) => {
-                          const active = customerSurvey.specificCardUse === opt.v;
-                          return (
-                            <button
-                              key={opt.v}
-                              type="button"
-                              onClick={() => setCustomerSurvey((p) => ({
-                                ...p,
-                                specificCardUse: p.specificCardUse === opt.v ? '' : opt.v,
-                                ...(opt.v === 'no' ? { specificCardName: '' } : {})
-                              }))}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '3px',
-                                padding: '2px 5px',
-                                borderRadius: '999px',
-                                border: 'none',
-                                background: active ? '#dbeafe' : '#ffffff',
-                                color: active ? '#1e3a8a' : '#334155',
-                                fontSize: '9.3px',
-                                fontWeight: active ? 800 : 600,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {renderCheckboxMark(active, '#1d4ed8')}
-                              <span>{opt.l}</span>
-                            </button>
-                          );
-                        })}
+                    {/* 할인 혜택 추천용 주력 카드 · 신용카드 위주 · 월 대략 이용 금액 (부담 없는 질문식) */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', borderTop: '1px dashed #e2e8f0', paddingTop: '5px' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#78592b', whiteSpace: 'nowrap' }}>할인 추천용 · 주로 쓰시는 카드는?</span>
                         <input
                           type="text"
                           data-survey-field="specificCardName"
@@ -12017,15 +11984,15 @@ export default function BenefitCalculator({ onBack }) {
                           onChange={(e) => setCustomerSurvey((p) => ({
                             ...p,
                             specificCardName: e.target.value,
-                            specificCardUse: e.target.value.trim() ? 'yes' : p.specificCardUse
+                            specificCardUse: e.target.value.trim() ? 'yes' : ''
                           }))}
                           style={{
-                            width: '66px',
+                            width: '92px',
                             border: 'none',
                             borderBottom: '1px solid #cbd5e1',
                             background: 'transparent',
                             color: '#0f172a',
-                            fontSize: '9.5px',
+                            fontSize: '9.6px',
                             fontWeight: 700,
                             outline: 'none',
                             padding: '1px 2px'
@@ -12034,7 +12001,7 @@ export default function BenefitCalculator({ onBack }) {
                       </div>
 
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>신용카드 위주로 쓰시나요?</span>
+                        <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>신용카드 위주신가요?</span>
                         {[
                           { v: 'yes', l: '예' },
                           { v: 'no', l: '아니오' }
@@ -12067,14 +12034,14 @@ export default function BenefitCalculator({ onBack }) {
                       </div>
 
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>월 최소 얼마나 쓰시나요?</span>
+                        <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>월 대략 이용 금액은?</span>
                         <input
                           type="text"
                           data-survey-field="monthlyFixedSpend"
                           value={customerSurvey.monthlyFixedSpend || ''}
                           onChange={(e) => setCustomerSurvey((p) => ({ ...p, monthlyFixedSpend: e.target.value }))}
                           style={{
-                            width: '50px',
+                            width: '54px',
                             border: 'none',
                             borderBottom: '1px solid #cbd5e1',
                             background: 'transparent',
