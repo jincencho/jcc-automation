@@ -1163,6 +1163,7 @@ const SURVEY_INSTALL_OPTIONS = [
   '냉장고장 리폼 · 치수 사전 실측',
   'TV 벽걸이(타일·대리석) · 무타공',
   '에어컨 배관 · 실외기 설치 확인',
+  '세탁·건조기 직렬 · 다용도실 단차',
   '기존 폐가전 무상수거 · 이동설치',
   '인테리어 일정 맞춤 배송일 지정',
   '인덕션 전기 · 식세기 수도 연결'
@@ -12060,7 +12061,7 @@ export default function BenefitCalculator({ onBack }) {
                     </div>
                     <span style={{ fontSize: '9px', color: '#94a3b8' }}>매니저에게 확인하고 싶은 설치 질문을 모두 체크해 주세요</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px 5px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px 5px', marginBottom: '4px' }}>
                     {SURVEY_INSTALL_OPTIONS.map((iOpt) => {
                       const active = (customerSurvey.installChecks || []).includes(iOpt);
                       return (
@@ -12069,17 +12070,19 @@ export default function BenefitCalculator({ onBack }) {
                           type="button"
                           onClick={() => toggleSurveyArrayItem('installChecks', iOpt)}
                           style={{
-                            display: 'inline-flex',
+                            display: 'flex',
                             alignItems: 'center',
                             gap: '4px',
-                            padding: '2px 7px',
+                            padding: '2.5px 6px',
                             borderRadius: '6px',
                             border: 'none',
                             background: active ? '#e0f2fe' : '#f8fafc',
                             color: active ? '#075985' : '#334155',
-                            fontSize: '9.3px',
+                            fontSize: '9px',
                             fontWeight: active ? 800 : 600,
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            whiteSpace: 'nowrap'
                           }}
                         >
                           {renderCheckboxMark(active, '#0284c7')}
