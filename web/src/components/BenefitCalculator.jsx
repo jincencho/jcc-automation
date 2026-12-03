@@ -1159,10 +1159,13 @@ const SURVEY_PLAN_OPTIONS = [
 ];
 
 const SURVEY_INSTALL_OPTIONS = [
-  '엘리베이터 이용 가능',
-  '사다리차 필요',
-  '냉장고장 리폼 필요',
-  '에어컨 배관·타공 확인'
+  '사다리차 · 추가 설치비 여부',
+  '냉장고장 리폼 · 치수 사전 실측',
+  'TV 벽걸이(타일·대리석) · 무타공',
+  '에어컨 배관 · 실외기 설치 확인',
+  '기존 폐가전 무상수거 · 이동설치',
+  '인테리어 일정 맞춤 배송일 지정',
+  '인덕션 전기 · 식세기 수도 연결'
 ];
 
 function createEmptyCustomerSurvey(todayStr) {
@@ -12048,16 +12051,16 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
                 </div>
 
-                {/* 06. 설치 환경 체크 & 고객님 자유 메모 노트 */}
+                {/* 06. 고객이 매니저에게 묻는 설치 체크 & 자유 메모 노트 */}
                 <div style={{ flexShrink: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
                       <span data-survey-sec-num="06" style={sectionNumStyle}>06</span>
-                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>설치 환경 확인 &amp; 추가 요청사항 노트</span>
+                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>설치 관련 궁금한 점 &amp; 추가 요청사항 노트</span>
                     </div>
-                    <span style={{ fontSize: '9px', color: '#94a3b8' }}>배송·설치 시 확인이 필요한 항목을 체크해 주세요</span>
+                    <span style={{ fontSize: '9px', color: '#94a3b8' }}>매니저에게 확인하고 싶은 설치 질문을 모두 체크해 주세요</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px 5px', flexWrap: 'wrap', marginBottom: '4px' }}>
                     {SURVEY_INSTALL_OPTIONS.map((iOpt) => {
                       const active = (customerSurvey.installChecks || []).includes(iOpt);
                       return (
@@ -12074,7 +12077,7 @@ export default function BenefitCalculator({ onBack }) {
                             border: 'none',
                             background: active ? '#e0f2fe' : '#f8fafc',
                             color: active ? '#075985' : '#334155',
-                            fontSize: '9.4px',
+                            fontSize: '9.3px',
                             fontWeight: active ? 800 : 600,
                             cursor: 'pointer'
                           }}
@@ -12091,14 +12094,14 @@ export default function BenefitCalculator({ onBack }) {
                     onChange={(e) => setCustomerSurvey((p) => ({ ...p, memo: e.target.value }))}
                     style={{
                       width: '100%',
-                      height: '54px',
+                      height: '38px',
                       boxSizing: 'border-box',
                       padding: '2px 6px',
                       borderRadius: '4px',
                       border: 'none',
                       background: 'repeating-linear-gradient(#ffffff, #ffffff 17px, #efeae0 18px)',
                       color: '#0f172a',
-                      fontSize: '10.4px',
+                      fontSize: '10.3px',
                       fontWeight: 600,
                       lineHeight: '18px',
                       resize: 'none',
