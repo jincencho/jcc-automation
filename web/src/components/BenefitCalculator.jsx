@@ -1097,19 +1097,19 @@ const SURVEY_APPLIANCE_GROUPS = [
       '인덕션',
       '후드',
       '밥솥',
-      '정수기 (AI구독)',
+      '정수기',
       '욕실케어'
     ]
   },
   {
     category: '의류 · 에어 · 클린',
     items: [
-      '세탁건조기',
+      '세탁기',
+      '건조기',
       '의류청정기',
-      '에어컨 (일반·시스템)',
+      '에어컨 (일반, 시스템)',
       '공기청정기',
-      '청소기(스틱)',
-      '청소기(로봇)'
+      '청소기 (스틱, 로봇)'
     ]
   },
   {
@@ -1119,8 +1119,8 @@ const SURVEY_APPLIANCE_GROUPS = [
       '2nd TV',
       '모니터',
       '오디오',
-      'PC (AI구독)',
-      '태블릿 (AI구독)'
+      'PC',
+      '태블릿'
     ]
   }
 ];
@@ -11700,7 +11700,7 @@ export default function BenefitCalculator({ onBack }) {
                       <span data-survey-sec-num="03" style={sectionNumStyle}>03</span>
                       <span style={{ fontSize: '12px', fontWeight: 900, color: '#0f172a' }}>함께 채워갈 관심 가전 체크리스트</span>
                     </div>
-                    <span style={{ fontSize: '9.5px', color: '#64748b', fontWeight: 600 }}>대상품목 24종 · 필요하시거나 고민 중인 품목을 모두 골라주세요</span>
+                    <span style={{ fontSize: '9.5px', color: '#64748b', fontWeight: 600 }}>필요하시거나 고민 중인 품목을 모두 골라주세요</span>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
                     {SURVEY_APPLIANCE_GROUPS.map((grp) => (
@@ -11740,28 +11740,6 @@ export default function BenefitCalculator({ onBack }) {
                         </div>
                       </div>
                     ))}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '7px', paddingTop: '5px' }}>
-                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>
-                      📌 희망 모델 · 용량 · 설치 위치 메모:
-                    </span>
-                    <input
-                      type="text"
-                      data-survey-field="modelNote"
-                      value={customerSurvey.modelNote}
-                      onChange={(e) => setCustomerSurvey((p) => ({ ...p, modelNote: e.target.value }))}
-                      style={{
-                        flex: 1,
-                        border: 'none',
-                        borderBottom: '1px solid #cbd5e1',
-                        background: 'transparent',
-                        color: '#0f172a',
-                        fontSize: '10.3px',
-                        fontWeight: 600,
-                        outline: 'none',
-                        padding: '1px 3px'
-                      }}
-                    />
                   </div>
                 </div>
 
