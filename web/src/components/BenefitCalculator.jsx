@@ -1138,9 +1138,9 @@ const SURVEY_MOOD_OPTIONS = [
 
 const SURVEY_PRIORITY_OPTIONS = [
   '최대 체감 혜택가 · 실속 가성비',
-  '초기 목돈 부담 없는 월 구독 플랜',
-  '무상 A/S 연장 · 정기 방문 케어',
-  'AI 최신 기능 · 대용량 프리미엄 스펙'
+  '최신 AI 성능 · 대용량 · 에너지효율 1등급',
+  '공간과 어우러지는 디자인 · 인테리어 조화',
+  '믿을 수 있는 A/S · 무상보증 · 정기 케어'
 ];
 
 const SURVEY_BUDGET_OPTIONS = [
