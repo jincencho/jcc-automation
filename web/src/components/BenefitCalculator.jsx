@@ -1151,8 +1151,23 @@ const SURVEY_BUDGET_OPTIONS = [
 const SURVEY_PLAN_OPTIONS = [
   '일시불 · 카드 할부 구매',
   '삼성 AI 구독 (초기비용 절감+무상케어)',
-  '일반구매 vs AI 구독 1:1 비교 희망 ✨',
-  '제휴카드 할인 혜택 안내 희망'
+  '일반구매 vs AI 구독 1:1 비교 희망 ✨'
+];
+
+const SURVEY_BENEFIT_OPTIONS = [
+  '다품목 동시구매 혜택',
+  '혼수·입주 특별혜택',
+  '제휴카드 할인 안내',
+  '폐가전 무상수거',
+  '보상판매 상담'
+];
+
+const SURVEY_INSTALL_OPTIONS = [
+  '엘리베이터 이용 가능',
+  '사다리차 필요',
+  '냉장고장 리폼 필요',
+  '에어컨 배관·타공 확인',
+  '선결제·희망일 배송 지정'
 ];
 
 function createEmptyCustomerSurvey(todayStr) {
@@ -1176,6 +1191,8 @@ function createEmptyCustomerSurvey(todayStr) {
     priorities: [],
     budget: '',
     purchasePlans: [],
+    benefitChecks: [],
+    installChecks: [],
     memo: ''
   };
 }
@@ -10962,7 +10979,7 @@ export default function BenefitCalculator({ onBack }) {
                   height: '1123px',
                   minHeight: '1123px',
                   maxHeight: '1123px',
-                  padding: '18px 28px 16px 28px',
+                  padding: '0',
                   background: '#ffffff',
                   color: '#1e293b',
                   boxSizing: 'border-box',
@@ -10970,59 +10987,62 @@ export default function BenefitCalculator({ onBack }) {
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   overflow: 'hidden',
-                  borderRadius: '4px',
+                  borderRadius: '0',
                   boxShadow: '0 18px 50px rgba(0, 0, 0, 0.55)',
                   fontFamily: '"Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif',
                   textAlign: 'left'
                 }}
               >
-                {/* 최상단 골드·네이비 감성 악센트 라인 */}
-                <div style={{ height: '4px', width: '100%', borderRadius: '2px', background: 'linear-gradient(90deg, #b4833e 0%, #d4af37 50%, #1e3a8a 100%)', flexShrink: 0 }} />
-
-                {/* 헤더: 감성 타이틀 & 접속 매니저 상단 고정 배지 */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', borderBottom: '1px solid #e7e0d3', paddingBottom: '7px', flexShrink: 0 }}>
-                  <div>
-                    <div style={{ fontSize: '9px', fontWeight: 800, letterSpacing: '0.16em', color: '#9a6b32', marginBottom: '2px' }}>
-                      BESPOKE HOME &amp; LIFESTYLE CURATION NOTE
+                {/* 풀블리드 머릿글 (A4 상단 끝까지 완전 밀착 고정) */}
+                <div style={{ width: '100%', flexShrink: 0, background: 'linear-gradient(135deg, #fbf7ef 0%, #f5ecdc 100%)', borderBottom: '1.5px solid #e2d5be' }}>
+                  <div style={{ height: '5px', width: '100%', background: 'linear-gradient(90deg, #b4833e 0%, #d4af37 50%, #1e3a8a 100%)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '11px 26px 10px 26px' }}>
+                    <div>
+                      <div style={{ fontSize: '8.8px', fontWeight: 800, letterSpacing: '0.16em', color: '#9a6b32', marginBottom: '2px' }}>
+                        BESPOKE HOME &amp; LIFESTYLE CURATION NOTE
+                      </div>
+                      <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
+                        우리 집의 설레는 시작, 맞춤 가전 큐레이션 노트
+                      </h2>
+                      <div style={{ fontSize: '9.5px', letterSpacing: '-0.02em', color: '#64748b', marginTop: '2px', fontWeight: 500 }}>
+                        새로운 공간에서 펼쳐질 고객님의 소중한 일상을 들려주세요. 라이프스타일에 꼭 맞는 가전과 최적의 혜택을 정성껏 설계해 드립니다.
+                      </div>
                     </div>
-                    <h2 style={{ margin: 0, fontSize: '18.5px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.025em', lineHeight: 1.25 }}>
-                      우리 집의 설레는 시작, 맞춤 가전 큐레이션 노트
-                    </h2>
-                    <div style={{ fontSize: '9.8px', letterSpacing: '-0.02em', color: '#64748b', marginTop: '2px', fontWeight: 500 }}>
-                      새로운 공간에서 펼쳐질 고객님의 소중한 일상을 들려주세요. 라이프스타일에 꼭 맞는 가전과 최적의 혜택을 정성껏 설계해 드립니다.
-                    </div>
-                  </div>
-                  <div style={{ background: '#fdfaf3', border: 'none', borderRadius: '8px', padding: '7px 11px', minWidth: '182px', flexShrink: 0 }}>
-                    <div style={{ fontSize: '9.5px', fontWeight: 900, color: '#9a6b32', marginBottom: '3px' }}>
-                      삼성스토어 통합진주 맞춤 컨설팅
-                    </div>
-                    <div style={{ fontSize: '10.2px', color: '#334155', fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', background: '#f6ecd8', padding: '2px 6px', borderRadius: '4px', marginBottom: '3px' }}>
-                      <span style={{ color: '#78592b', fontSize: '9.3px' }}>담당 매니저</span>
-                      <span style={{ color: '#0f172a', fontWeight: 900 }}>{consultDisplayName}</span>
-                    </div>
-                    <div style={{ fontSize: '10px', color: '#334155', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                      <span>상담일자</span>
-                      <input
-                        type="text"
-                        data-survey-field="consultDate"
-                        value={customerSurvey.consultDate}
-                        onChange={(e) => setCustomerSurvey((p) => ({ ...p, consultDate: e.target.value }))}
-                        style={{
-                          width: '86px',
-                          border: 'none',
-                          borderBottom: '1px solid #d6c3a5',
-                          background: 'transparent',
-                          color: '#0f172a',
-                          fontSize: '10px',
-                          fontWeight: 700,
-                          textAlign: 'right',
-                          outline: 'none',
-                          padding: '0 2px'
-                        }}
-                      />
+                    <div style={{ background: '#ffffff', border: 'none', borderRadius: '8px', padding: '6px 11px', minWidth: '184px', flexShrink: 0 }}>
+                      <div style={{ fontSize: '9.3px', fontWeight: 900, color: '#9a6b32', marginBottom: '3px' }}>
+                        삼성스토어 통합진주 맞춤 컨설팅
+                      </div>
+                      <div style={{ fontSize: '10px', color: '#334155', fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', background: '#f6ecd8', padding: '2px 6px', borderRadius: '4px', marginBottom: '3px' }}>
+                        <span style={{ color: '#78592b', fontSize: '9px' }}>담당 매니저</span>
+                        <span style={{ color: '#0f172a', fontWeight: 900 }}>{consultDisplayName}</span>
+                      </div>
+                      <div style={{ fontSize: '9.8px', color: '#334155', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                        <span>상담일자</span>
+                        <input
+                          type="text"
+                          data-survey-field="consultDate"
+                          value={customerSurvey.consultDate}
+                          onChange={(e) => setCustomerSurvey((p) => ({ ...p, consultDate: e.target.value }))}
+                          style={{
+                            width: '86px',
+                            border: 'none',
+                            borderBottom: '1px solid #d6c3a5',
+                            background: 'transparent',
+                            color: '#0f172a',
+                            fontSize: '9.8px',
+                            fontWeight: 700,
+                            textAlign: 'right',
+                            outline: 'none',
+                            padding: '0 2px'
+                          }}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
+
+                {/* 본문 영역 (머릿글~바닥글 사이 균형 배치) */}
+                <div style={{ flex: 1, minHeight: 0, padding: '8px 24px 7px 24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
 
                 {/* 고객 기본 정보 + 개인정보 수집·이용 동의서 및 서명란 */}
                 <div style={{ background: '#faf8f5', border: 'none', borderRadius: '8px', padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '7px', flexShrink: 0 }}>
@@ -11543,7 +11563,7 @@ export default function BenefitCalculator({ onBack }) {
                       );
                     })}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', marginBottom: '4px' }}>
                     <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', minWidth: '58px' }}>구매 방식</span>
                     {SURVEY_PLAN_OPTIONS.map((pOpt) => {
                       const active = (customerSurvey.purchasePlans || []).includes(pOpt);
@@ -11556,12 +11576,12 @@ export default function BenefitCalculator({ onBack }) {
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '4px',
-                            padding: '3px 8px',
+                            padding: '2.5px 7px',
                             borderRadius: '999px',
                             border: 'none',
                             background: active ? '#fef5e4' : '#ffffff',
                             color: active ? '#78592b' : '#334155',
-                            fontSize: '9.8px',
+                            fontSize: '9.6px',
                             fontWeight: active ? 800 : 600,
                             cursor: 'pointer'
                           }}
@@ -11572,16 +11592,73 @@ export default function BenefitCalculator({ onBack }) {
                       );
                     })}
                   </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569', minWidth: '58px' }}>희망 혜택</span>
+                    {SURVEY_BENEFIT_OPTIONS.map((bOpt) => {
+                      const active = (customerSurvey.benefitChecks || []).includes(bOpt);
+                      return (
+                        <button
+                          key={bOpt}
+                          type="button"
+                          onClick={() => toggleSurveyArrayItem('benefitChecks', bOpt)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '2.5px 7px',
+                            borderRadius: '999px',
+                            border: 'none',
+                            background: active ? '#dcfce7' : '#ffffff',
+                            color: active ? '#166534' : '#334155',
+                            fontSize: '9.5px',
+                            fontWeight: active ? 800 : 600,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {renderCheckboxMark(active, '#15803d')}
+                          <span>{bOpt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                {/* 06. 고객님 자유 메모 & 공간 고민 노트 */}
+                {/* 06. 설치 환경 체크 & 고객님 자유 메모 노트 */}
                 <div style={{ flexShrink: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
                       <span style={sectionNumStyle}>06</span>
-                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>추가 요청사항 &amp; 공간 고민 노트</span>
+                      <span style={{ fontSize: '11.5px', fontWeight: 900, color: '#0f172a' }}>설치 환경 확인 &amp; 추가 요청사항 노트</span>
                     </div>
-                    <span style={{ fontSize: '9.2px', color: '#94a3b8' }}>기존 가전 수거 · 냉장고장 리폼 · 사다리차 · 특이사항 등</span>
+                    <span style={{ fontSize: '9px', color: '#94a3b8' }}>배송·설치 시 확인이 필요한 항목을 체크해 주세요</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                    {SURVEY_INSTALL_OPTIONS.map((iOpt) => {
+                      const active = (customerSurvey.installChecks || []).includes(iOpt);
+                      return (
+                        <button
+                          key={iOpt}
+                          type="button"
+                          onClick={() => toggleSurveyArrayItem('installChecks', iOpt)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '2px 7px',
+                            borderRadius: '6px',
+                            border: 'none',
+                            background: active ? '#e0f2fe' : '#f8fafc',
+                            color: active ? '#075985' : '#334155',
+                            fontSize: '9.4px',
+                            fontWeight: active ? 800 : 600,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {renderCheckboxMark(active, '#0284c7')}
+                          <span>{iOpt}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                   <textarea
                     data-survey-field="memo"
@@ -11589,31 +11666,35 @@ export default function BenefitCalculator({ onBack }) {
                     onChange={(e) => setCustomerSurvey((p) => ({ ...p, memo: e.target.value }))}
                     style={{
                       width: '100%',
-                      height: '44px',
+                      height: '54px',
                       boxSizing: 'border-box',
-                      padding: '3px 6px',
+                      padding: '2px 6px',
                       borderRadius: '4px',
                       border: 'none',
-                      background: 'repeating-linear-gradient(#ffffff, #ffffff 19px, #efeae0 20px)',
+                      background: 'repeating-linear-gradient(#ffffff, #ffffff 17px, #efeae0 18px)',
                       color: '#0f172a',
-                      fontSize: '10.6px',
+                      fontSize: '10.4px',
                       fontWeight: 600,
-                      lineHeight: '20px',
+                      lineHeight: '18px',
                       resize: 'none',
                       outline: 'none',
                       overflow: 'hidden'
                     }}
                   />
                 </div>
+                </div>
 
-                {/* 감성 클로징 푸터 */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #e7e0d3', paddingTop: '7px', flexShrink: 0 }}>
-                  <div style={{ fontSize: '10.2px', fontWeight: 800, color: '#78592b' }}>
-                    ✨ 오늘 들려주신 이야기를 바탕으로, 우리 집에 가장 잘 어울리는 가전과 기분 좋은 혜택을 약속드립니다.
+                {/* 풀블리드 바닥글 (A4 하단 끝까지 완전 밀착 고정) */}
+                <div style={{ width: '100%', flexShrink: 0, background: 'linear-gradient(135deg, #fbf7ef 0%, #f5ecdc 100%)', borderTop: '1.5px solid #e2d5be' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 26px' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 800, color: '#78592b' }}>
+                      ✨ 오늘 들려주신 이야기를 바탕으로, 우리 집에 가장 잘 어울리는 가전과 기분 좋은 혜택을 약속드립니다.
+                    </div>
+                    <div style={{ fontSize: '9.2px', color: '#475569', fontWeight: 700, textAlign: 'right' }}>
+                      {storeInfo}{managerPhone ? ` · 문의 ${managerPhone}` : ''}
+                    </div>
                   </div>
-                  <div style={{ fontSize: '9.3px', color: '#64748b', fontWeight: 600, textAlign: 'right' }}>
-                    {storeInfo}{managerPhone ? ` · 문의 ${managerPhone}` : ''}
-                  </div>
+                  <div style={{ height: '4px', width: '100%', background: 'linear-gradient(90deg, #1e3a8a 0%, #d4af37 50%, #b4833e 100%)' }} />
                 </div>
               </div>
             </div>
