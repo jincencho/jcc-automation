@@ -1080,43 +1080,47 @@ const SURVEY_LIFESTYLE_OPTIONS = [
 
 const SURVEY_APPLIANCE_GROUPS = [
   {
-    category: '주방 · 키친',
+    category: '주방 · 냉장',
     items: [
-      '냉장고 (키친핏/프리스탠딩)',
+      '냉장고',
       '김치냉장고',
-      '인덕션 · 전기레인지',
+      '변온 냉장고',
+      '냉동고',
+      '와인 냉장고',
+      '빌트인오븐'
+    ]
+  },
+  {
+    category: '주방 · 생활케어',
+    items: [
       '식기세척기',
-      '큐커 · 오븐 · 전자레인지',
-      '정수기'
+      '인덕션',
+      '후드',
+      '밥솥',
+      '정수기 (AI구독)',
+      '욕실케어'
     ]
   },
   {
-    category: '리빙 · 에어',
+    category: '의류 · 에어 · 클린',
     items: [
-      'TV (65" / 75" / 85"↑)',
-      '사운드바 · 오디오',
-      '무빙스타일 · 더세리프',
-      '시스템에어컨',
-      '스탠드 · 벽걸이 에어컨',
-      '공기청정기 · 제습기'
+      '세탁건조기',
+      '의류청정기',
+      '에어컨 (일반·시스템)',
+      '공기청정기',
+      '청소기(스틱)',
+      '청소기(로봇)'
     ]
   },
   {
-    category: '의류 · 클린케어',
+    category: 'TV · 오디오 · IT',
     items: [
-      '세탁기·건조기 (원바디/콤보)',
-      '에어드레서',
-      '로봇청소기 (스팀)',
-      '무선청소기 (제트)',
-      '신발관리기'
-    ]
-  },
-  {
-    category: 'IT · 소형가전',
-    items: [
-      '노트북 · PC · 태블릿',
-      '갤럭시 휴대폰 · 워치',
-      '안마의자 · 기타 소형'
+      'TV',
+      '2nd TV',
+      '모니터',
+      '오디오',
+      'PC (AI구독)',
+      '태블릿 (AI구독)'
     ]
   }
 ];
@@ -11406,7 +11410,7 @@ export default function BenefitCalculator({ onBack }) {
                       <span style={sectionNumStyle}>03</span>
                       <span style={{ fontSize: '12px', fontWeight: 900, color: '#0f172a' }}>함께 채워갈 관심 가전 체크리스트</span>
                     </div>
-                    <span style={{ fontSize: '9.5px', color: '#64748b', fontWeight: 600 }}>필요하시거나 고민 중인 품목을 모두 골라주세요</span>
+                    <span style={{ fontSize: '9.5px', color: '#64748b', fontWeight: 600 }}>대상품목 24종 · 필요하시거나 고민 중인 품목을 모두 골라주세요</span>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
                     {SURVEY_APPLIANCE_GROUPS.map((grp) => (
