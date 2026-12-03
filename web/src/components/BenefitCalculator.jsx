@@ -12137,8 +12137,8 @@ export default function BenefitCalculator({ onBack }) {
                     >
                       ✨ 전국 유일
                     </span>
-                    <div style={{ fontSize: '11.8px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1.3 }}>
-                      전국 유일의 프리미엄 맞춤 큐레이션으로, <span style={{ color: '#784f1e' }}>우리 집에 가장 잘 어울리는 가전과 기분 좋은 혜택</span>을 약속드립니다.
+                    <div style={{ fontSize: '11.4px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.025em', lineHeight: 1.3 }}>
+                      가전을 넘어 <span style={{ color: '#784f1e' }}>공간과 일상을 디자인하는 전담 매니저</span>가, 우리 집에 꼭 맞는 라이프스타일과 혜택을 설계해 드립니다.
                     </div>
                   </div>
                   <div style={{ height: '4px', width: '100%', background: 'linear-gradient(90deg, #1e3a8a 0%, #d4af37 50%, #b4833e 100%)' }} />
