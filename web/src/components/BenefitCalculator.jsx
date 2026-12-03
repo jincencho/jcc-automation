@@ -1800,12 +1800,12 @@ export default function BenefitCalculator({ onBack }) {
   // 화면 전환 ('input' | 'result')
   const [step, setStep] = useState('input');
 
-  // 밝은 테마는 오직 혜택계산기 입력 화면(step === 'input')에서만 적용 (견적서 결과/출력 및 홈·타 메뉴는 다크모드 원형 강제 유지)
+  // 밝은 테마는 로그인 화면(!isAuthenticated) 및 혜택계산기 입력 화면(step === 'input')에서만 적용 (견적서 결과/출력 및 홈·타 메뉴는 다크모드 원형 강제 유지)
   useEffect(() => {
     try {
       if (typeof document !== 'undefined') {
         const shouldUseLight =
-          themeMode === 'light' && step === 'input' && isAuthenticated && !isScreenLocked;
+          themeMode === 'light' && (!isAuthenticated || (step === 'input' && !isScreenLocked));
         if (shouldUseLight) {
           document.body.classList.add('theme-light');
           document.documentElement.setAttribute('data-theme', 'light');
@@ -11522,6 +11522,89 @@ export default function BenefitCalculator({ onBack }) {
               </button>
             </div>
 
+            {/* 로그인 화면 다크테마 / 밝은테마 선택 버튼 바 */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.45rem',
+                padding: '0.35rem 0.5rem',
+                marginBottom: '1rem',
+                borderRadius: '10px',
+                background: themeMode === 'light' ? '#e2e8f0' : 'rgba(2, 6, 23, 0.58)',
+                border: themeMode === 'light' ? '1px solid #cbd5e1' : '1px solid rgba(255, 255, 255, 0.1)'
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '0.75rem',
+                  fontWeight: 800,
+                  color: themeMode === 'light' ? '#334155' : '#94a3b8',
+                  paddingLeft: '0.25rem',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                화면 테마
+              </span>
+              <div style={{ display: 'inline-flex', gap: '0.32rem', flex: 1, justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className={themeMode === 'dark' ? 'calc-filled-white-btn' : ''}
+                  onClick={() => {
+                    setThemeMode('dark');
+                    try { localStorage.setItem('jcc_calc_theme', 'dark'); } catch {}
+                  }}
+                  style={{
+                    height: '30px',
+                    padding: '0 0.72rem',
+                    borderRadius: '7px',
+                    border: themeMode === 'dark' ? '1px solid #60a5fa' : '1px solid transparent',
+                    background: themeMode === 'dark' ? 'linear-gradient(135deg, #1e3a8a, #3b82f6)' : 'transparent',
+                    color: themeMode === 'dark' ? '#ffffff' : '#64748b',
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    whiteSpace: 'nowrap',
+                    transition: 'all 0.18s ease'
+                  }}
+                >
+                  <Moon size={13} />
+                  <span>다크 테마</span>
+                </button>
+                <button
+                  type="button"
+                  className={themeMode === 'light' ? 'calc-filled-white-btn' : ''}
+                  onClick={() => {
+                    setThemeMode('light');
+                    try { localStorage.setItem('jcc_calc_theme', 'light'); } catch {}
+                  }}
+                  style={{
+                    height: '30px',
+                    padding: '0 0.72rem',
+                    borderRadius: '7px',
+                    border: themeMode === 'light' ? '1px solid #fbbf24' : '1px solid transparent',
+                    background: themeMode === 'light' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'transparent',
+                    color: themeMode === 'light' ? '#ffffff' : '#94a3b8',
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    whiteSpace: 'nowrap',
+                    transition: 'all 0.18s ease'
+                  }}
+                >
+                  <Sun size={13} />
+                  <span>밝은 테마</span>
+                </button>
+              </div>
+            </div>
+
             {/* 상단 탭 전환: [기존 계정 로그인] vs [신규 아이디 사용 신청] */}
             <div
               style={{
@@ -11536,6 +11619,7 @@ export default function BenefitCalculator({ onBack }) {
             >
               <button
                 type="button"
+                className={authScreenTab === 'login' ? 'calc-filled-white-btn' : ''}
                 onClick={() => {
                   setAuthScreenTab('login');
                   setLoginErrorMsg('');
@@ -11561,6 +11645,7 @@ export default function BenefitCalculator({ onBack }) {
               </button>
               <button
                 type="button"
+                className={authScreenTab === 'request' ? 'calc-filled-white-btn' : ''}
                 onClick={() => {
                   setAuthScreenTab('request');
                   setLoginErrorMsg('');
