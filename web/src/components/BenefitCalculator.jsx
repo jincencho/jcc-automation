@@ -6692,6 +6692,14 @@ export default function BenefitCalculator({ onBack }) {
         clonedSheet.querySelectorAll('[data-survey-export-hide="true"]').forEach((el) => {
           el.style.display = 'none';
         });
+        clonedSheet.querySelectorAll('button, input, textarea, select, label').forEach((el) => {
+          el.style.animation = 'none';
+          el.style.boxShadow = 'none';
+          el.style.outline = 'none';
+          if (el.tagName.toLowerCase() === 'button') {
+            el.style.border = 'none';
+          }
+        });
         const inputs = clonedSheet.querySelectorAll('input, textarea');
         inputs.forEach((el) => {
           const isTextarea = el.tagName.toLowerCase() === 'textarea';
@@ -6708,10 +6716,12 @@ export default function BenefitCalculator({ onBack }) {
           div.style.lineHeight = cs?.lineHeight || '16px';
           div.style.color = '#0f172a';
           div.style.padding = cs?.padding || '0 2px';
-          div.style.borderBottom = cs?.borderBottom || 'none';
-          div.style.border = cs?.border || 'none';
-          div.style.background = cs?.background || 'transparent';
-          div.style.borderRadius = cs?.borderRadius || '0';
+          div.style.border = 'none';
+          div.style.boxShadow = 'none';
+          div.style.outline = 'none';
+          div.style.borderBottom = (!isTextarea && el.style.borderBottom) ? el.style.borderBottom : 'none';
+          div.style.background = isTextarea ? (el.style.background || 'transparent') : 'transparent';
+          div.style.borderRadius = el.style.borderRadius || '0';
           if (isTextarea) {
             div.style.whiteSpace = 'pre-wrap';
             div.style.wordBreak = 'break-word';

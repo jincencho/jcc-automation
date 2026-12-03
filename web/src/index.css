@@ -358,18 +358,18 @@ html {
   }
 }
 
-/* 다크 테마: 클릭·입력 가능한 모든 요소(버튼 · 직접입력 · 금액입력 일체형 · 드롭다운 · 체크박스/라디오)에 선명한 4색 빠른 테두리 적용 (인쇄 시트 내부 제외) */
-.theme-dark button:not(:disabled):not(.no-rainbow-border),
-.theme-dark .calc-btn-interactive,
-.theme-dark .calc-select-clickable,
-.theme-dark select:not(:disabled),
-.theme-dark .calc-input-editable,
-.theme-dark .calc-money-wrapper,
-.theme-dark input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]),
-.theme-dark textarea:not(:disabled):not([readonly]),
-.theme-dark label.calc-clickable-label,
-.theme-dark label:has(> input[type="checkbox"]:not(:disabled)),
-.theme-dark label:has(> input[type="radio"]:not(:disabled)) {
+/* 다크 테마: 클릭·입력 가능한 모든 요소(버튼 · 직접입력 · 금액입력 일체형 · 드롭다운 · 체크박스/라디오)에 선명한 4색 빠른 테두리 적용 (A4 인쇄/출력 시트 내부 제외) */
+.theme-dark button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-dark .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-dark .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-dark .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-dark input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-dark label.calc-clickable-label:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-dark label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-dark label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
   border-width: 1.8px !important;
   border-style: solid !important;
   animation: jcc-rainbow-border 2.85s linear infinite !important;
@@ -399,33 +399,44 @@ html {
   cursor: pointer;
 }
 
-.theme-dark button:not(:disabled):not(.no-rainbow-border):hover,
-.theme-dark .calc-btn-interactive:hover,
-.theme-dark .calc-select-clickable:hover,
-.theme-dark select:not(:disabled):hover,
-.theme-dark .calc-input-editable:hover,
-.theme-dark .calc-money-wrapper:hover,
-.theme-dark input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):hover,
-.theme-dark textarea:not(:disabled):not([readonly]):hover,
-.theme-dark label:has(> input[type="checkbox"]:not(:disabled)):hover,
-.theme-dark label:has(> input[type="radio"]:not(:disabled)):hover {
+.theme-dark button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-dark .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-dark .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-dark .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-dark input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-dark label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-dark label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
   filter: brightness(1.14);
   animation-duration: 1.65s !important;
 }
 
-.theme-dark button:not(:disabled):not(.no-rainbow-border):hover,
-.theme-dark .calc-btn-interactive:hover {
+.theme-dark button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-dark .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
   transform: translateY(-1px);
 }
 
-/* 인쇄용 A4 시트 내부는 무지개 테두리 제외 */
+/* 인쇄용 A4 시트 및 고객 문진표 내부는 무지개/컬러 테두리·그림자 완전 제외 */
 .theme-dark .a4-print-sheet button,
 .theme-dark .a4-print-sheet a,
 .theme-dark .a4-print-sheet input,
 .theme-dark .a4-print-sheet select,
 .theme-dark .a4-print-sheet textarea,
-.theme-dark .a4-print-sheet label {
+.theme-dark .a4-print-sheet label,
+.theme-dark #customer-survey-a4-sheet button,
+.theme-dark #customer-survey-a4-sheet a,
+.theme-dark #customer-survey-a4-sheet input,
+.theme-dark #customer-survey-a4-sheet select,
+.theme-dark #customer-survey-a4-sheet textarea,
+.theme-dark #customer-survey-a4-sheet label,
+.theme-dark #pos-cashier-print-area button,
+.theme-dark #pos-cashier-print-area input,
+.theme-dark #pos-cashier-print-area textarea {
   animation: none !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 /* 다크 테마: 클릭 불가능한 읽기전용/구분 영역은 연한 테두리로 명확히 구분 */
@@ -1169,40 +1180,40 @@ body.theme-light .a4-manager-card .a4-manager-qr-label {
   }
 }
 
-.theme-light button:not(:disabled):not(.no-rainbow-border):not(#customer-survey-a4-sheet *),
-.theme-light .calc-btn-interactive,
-.theme-light .calc-select-clickable,
-.theme-light select:not(:disabled):not(#customer-survey-a4-sheet *),
-.theme-light .calc-input-editable,
-.theme-light .calc-money-wrapper,
-.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(#customer-survey-a4-sheet *),
-.theme-light textarea:not(:disabled):not([readonly]):not(#customer-survey-a4-sheet *),
-.theme-light label.calc-clickable-label,
-.theme-light label:has(> input[type="checkbox"]:not(:disabled)),
-.theme-light label:has(> input[type="radio"]:not(:disabled)) {
+.theme-light button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light label.calc-clickable-label:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
   border-width: 2.2px !important;
   border-style: solid !important;
   animation: jcc-light-bold-border 2.85s linear infinite !important;
   transition: transform 0.16s ease, filter 0.16s ease !important;
 }
 
-.theme-light label:has(> input[type="checkbox"]:not(:disabled)),
-.theme-light label:has(> input[type="radio"]:not(:disabled)) {
+.theme-light label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+.theme-light label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
   border-radius: 8px;
   padding: 2px 7px;
   cursor: pointer;
 }
 
-.theme-light button:not(:disabled):not(.no-rainbow-border):not(#customer-survey-a4-sheet *):hover,
-.theme-light .calc-btn-interactive:hover,
-.theme-light .calc-select-clickable:hover,
-.theme-light select:not(:disabled):not(#customer-survey-a4-sheet *):hover,
-.theme-light .calc-input-editable:hover,
-.theme-light .calc-money-wrapper:hover,
-.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(#customer-survey-a4-sheet *):hover,
-.theme-light textarea:not(:disabled):not([readonly]):not(#customer-survey-a4-sheet *):hover,
-.theme-light label:has(> input[type="checkbox"]:not(:disabled)):hover,
-.theme-light label:has(> input[type="radio"]:not(:disabled)):hover {
+.theme-light button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-light .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-light .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-light select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-light .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-light .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-light textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-light label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+.theme-light label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
   animation-duration: 1.65s !important;
 }
 
@@ -1217,8 +1228,13 @@ body.theme-light .a4-manager-card .a4-manager-qr-label {
 .theme-light #customer-survey-a4-sheet input,
 .theme-light #customer-survey-a4-sheet select,
 .theme-light #customer-survey-a4-sheet textarea,
-.theme-light #customer-survey-a4-sheet label {
+.theme-light #customer-survey-a4-sheet label,
+.theme-light #pos-cashier-print-area button,
+.theme-light #pos-cashier-print-area input,
+.theme-light #pos-cashier-print-area textarea {
   animation: none !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 .theme-light .calc-select-clickable option {
@@ -2580,6 +2596,23 @@ body.theme-light #customer-survey-a4-sheet,
     box-shadow: none !important;
     text-shadow: none !important;
     font-family: 'Noto Sans KR', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', sans-serif !important;
+  }
+
+  input, textarea, select, button {
+    animation: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .a4-print-sheet input,
+  .a4-print-sheet textarea,
+  .a4-print-sheet select,
+  #customer-survey-a4-sheet input,
+  #customer-survey-a4-sheet textarea,
+  #customer-survey-a4-sheet select {
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
   }
 
   strong, b, h1, h2, h3, h4, th, .a4-header h1, .a4-plan-title, [class*="bold"] {
