@@ -1629,6 +1629,56 @@ body.theme-light #root .glass-panel .calc-filled-white-btn span.calc-tab-count-b
   border: 1px solid rgba(255, 255, 255, 0.3) !important;
 }
 
+/* 밝은 테마: 팀 공용 보관함 월별 폴더 바 & 폴더 버튼 고대비 보장 */
+body.theme-light #root .public-month-folder-bar,
+.theme-light .public-month-folder-bar {
+  background: #eff6ff !important;
+  border: 1.5px solid #93c5fd !important;
+}
+
+body.theme-light #root .public-month-folder-label,
+body.theme-light #root .public-month-folder-label *,
+.theme-light .public-month-folder-label,
+.theme-light .public-month-folder-label * {
+  color: #1e3a8a !important;
+}
+
+body.theme-light #root button.public-month-folder-btn,
+.theme-light button.public-month-folder-btn {
+  background: #ffffff !important;
+  border: 1.5px solid #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light #root button.public-month-folder-btn *,
+.theme-light button.public-month-folder-btn * {
+  color: #0f172a !important;
+}
+
+body.theme-light #root button.public-month-folder-btn.active,
+.theme-light button.public-month-folder-btn.active {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  border: 1.5px solid #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+body.theme-light #root button.public-month-folder-btn.active *,
+.theme-light button.public-month-folder-btn.active * {
+  color: #ffffff !important;
+}
+
+body.theme-light #root button.public-month-folder-btn span.calc-tab-count-badge,
+.theme-light button.public-month-folder-btn span.calc-tab-count-badge {
+  background: #1e293b !important;
+  color: #ffffff !important;
+}
+
+body.theme-light #root button.public-month-folder-btn.active span.calc-tab-count-badge,
+.theme-light button.public-month-folder-btn.active span.calc-tab-count-badge {
+  background: rgba(0, 0, 0, 0.36) !important;
+  color: #ffffff !important;
+}
+
 /* 상단 모드 전환 탭 바 & 상단 액션 버튼 (Light Theme) */
 .theme-light > div:first-child div[style*="background: rgba(15, 23, 42"] {
   background: #cbd5e1 !important;

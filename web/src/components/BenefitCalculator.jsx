@@ -18477,6 +18477,7 @@ export default function BenefitCalculator({ onBack }) {
         {/* 팀 공용 보관함 하위 카테고리: 월별 폴더 관리 바 */}
         {quoteStorageTab === 'public' && (
           <div
+            className="public-month-folder-bar"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -18490,6 +18491,7 @@ export default function BenefitCalculator({ onBack }) {
             }}
           >
             <span
+              className="public-month-folder-label"
               style={{
                 fontSize: '0.76rem',
                 fontWeight: 800,
@@ -18507,7 +18509,7 @@ export default function BenefitCalculator({ onBack }) {
 
             <button
               type="button"
-              className={effectivePublicMonthFolder === 'all' ? 'calc-filled-white-btn' : ''}
+              className={effectivePublicMonthFolder === 'all' ? 'public-month-folder-btn active calc-filled-white-btn' : 'public-month-folder-btn'}
               onClick={() => setPublicMonthFolder('all')}
               style={{
                 height: '30px',
@@ -18551,7 +18553,7 @@ export default function BenefitCalculator({ onBack }) {
                 <button
                   key={folder.key}
                   type="button"
-                  className={isSelected ? 'calc-filled-white-btn' : ''}
+                  className={isSelected ? 'public-month-folder-btn active calc-filled-white-btn' : 'public-month-folder-btn'}
                   onClick={() => setPublicMonthFolder(folder.key)}
                   style={{
                     height: '30px',
@@ -25810,6 +25812,7 @@ export default function BenefitCalculator({ onBack }) {
               {/* 팝업 내 팀 공용 보관함 월별 폴더 바 */}
               {quoteStorageTab === 'public' && (
                 <div
+                  className="public-month-folder-bar"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -25820,13 +25823,13 @@ export default function BenefitCalculator({ onBack }) {
                     borderBottom: '1px solid rgba(59, 130, 246, 0.25)'
                   }}
                 >
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#93c5fd', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginRight: '0.2rem' }}>
+                  <span className="public-month-folder-label" style={{ fontSize: '0.78rem', fontWeight: 800, color: '#93c5fd', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginRight: '0.2rem' }}>
                     <FolderOpen size={14} />
                     <span>월별 폴더:</span>
                   </span>
                   <button
                     type="button"
-                    className={effectivePublicMonthFolder === 'all' ? 'calc-filled-white-btn' : ''}
+                    className={effectivePublicMonthFolder === 'all' ? 'public-month-folder-btn active calc-filled-white-btn' : 'public-month-folder-btn'}
                     onClick={() => setPublicMonthFolder('all')}
                     style={{
                       height: '30px',
@@ -25851,7 +25854,7 @@ export default function BenefitCalculator({ onBack }) {
                       <button
                         key={folder.key}
                         type="button"
-                        className={isSelected ? 'calc-filled-white-btn' : ''}
+                        className={isSelected ? 'public-month-folder-btn active calc-filled-white-btn' : 'public-month-folder-btn'}
                         onClick={() => setPublicMonthFolder(folder.key)}
                         style={{
                           height: '30px',
