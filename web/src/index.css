@@ -1565,17 +1565,23 @@ body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) 
 body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(217, 119, 6)"] *,
 body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(180, 83, 9)"],
 body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(180, 83, 9)"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(239, 68, 68)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(180, 83, 9)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(29, 78, 216)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(37, 99, 235)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(59, 130, 246)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(16, 185, 129)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(5, 150, 105)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(2, 132, 199)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(6, 95, 70)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(3, 105, 161)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(120, 53, 15)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(239, 68, 68)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(180, 83, 9)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(29, 78, 216)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(37, 99, 235)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(59, 130, 246)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(16, 185, 129)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(5, 150, 105)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(2, 132, 199)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(6, 95, 70)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(3, 105, 161)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(120, 53, 15)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgba(0, 0, 0, 0.35)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgba(0, 0, 0, 0.3)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) div[style*="background: rgb(6, 95, 70)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) div[style*="background: rgb(3, 105, 161)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) div[style*="background: rgb(120, 53, 15)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) div[style*="background: rgb(180, 83, 9)"],
 body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(30, 58, 138"],
 body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(30, 58, 138"] *,
 body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(5, 150, 105"],
@@ -1676,6 +1682,55 @@ body.theme-light #root button.public-month-folder-btn span.calc-tab-count-badge,
 body.theme-light #root button.public-month-folder-btn.active span.calc-tab-count-badge,
 .theme-light button.public-month-folder-btn.active span.calc-tab-count-badge {
   background: rgba(0, 0, 0, 0.36) !important;
+  color: #ffffff !important;
+}
+
+/* 밝은 테마: 버전 배지(밝은 시안) · 에메랄드/앰버 CTA 버튼·STEP 배지 WCAG AA+ 고대비 보강 */
+body.theme-light #root span[style*="color: rgb(56, 189, 248)"],
+.theme-light span[style*="color: rgb(56, 189, 248)"] {
+  color: #0369a1 !important;
+  background: #e0f2fe !important;
+  border-color: #7dd3fc !important;
+}
+
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, span)[style*="linear-gradient(135deg, rgb(217, 119, 6), rgb(245, 158, 11))"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, span)[style*="linear-gradient(135deg, rgb(245, 158, 11)"] {
+  background: linear-gradient(135deg, #b45309 0%, #92400e 100%) !important;
+  color: #ffffff !important;
+}
+
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, span)[style*="linear-gradient(135deg, rgb(16, 185, 129), rgb(5, 150, 105))"] {
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
+  color: #ffffff !important;
+}
+
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, span)[style*="linear-gradient(135deg, rgb(16, 185, 129), rgb(5, 150, 105))"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, span)[style*="linear-gradient(135deg, rgb(217, 119, 6), rgb(245, 158, 11))"] * {
+  color: #ffffff !important;
+}
+
+body.theme-light #root .glass-panel button.calc-mode-btn-active[style*="16, 185, 129"],
+body.theme-light #root .glass-panel button.calc-mode-btn-active[style*="5, 150, 105"] {
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
+  border-color: #065f46 !important;
+}
+
+/* 밝은 테마: 다크 솔리드 뱃지(쇼핑 활용형·안전 추천형·카드값 최소화형·반영 중·현재 선택됨) 순백색 텍스트 최우선 강제 */
+body.theme-light #root .glass-panel span[style*="background: rgb(6, 95, 70)"],
+body.theme-light #root .glass-panel span[style*="background: rgb(3, 105, 161)"],
+body.theme-light #root .glass-panel span[style*="background: rgb(120, 53, 15)"],
+body.theme-light #root .glass-panel span[style*="background: rgb(180, 83, 9)"],
+body.theme-light #root .glass-panel span[style*="background: rgba(0, 0, 0, 0.35)"],
+body.theme-light #root .glass-panel span[style*="background: rgba(0, 0, 0, 0.3)"],
+body.theme-light #root .calc-modal-dialog span[style*="background: rgb(6, 95, 70)"],
+body.theme-light #root .calc-modal-dialog span[style*="background: rgb(3, 105, 161)"],
+body.theme-light #root .calc-modal-dialog span[style*="background: rgb(120, 53, 15)"],
+body.theme-light #root .calc-modal-dialog span[style*="background: rgb(180, 83, 9)"] {
+  color: #ffffff !important;
+}
+
+body.theme-light #root .glass-panel span[style*="background: rgb(16, 185, 129)"] {
+  background: #047857 !important;
   color: #ffffff !important;
 }
 

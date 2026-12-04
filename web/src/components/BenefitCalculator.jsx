@@ -19767,7 +19767,7 @@ export default function BenefitCalculator({ onBack }) {
                     >
                       <span>🏬 갤러리아 백화점</span>
                       {mixedChannelType === 'dept' && (
-                        <span style={{ fontSize: '0.68rem', background: 'rgba(0,0,0,0.35)', padding: '1px 5px', borderRadius: '4px', color: '#fde68a' }}>
+                        <span className="calc-force-white-text" style={{ fontSize: '0.68rem', background: 'rgba(0,0,0,0.35)', padding: '1px 5px', borderRadius: '4px', color: '#fde68a' }}>
                           반영 중
                         </span>
                       )}
@@ -19792,7 +19792,7 @@ export default function BenefitCalculator({ onBack }) {
                     >
                       <span>🏪 진주본점</span>
                       {mixedChannelType === 'road' && (
-                        <span style={{ fontSize: '0.68rem', background: 'rgba(0,0,0,0.35)', padding: '1px 5px', borderRadius: '4px', color: '#93c5fd' }}>
+                        <span className="calc-force-white-text" style={{ fontSize: '0.68rem', background: 'rgba(0,0,0,0.35)', padding: '1px 5px', borderRadius: '4px', color: '#93c5fd' }}>
                           반영 중
                         </span>
                       )}
@@ -20395,7 +20395,7 @@ export default function BenefitCalculator({ onBack }) {
                                   <span style={{ fontSize: '0.86rem', fontWeight: 900, color: '#6ee7b7' }}>
                                     💰 1. 전부 적립 플랜
                                   </span>
-                                  <span style={{ fontSize: '0.66rem', background: '#065f46', color: '#a7f3d0', padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
+                                  <span className="calc-force-white-text" style={{ fontSize: '0.66rem', background: '#065f46', color: '#a7f3d0', padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
                                     쇼핑 활용형 🔥
                                   </span>
                                 </div>
@@ -20464,7 +20464,7 @@ export default function BenefitCalculator({ onBack }) {
                                   <span style={{ fontSize: '0.86rem', fontWeight: 900, color: '#7dd3fc' }}>
                                     🛡️ 2. 부분 차감 플랜
                                   </span>
-                                  <span style={{ fontSize: '0.66rem', background: '#0369a1', color: '#bae6fd', padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
+                                  <span className="calc-force-white-text" style={{ fontSize: '0.66rem', background: '#0369a1', color: '#bae6fd', padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
                                     안전 추천형 ⭐
                                   </span>
                                 </div>
@@ -20542,7 +20542,7 @@ export default function BenefitCalculator({ onBack }) {
                                   <span style={{ fontSize: '0.86rem', fontWeight: 900, color: '#fde68a' }}>
                                     ⚡ 3. 전부 차감 플랜
                                   </span>
-                                  <span style={{ fontSize: '0.66rem', background: '#78350f', color: '#fde68a', padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
+                                  <span className="calc-force-white-text" style={{ fontSize: '0.66rem', background: '#78350f', color: '#fde68a', padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
                                     카드값 최소화형 💥
                                   </span>
                                 </div>
