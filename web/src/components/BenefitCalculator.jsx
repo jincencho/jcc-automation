@@ -17944,30 +17944,6 @@ export default function BenefitCalculator({ onBack }) {
         <div style={{ display: 'inline-flex', gap: '0.42rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <button
             type="button"
-            onClick={handleResetAll}
-            title="입력된 모든 값을 초기화합니다."
-            style={{
-              height: '38px',
-              padding: '0 0.78rem',
-              borderRadius: '8px',
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.14)',
-              color: '#cbd5e1',
-              cursor: 'pointer',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              whiteSpace: 'nowrap',
-              boxSizing: 'border-box',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <RotateCcw size={13} /> 초기화
-          </button>
-          <button
-            type="button"
             className="customer-survey-trigger-btn"
             onClick={() => openCustomerSurvey()}
             title="혼수·이사·신규입주 고객 니즈 파악용 감성 문진표 (체크·A4 한장 출력·저장)"
@@ -18235,6 +18211,31 @@ export default function BenefitCalculator({ onBack }) {
                 }}
               />
               <span>동기화</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleResetAll}
+              title="입력된 모든 값을 초기화합니다."
+              style={{
+                height: '32px',
+                padding: '0 0.72rem',
+                borderRadius: '6px',
+                background: 'rgba(255, 255, 255, 0.06)',
+                border: '1px solid rgba(255, 255, 255, 0.18)',
+                color: '#cbd5e1',
+                cursor: 'pointer',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.32rem',
+                whiteSpace: 'nowrap',
+                boxSizing: 'border-box',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <RotateCcw size={12} />
+              <span>초기화</span>
             </button>
           </div>
         </div>
