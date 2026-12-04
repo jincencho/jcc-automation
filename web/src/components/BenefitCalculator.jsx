@@ -1807,7 +1807,7 @@ export default function BenefitCalculator({ onBack }) {
       const raw = localStorage.getItem(CUSTOMER_SURVEY_DRAFT_KEY);
       if (!raw) return empty;
       const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' ? { ...empty, ...parsed } : empty;
+      return parsed && typeof parsed === 'object' ? { ...empty, ...parsed, consultDate: getLocalTodayString() } : empty;
     } catch {
       return empty;
     }
@@ -1884,9 +1884,15 @@ export default function BenefitCalculator({ onBack }) {
     } catch {}
   };
 
-  // 삼성 인터넷 · 안드로이드 태블릿 화면 회전/리사이즈/전체화면 상태 실시간 동기화 & 당겨서 새로고침 방지
+  // 삼성 인터넷 · 안드로이드 태블릿 화면 회전/리사이즈/전체화면 상태 실시간 동기화 & 당겨서 새로고침 방지 + 열 때 상담일자 오늘 자동 설정
   useEffect(() => {
     if (!showCustomerSurveyModal && !isStandaloneSurveyMode) return;
+    const today = getLocalTodayString();
+    setCustomerSurvey((prev) => {
+      if (prev.consultDate === today) return prev;
+      surveySkipHistoryRef.current = true;
+      return { ...prev, consultDate: today };
+    });
     const handleResize = () => setSurveyViewportW(window.innerWidth);
     const handleFsChange = () => {
       setIsSurveyFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
@@ -1954,6 +1960,23 @@ export default function BenefitCalculator({ onBack }) {
     } catch {
       showTempNotice('⚠️ 이 기기 브라우저에서는 전체화면 API가 제한되어 있습니다. 상단 툴바 숨기기를 이용해 주세요.');
     }
+  };
+
+  // 단계별 입력 모드 진입 시 태블릿/브라우저 화면 꽉찬모드(Fullscreen API) 자동 요청
+  const enterSurveyStepMode = () => {
+    setSurveyViewMode('step');
+    try {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!fsEl) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) {
+          const p = el.requestFullscreen();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        }
+      }
+    } catch {}
   };
 
   // 현재 접속자 권한 레벨 판별 ('lv1': 1번 계산기 전용 | 'lv2': 1+2번 전체 | 'admin': 전체 + 계정관리)
@@ -11026,6 +11049,24 @@ export default function BenefitCalculator({ onBack }) {
               <button
                 type="button"
                 className="no-rainbow-border"
+                onClick={toggleSurveyFullscreen}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid #bae6fd',
+                  background: '#f0f9ff',
+                  color: '#0369a1',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {isSurveyFullscreen ? '⛶ 전체종료' : '⛶ 전체화면'}
+              </button>
+              <button
+                type="button"
+                className="no-rainbow-border"
                 onClick={() => {
                   setSurveyViewMode('a4');
                   setIsSurveyToolbarCollapsed(false);
@@ -12162,9 +12203,9 @@ export default function BenefitCalculator({ onBack }) {
               )}
               <button
                 type="button"
-                onClick={() => setSurveyViewMode('step')}
+                onClick={enterSurveyStepMode}
                 style={toolbarBtnStyle('rgba(16, 185, 129, 0.2)', 'rgba(52, 211, 153, 0.5)', '#a7f3d0')}
-                title="태블릿 가로화면에 맞춘 9단계 순차 입력 모드로 전환합니다"
+                title="태블릿 가로화면에 맞춘 9단계 순차 입력 모드로 꽉 차게 전환합니다"
               >
                 <span>📱 단계별 입력</span>
               </button>
@@ -12271,7 +12312,7 @@ export default function BenefitCalculator({ onBack }) {
               <button
                 type="button"
                 className="no-rainbow-border"
-                onClick={() => setSurveyViewMode('step')}
+                onClick={enterSurveyStepMode}
                 style={{
                   padding: '8px 13px',
                   borderRadius: '999px',
