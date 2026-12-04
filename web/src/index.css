@@ -359,17 +359,17 @@ html {
 }
 
 /* 다크 테마: 클릭·입력 가능한 모든 요소(버튼 · 직접입력 · 금액입력 일체형 · 드롭다운 · 체크박스/라디오)에 선명한 4색 빠른 테두리 적용 (A4 인쇄/출력 시트 내부 제외) */
-.theme-dark button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-dark .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-dark .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-dark .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-dark input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-dark label.calc-clickable-label:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-dark label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-dark label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+.theme-dark button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-dark .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-dark .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-dark .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-dark input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-dark label.calc-clickable-label:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-dark label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-dark label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
   border-width: 1.8px !important;
   border-style: solid !important;
   animation: jcc-rainbow-border 2.85s linear infinite !important;
@@ -399,22 +399,22 @@ html {
   cursor: pointer;
 }
 
-.theme-dark button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-dark .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-dark .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-dark .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-dark input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-dark label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-dark label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
+.theme-dark button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-dark .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-dark .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-dark .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-dark input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-dark label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-dark label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover {
   filter: brightness(1.14);
   animation-duration: 1.65s !important;
 }
 
-.theme-dark button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-dark .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
+.theme-dark button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-dark .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover {
   transform: translateY(-1px);
 }
 
@@ -919,22 +919,22 @@ body.theme-light {
 }
 
 /* 기본 타이포그래피 최고대비 (딥 잉크 블랙 — 단, A4 견적서 시트, 고객 문진표 시트 및 POS 지시서 내부는 원형 색상 강제 고정!) */
-.theme-light h1:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
-.theme-light h2:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
-.theme-light h3:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
-.theme-light h4:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
-.theme-light h5:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
-.theme-light strong:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)),
-.theme-light b:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)) {
+.theme-light h1:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *)),
+.theme-light h2:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *)),
+.theme-light h3:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *)),
+.theme-light h4:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *)),
+.theme-light h5:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *)),
+.theme-light strong:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *)),
+.theme-light b:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *)) {
   color: #020617 !important;
 }
 
-.theme-light p:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)) {
+.theme-light p:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *)) {
   color: #1e293b !important;
   font-weight: 600;
 }
 
-.theme-light .text-secondary:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *)) {
+.theme-light .text-secondary:not(:is(.a4-sheet-wrapper *, .a4-print-sheet *, .a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *)) {
   color: #334155 !important;
 }
 
@@ -1180,40 +1180,40 @@ body.theme-light .a4-manager-card .a4-manager-qr-label {
   }
 }
 
-.theme-light button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light label.calc-clickable-label:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+.theme-light button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light label.calc-clickable-label:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
   border-width: 2.2px !important;
   border-style: solid !important;
   animation: jcc-light-bold-border 2.85s linear infinite !important;
   transition: transform 0.16s ease, filter 0.16s ease !important;
 }
 
-.theme-light label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-.theme-light label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+.theme-light label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+.theme-light label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
   border-radius: 8px;
   padding: 2px 7px;
   cursor: pointer;
 }
 
-.theme-light button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-light .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-light .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-light select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-light .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-light .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-light textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-light label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
-.theme-light label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
+.theme-light button:not(:disabled):not(.no-rainbow-border):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-light .calc-btn-interactive:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-light .calc-select-clickable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-light select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-light .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-light .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-light input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-light textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-light label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover,
+.theme-light label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover {
   animation-duration: 1.65s !important;
 }
 
@@ -1286,109 +1286,109 @@ body.theme-light .a4-manager-card .a4-manager-qr-label {
    ============================================================================ */
 
 /* 1) 흰색·밝은 회색 인라인 텍스트 -> 진한 네이비 블랙(#0f172a) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: white"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #ffffff"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(255, 255, 255)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f8fafc"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(248, 250, 252)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f1f5f9"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(241, 245, 249)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f0f9ff"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(240, 249, 255)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #ecfdf5"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(236, 253, 245)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #e2e8f0"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(226, 232, 240)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #dbeafe"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(219, 234, 254)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)) {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: white"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #ffffff"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(255, 255, 255)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #f8fafc"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(248, 250, 252)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #f1f5f9"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(241, 245, 249)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #f0f9ff"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(240, 249, 255)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #ecfdf5"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(236, 253, 245)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #e2e8f0"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(226, 232, 240)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #dbeafe"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(219, 234, 254)"]:not(:is(.a4-sheet-container *, #pos-cashier-print-area *, #customer-survey-a4-sheet *, .customer-survey-root *, .customer-survey-trigger-btn, .customer-survey-trigger-btn *)) {
   color: #0f172a !important;
 }
 
 /* 2) 중간 회색·보조 인라인 텍스트 -> 선명한 다크 슬레이트(#334155) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #cbd5e1"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(203, 213, 225)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #94a3b8"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(148, 163, 184)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #64748b"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(100, 116, 139)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #cbd5e1"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(203, 213, 225)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #94a3b8"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(148, 163, 184)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #64748b"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(100, 116, 139)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
   color: #334155 !important;
 }
 
 /* 3) 밝은 노란색·골드 인라인 텍스트 -> 고대비 딥 앰버 브라운(#92400e) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #fde68a"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(253, 230, 138)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #fef08a"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(254, 240, 138)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #fef3c7"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(254, 243, 199)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #fcd34d"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(252, 211, 77)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #fbbf24"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(251, 191, 36)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f59e0b"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(245, 158, 11)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #fde047"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(253, 224, 71)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #fde68a"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(253, 230, 138)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #fef08a"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(254, 240, 138)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #fef3c7"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(254, 243, 199)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #fcd34d"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(252, 211, 77)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #fbbf24"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(251, 191, 36)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #f59e0b"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(245, 158, 11)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #fde047"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(253, 224, 71)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
   color: #92400e !important;
 }
 
 /* 4) 밝은 하늘색·블루 인라인 텍스트 -> 고대비 로열 블루(#1e3a8a) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #93c5fd"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(147, 197, 253)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #93c5fa"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(147, 197, 250)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #bfdbfe"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(191, 219, 254)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #bae6fd"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(186, 230, 253)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #7dd3fc"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(125, 211, 252)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #67e8f9"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(103, 232, 249)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #38bdf8"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(56, 189, 248)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #60a5fa"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(96, 165, 250)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #a5f3fc"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(165, 243, 252)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #e0f2fe"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(224, 242, 254)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #93c5fd"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(147, 197, 253)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #93c5fa"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(147, 197, 250)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #bfdbfe"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(191, 219, 254)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #bae6fd"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(186, 230, 253)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #7dd3fc"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(125, 211, 252)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #67e8f9"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(103, 232, 249)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #38bdf8"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(56, 189, 248)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #60a5fa"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(96, 165, 250)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #a5f3fc"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(165, 243, 252)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #e0f2fe"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(224, 242, 254)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
   color: #1d4ed8 !important;
 }
 
 /* 5) 밝은 민트·그린·틸 인라인 텍스트 -> 고대비 딥 에메랄드(#065f46) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #6ee7b7"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(110, 231, 183)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #a7f3d0"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(167, 243, 208)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #86efac"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(134, 239, 172)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #34d399"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(52, 211, 153)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #5eead4"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(94, 234, 212)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #2dd4bf"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(45, 212, 191)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #6ee7b7"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(110, 231, 183)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #a7f3d0"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(167, 243, 208)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #86efac"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(134, 239, 172)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #34d399"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(52, 211, 153)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #5eead4"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(94, 234, 212)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #2dd4bf"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(45, 212, 191)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
   color: #065f46 !important;
 }
 
 /* 6) 밝은 핑크·코랄 레드 인라인 텍스트 -> 고대비 크림슨 레드(#b91c1c) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #fca5a5"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(252, 165, 165)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f87171"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(248, 113, 113)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #f472b6"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(244, 114, 182)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #fca5a5"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(252, 165, 165)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #f87171"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(248, 113, 113)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #f472b6"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(244, 114, 182)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
   color: #b91c1c !important;
 }
 
 /* 7) 밝은 퍼플·인디고 인라인 텍스트 -> 고대비 딥 인디고(#3730a3) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #c7d2fe"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(199, 210, 254)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #d8b4fe"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(216, 180, 254)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: #c084fc"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) [style*="color: rgb(192, 132, 252)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #c7d2fe"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(199, 210, 254)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #d8b4fe"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(216, 180, 254)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: #c084fc"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) [style*="color: rgb(192, 132, 252)"]:not(.a4-sheet-container *):not(#pos-cashier-print-area *) {
   color: #3730a3 !important;
 }
 
@@ -1405,45 +1405,45 @@ body.theme-light :is(.glass-panel, .calc-modal-dialog) [style*="border-bottom: 1
 /* ============================================================================
    LIGHT THEME 상태 뱃지(Badge) & 알약 태그 고대비 스타일 (팝업 · 패널 · 상태바 공통)
    ============================================================================ */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(212, 175, 55"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(245, 158, 11"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(251, 191, 36"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(217, 119, 6"] {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(212, 175, 55"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(245, 158, 11"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(251, 191, 36"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(217, 119, 6"] {
   background: #fef3c7 !important;
   border: 1.5px solid #d97706 !important;
   color: #92400e !important;
   font-weight: 800 !important;
 }
 
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(16, 185, 129"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(52, 211, 153"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(20, 184, 166"] {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(16, 185, 129"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(52, 211, 153"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(20, 184, 166"] {
   background: #d1fae5 !important;
   border: 1.5px solid #059669 !important;
   color: #065f46 !important;
   font-weight: 800 !important;
 }
 
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(37, 99, 235"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(59, 130, 246"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(56, 189, 248"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(14, 165, 233"] {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(37, 99, 235"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(59, 130, 246"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(56, 189, 248"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(14, 165, 233"] {
   background: #dbeafe !important;
   border: 1.5px solid #2563eb !important;
   color: #1e3a8a !important;
   font-weight: 800 !important;
 }
 
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(99, 102, 241"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(168, 85, 247"] {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(99, 102, 241"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(168, 85, 247"] {
   background: #e0e7ff !important;
   border: 1.5px solid #4f46e5 !important;
   color: #312e81 !important;
   font-weight: 800 !important;
 }
 
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(255, 255, 255"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="background: rgba(148, 163, 184"] {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(255, 255, 255"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) span[style*="background: rgba(148, 163, 184"] {
   background: #e2e8f0 !important;
   border: 1.5px solid #64748b !important;
   color: #1e293b !important;
@@ -1455,11 +1455,11 @@ body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) span[style*="b
    ============================================================================ */
 
 /* A. 무채색/투명/어두운 배경의 기본·보조 버튼 (설정백업, 설정복원, 취소, 닫기, 확인, 비밀번호표시, 비활성 탭 등) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(15, 23, 42"]:not(#customer-survey-a4-sheet *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgb(15, 23, 42)"]:not(#customer-survey-a4-sheet *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(255, 255, 255"]:not(#customer-survey-a4-sheet *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(255,255,255"]:not(#customer-survey-a4-sheet *),
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: transparent"]:not(#customer-survey-a4-sheet *) {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, label)[style*="background: rgba(15, 23, 42"]:not(:is(#customer-survey-a4-sheet *, .customer-survey-root *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, label)[style*="background: rgb(15, 23, 42)"]:not(:is(#customer-survey-a4-sheet *, .customer-survey-root *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, label)[style*="background: rgba(255, 255, 255"]:not(:is(#customer-survey-a4-sheet *, .customer-survey-root *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, label)[style*="background: rgba(255,255,255"]:not(:is(#customer-survey-a4-sheet *, .customer-survey-root *)),
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) button[style*="background: transparent"]:not(:is(#customer-survey-a4-sheet *, .customer-survey-root *)) {
   background: #f1f5f9 !important;
   border: 1.5px solid #475569 !important;
   color: #0f172a !important;
@@ -1467,137 +1467,137 @@ body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*=
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
 }
 
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(15, 23, 42"]:not(#customer-survey-a4-sheet *):hover,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, label)[style*="background: rgba(255, 255, 255"]:not(#customer-survey-a4-sheet *):hover,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: transparent"]:not(#customer-survey-a4-sheet *):hover {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, label)[style*="background: rgba(15, 23, 42"]:not(:is(#customer-survey-a4-sheet *, .customer-survey-root *)):hover,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, label)[style*="background: rgba(255, 255, 255"]:not(:is(#customer-survey-a4-sheet *, .customer-survey-root *)):hover,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) button[style*="background: transparent"]:not(:is(#customer-survey-a4-sheet *, .customer-survey-root *)):hover {
   background: #e2e8f0 !important;
   border-color: #0f172a !important;
   color: #020617 !important;
 }
 
 /* B. 골드/앰버 계열 버튼 (계정·권한 관리, 화면잠금, 덮어쓰기, 일반구매 모델추가, 상품권 추가, 활성 혼수/입주 탭 등) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="linear-gradient(135deg, rgba(212, 175, 55"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="linear-gradient(135deg, rgba(245, 158, 11"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(245, 158, 11"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(212, 175, 55"] {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="linear-gradient(135deg, rgba(212, 175, 55"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="linear-gradient(135deg, rgba(245, 158, 11"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(245, 158, 11"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(212, 175, 55"] {
   background: #fef3c7 !important;
   border: 2px solid #b45309 !important;
   color: #78350f !important;
   font-weight: 800 !important;
   box-shadow: 0 2px 6px rgba(180, 83, 9, 0.18) !important;
 }
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="linear-gradient(135deg, rgba(212, 175, 55"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="linear-gradient(135deg, rgba(245, 158, 11"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(245, 158, 11"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(212, 175, 55"] * {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="linear-gradient(135deg, rgba(212, 175, 55"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="linear-gradient(135deg, rgba(245, 158, 11"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(245, 158, 11"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(212, 175, 55"] * {
   color: #78350f !important;
 }
 
 /* C. 블루/스카이 계열 버튼 (클라우드 동기화, ID/PW 수정, 불러오기, 공용전환, 최신기능 업데이트, 파일 다운로드, QR 페이지 열기 등) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(56, 189, 248"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(59, 130, 246"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(37, 99, 235"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(14, 165, 233"] {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(56, 189, 248"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(59, 130, 246"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(37, 99, 235"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(14, 165, 233"] {
   background: #dbeafe !important;
   border: 2px solid #1d4ed8 !important;
   color: #1e3a8a !important;
   font-weight: 800 !important;
   box-shadow: 0 2px 6px rgba(29, 78, 216, 0.15) !important;
 }
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(56, 189, 248"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(59, 130, 246"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(37, 99, 235"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(14, 165, 233"] * {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(56, 189, 248"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(59, 130, 246"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(37, 99, 235"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(14, 165, 233"] * {
   color: #1e3a8a !important;
 }
 
 /* D. 그린/에메랄드 계열 버튼 (동기화, 견적 저장, 견적서 바로보기, 케어서비스 추가, 신규 아이디 신청하기 등) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(16, 185, 129"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(52, 211, 153"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(20, 184, 166"] {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(16, 185, 129"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(52, 211, 153"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(20, 184, 166"] {
   background: #d1fae5 !important;
   border: 2px solid #047857 !important;
   color: #064e3b !important;
   font-weight: 800 !important;
   box-shadow: 0 2px 6px rgba(4, 120, 87, 0.15) !important;
 }
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(16, 185, 129"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(52, 211, 153"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(20, 184, 166"] * {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(16, 185, 129"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(52, 211, 153"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(20, 184, 166"] * {
   color: #064e3b !important;
 }
 
 /* E. 레드/코랄 계열 버튼 (반려, 삭제, 로그아웃, 잠금 등) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(239, 68, 68"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(236, 72, 153"] {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(239, 68, 68"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(236, 72, 153"] {
   background: #fee2e2 !important;
   border: 2px solid #dc2626 !important;
   color: #991b1b !important;
   font-weight: 800 !important;
 }
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(239, 68, 68"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, a, label)[style*="background: rgba(236, 72, 153"] * {
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(239, 68, 68"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, a, label)[style*="background: rgba(236, 72, 153"] * {
   color: #991b1b !important;
 }
 
 /* F. 솔리드 컬러 및 솔리드 그라데이션 메인 CTA 버튼 & 활성 탭 & 솔리드 뱃지 -> 순백색(#ffffff) 텍스트 최우선 보존 (브라우저 rgb 직렬화 완벽 대응) */
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) .btn-primary,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) .btn-primary *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) .calc-service-reflect-toggle.active,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) .calc-service-reflect-toggle.active *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="linear-gradient(135deg, rgb("],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="linear-gradient(135deg, rgb("] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="linear-gradient(135deg, #"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="linear-gradient(135deg, #"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(16, 185, 129)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(16, 185, 129)"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(5, 150, 105)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(5, 150, 105)"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(59, 130, 246)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(59, 130, 246)"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(37, 99, 235)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(37, 99, 235)"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(29, 78, 216)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(29, 78, 216)"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(2, 132, 199)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(2, 132, 199)"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(217, 119, 6)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(217, 119, 6)"] *,
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(180, 83, 9)"],
-body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) button[style*="background: rgb(180, 83, 9)"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(239, 68, 68)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(180, 83, 9)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(29, 78, 216)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(37, 99, 235)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(59, 130, 246)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(16, 185, 129)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(5, 150, 105)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(2, 132, 199)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(6, 95, 70)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(3, 105, 161)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgb(120, 53, 15)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgba(0, 0, 0, 0.35)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) span[style*="background: rgba(0, 0, 0, 0.3)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) div[style*="background: rgb(6, 95, 70)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) div[style*="background: rgb(3, 105, 161)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) div[style*="background: rgb(120, 53, 15)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) div[style*="background: rgb(180, 83, 9)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(30, 58, 138"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(30, 58, 138"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(5, 150, 105"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(5, 150, 105"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(30, 58, 138)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(30, 58, 138)"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(59, 130, 246)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(59, 130, 246)"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(16, 185, 129)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(16, 185, 129)"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(5, 150, 105)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(5, 150, 105)"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(217, 119, 6)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(217, 119, 6)"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(245, 158, 11)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print, .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(245, 158, 11)"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) .btn-primary,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) .btn-primary *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) .calc-service-reflect-toggle.active,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) .calc-service-reflect-toggle.active *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="linear-gradient(135deg, rgb("],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="linear-gradient(135deg, rgb("] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="linear-gradient(135deg, #"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="linear-gradient(135deg, #"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(16, 185, 129)"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(16, 185, 129)"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(5, 150, 105)"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(5, 150, 105)"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(59, 130, 246)"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(59, 130, 246)"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(37, 99, 235)"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(37, 99, 235)"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(29, 78, 216)"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(29, 78, 216)"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(2, 132, 199)"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(2, 132, 199)"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(217, 119, 6)"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(217, 119, 6)"] *,
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(180, 83, 9)"],
+body.theme-light :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) button[style*="background: rgb(180, 83, 9)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(239, 68, 68)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(180, 83, 9)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(29, 78, 216)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(37, 99, 235)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(59, 130, 246)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(16, 185, 129)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(5, 150, 105)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(2, 132, 199)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(6, 95, 70)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(3, 105, 161)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgb(120, 53, 15)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgba(0, 0, 0, 0.35)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) span[style*="background: rgba(0, 0, 0, 0.3)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) div[style*="background: rgb(6, 95, 70)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) div[style*="background: rgb(3, 105, 161)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) div[style*="background: rgb(120, 53, 15)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) div[style*="background: rgb(180, 83, 9)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(30, 58, 138"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(30, 58, 138"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(5, 150, 105"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgba(5, 150, 105"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(30, 58, 138)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(30, 58, 138)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(59, 130, 246)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(59, 130, 246)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(16, 185, 129)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(16, 185, 129)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(5, 150, 105)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(5, 150, 105)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(217, 119, 6)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(217, 119, 6)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(245, 158, 11)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root), .theme-light) :is(button, span, a)[style*="linear-gradient(135deg, rgb(245, 158, 11)"] *,
 body.theme-light #root .glass-panel button.calc-mode-btn-active,
 body.theme-light #root .glass-panel button.calc-mode-btn-active *,
 body.theme-light #root .glass-panel button.calc-mode-btn-active span[style],
@@ -1609,14 +1609,14 @@ body.theme-light #root .customer-survey-trigger-btn,
 body.theme-light #root .customer-survey-trigger-btn *,
 body.theme-light #root .glass-panel .calc-force-white-text,
 body.theme-light #root .glass-panel span.calc-force-white-text[style],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(16, 185, 129)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(16, 185, 129)"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(5, 150, 105)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(5, 150, 105)"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(37, 99, 235)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(37, 99, 235)"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(59, 130, 246)"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) button[style*="background: rgb(59, 130, 246)"] * {
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) button[style*="background: rgb(16, 185, 129)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) button[style*="background: rgb(16, 185, 129)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) button[style*="background: rgb(5, 150, 105)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) button[style*="background: rgb(5, 150, 105)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) button[style*="background: rgb(37, 99, 235)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) button[style*="background: rgb(37, 99, 235)"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) button[style*="background: rgb(59, 130, 246)"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) button[style*="background: rgb(59, 130, 246)"] * {
   color: #ffffff !important;
 }
 
@@ -1693,19 +1693,19 @@ body.theme-light #root span[style*="color: rgb(56, 189, 248)"],
   border-color: #7dd3fc !important;
 }
 
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, span)[style*="linear-gradient(135deg, rgb(217, 119, 6), rgb(245, 158, 11))"],
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, span)[style*="linear-gradient(135deg, rgb(245, 158, 11)"] {
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, span)[style*="linear-gradient(135deg, rgb(217, 119, 6), rgb(245, 158, 11))"],
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, span)[style*="linear-gradient(135deg, rgb(245, 158, 11)"] {
   background: linear-gradient(135deg, #b45309 0%, #92400e 100%) !important;
   color: #ffffff !important;
 }
 
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, span)[style*="linear-gradient(135deg, rgb(16, 185, 129), rgb(5, 150, 105))"] {
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, span)[style*="linear-gradient(135deg, rgb(16, 185, 129), rgb(5, 150, 105))"] {
   background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
   color: #ffffff !important;
 }
 
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, span)[style*="linear-gradient(135deg, rgb(16, 185, 129), rgb(5, 150, 105))"] *,
-body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print) :is(button, span)[style*="linear-gradient(135deg, rgb(217, 119, 6), rgb(245, 158, 11))"] * {
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, span)[style*="linear-gradient(135deg, rgb(16, 185, 129), rgb(5, 150, 105))"] *,
+body.theme-light #root :is(.glass-panel, .calc-modal-dialog, .no-print:not(.customer-survey-root)) :is(button, span)[style*="linear-gradient(135deg, rgb(217, 119, 6), rgb(245, 158, 11))"] * {
   color: #ffffff !important;
 }
 
@@ -1761,9 +1761,9 @@ body.theme-light #customer-survey-a4-sheet,
   color: #1e293b !important;
 }
 
-.theme-light .no-print button[style*="background: rgba(255, 255, 255, 0.05)"],
-.theme-light .no-print button[style*="background: rgba(255, 255, 255, 0.06)"],
-.theme-light .no-print button[style*="background: rgba(255, 255, 255, 0.08)"] {
+.theme-light .no-print:not(.customer-survey-root) button[style*="background: rgba(255, 255, 255, 0.05)"],
+.theme-light .no-print:not(.customer-survey-root) button[style*="background: rgba(255, 255, 255, 0.06)"],
+.theme-light .no-print:not(.customer-survey-root) button[style*="background: rgba(255, 255, 255, 0.08)"] {
   background: #ffffff !important;
   border: 1.5px solid #64748b !important;
   color: #0f172a !important;
@@ -1771,25 +1771,25 @@ body.theme-light #customer-survey-a4-sheet,
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
 }
 
-.theme-light .no-print button[style*="background: rgba(255, 255, 255, 0.05)"]:hover,
-.theme-light .no-print button[style*="background: rgba(255, 255, 255, 0.06)"]:hover {
+.theme-light .no-print:not(.customer-survey-root) button[style*="background: rgba(255, 255, 255, 0.05)"]:hover,
+.theme-light .no-print:not(.customer-survey-root) button[style*="background: rgba(255, 255, 255, 0.06)"]:hover {
   background: #f1f5f9 !important;
   border-color: #1e293b !important;
 }
 
 /* 하단 플로팅 바 (Light Theme에서도 선명하게 대비 유지) */
-.theme-light > .no-print[style*="position: fixed"] {
+.theme-light > .no-print:not(.customer-survey-root)[style*="position: fixed"] {
   background: rgba(255, 255, 255, 0.96) !important;
   border: 2px solid #1d4ed8 !important;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22) !important;
 }
 
-.theme-light > .no-print[style*="position: fixed"] span[style*="color: rgb(241, 245, 249)"],
-.theme-light > .no-print[style*="position: fixed"] span[style*="color: #f1f5f9"] {
+.theme-light > .no-print:not(.customer-survey-root)[style*="position: fixed"] span[style*="color: rgb(241, 245, 249)"],
+.theme-light > .no-print:not(.customer-survey-root)[style*="position: fixed"] span[style*="color: #f1f5f9"] {
   color: #0f172a !important;
 }
 
-.theme-light > .no-print[style*="position: fixed"] span[style*="color: rgb(148, 163, 184)"] {
+.theme-light > .no-print:not(.customer-survey-root)[style*="position: fixed"] span[style*="color: rgb(148, 163, 184)"] {
   color: #475569 !important;
 }
 
@@ -3212,7 +3212,7 @@ body.theme-light #customer-survey-a4-sheet,
 #pos-cashier-print-area,
 #pos-cashier-print-area *,
 #customer-survey-a4-sheet,
-#customer-survey-a4-sheet *,
+#customer-survey-a4-sheet *, .customer-survey-root *,
 .pos-sheet-light-mode,
 .pos-sheet-light-mode *,
 .a4-print-sheet,
@@ -3244,7 +3244,7 @@ body.theme-light #customer-survey-a4-sheet,
     forced-color-adjust: none !important;
   }
   #pos-cashier-print-area *,
-  #customer-survey-a4-sheet *,
+  #customer-survey-a4-sheet *, .customer-survey-root *,
   .pos-sheet-light-mode *,
   .a4-print-sheet *,
   .a4-sheet-wrapper * {

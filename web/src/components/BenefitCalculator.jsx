@@ -12052,7 +12052,7 @@ export default function BenefitCalculator({ onBack }) {
       <div
         role="dialog"
         aria-modal="true"
-        className="no-print"
+        className="no-print customer-survey-root"
         style={{
           position: 'fixed',
           inset: 0,
@@ -12069,7 +12069,7 @@ export default function BenefitCalculator({ onBack }) {
         }}
       >
         <div
-          className="calc-modal-dialog"
+          className="customer-survey-modal-shell"
           onClick={(e) => e.stopPropagation()}
           style={{
             background: '#0f172a',
@@ -13408,6 +13408,7 @@ export default function BenefitCalculator({ onBack }) {
         {/* 태블릿·PC 확대 고객 서명 패드 모달 */}
         {showSurveySigModal && (
           <div
+            className="customer-survey-root"
             role="dialog"
             aria-modal="true"
             aria-label="고객 확대 서명 패드"
