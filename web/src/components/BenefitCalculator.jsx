@@ -15657,7 +15657,7 @@ export default function BenefitCalculator({ onBack }) {
                       </div>
                       <div style={{ background: '#ffffff', padding: '0.45rem', borderRadius: '6px', border: '1px solid #f1f5f9' }}>
                         <strong style={{ color: '#0f172a', display: 'block', marginBottom: '2px' }}>[2] 캐시백 / 상품권 지급</strong>
-                        행사 기준 증빙 완료 후 익월(삼성AI구독 캐시백은 설치후 차차월 5~7일) 지정 계좌 및 모바일 지급
+                        행사 기준 증빙 완료 후 익월(삼성캐시백은 설치후 차차월 5~7일 · 환불센터 : 1688-3091) 지정 계좌 및 모바일 지급
                       </div>
                       <div style={{ background: '#ffffff', padding: '0.45rem', borderRadius: '6px', border: '1px solid #f1f5f9' }}>
                         <strong style={{ color: '#0f172a', display: 'block', marginBottom: '2px' }}>[3] 구독 전용 케어 보장</strong>
@@ -17372,9 +17372,9 @@ export default function BenefitCalculator({ onBack }) {
                       <div className="a4-benefit-row" style={{ alignItems: 'center' }}>
                         <span style={{ fontSize: '0.78rem' }}>
                           <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
-                          <strong style={{ fontWeight: 900, color: '#0f172a' }}>삼성AI구독 캐시백</strong>
+                          <strong style={{ fontWeight: 900, color: '#0f172a' }}>삼성캐시백</strong>
                           <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 500, marginLeft: '4px' }}>
-                            (설치후 차차월 5~7일 지급)
+                            (환불센터 : 1688-3091)
                           </span>
                         </span>
                         <strong className="a4-minus-blue" style={{ fontSize: '0.84rem', fontWeight: 900 }}>
@@ -17461,7 +17461,7 @@ export default function BenefitCalculator({ onBack }) {
                         )}
                         {includeServiceInFinal && subServiceTotal > 0 && (
                           <span style={{ fontSize: '0.65rem', color: '#0284c7', fontWeight: 600, letterSpacing: '-0.2px' }}>
-                            (서비스혜택 {formatWon(subServiceTotal)} 반영)
+                            (구독서비스혜택 {formatWon(subServiceTotal)} 반영)
                           </span>
                         )}
                         {applyExtraToFinal && totalExtraAffiliateDiscount > 0 && (
