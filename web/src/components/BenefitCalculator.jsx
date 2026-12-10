@@ -2021,6 +2021,8 @@ export default function BenefitCalculator({ onBack }) {
   const DEFAULT_MIXED_SUB_ITEMS = [
     {
       id: 1,
+      productCategory: '',
+      serviceModelCode: '',
       name: '',
       quantity: 1,
       months: 72,
@@ -2126,6 +2128,8 @@ export default function BenefitCalculator({ onBack }) {
         ...prev,
         {
           id: nextId,
+          productCategory: '',
+          serviceModelCode: '',
           name: '',
           quantity: 1,
           months: 72,
@@ -2143,7 +2147,59 @@ export default function BenefitCalculator({ onBack }) {
     });
   };
   const handleUpdateMixedSubItem = (id, field, value) => {
-    setMixedSubItems((prev) => prev.map((it) => (it.id === id ? { ...it, [field]: value } : it)));
+    setMixedSubItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== id) return it;
+        const updated = { ...it, [field]: value };
+        const cat = updated.productCategory || getCategoryFromCode(updated.serviceModelCode);
+        if (cat && (field === 'baseMonthlyFee' || field === 'discountMonthlyFee' || field === 'prepay' || field === 'months')) {
+          const m = Number(updated.months) || 72;
+          const prepay = Number(updated.prepay) || 0;
+          const baseFee = Number(updated.baseMonthlyFee) || Number(updated.discountMonthlyFee) || 0;
+          const computedTotal = (baseFee * m) + prepay;
+          const repairItem = getFreeRepairItemByProductAndPrice(cat, computedTotal);
+          if (repairItem) {
+            updated.serviceModelCode = repairItem.code;
+            updated.freeRepairFee = repairItem.fee;
+            if (repairItem.isMobile !== undefined) updated.isMobile = repairItem.isMobile;
+          }
+        }
+        return updated;
+      })
+    );
+  };
+  const handleSelectMixedSubCategory = (itemId, category) => {
+    setMixedSubItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== itemId) return it;
+        if (!category) {
+          return { ...it, productCategory: '', serviceModelCode: '' };
+        }
+        const m = Number(it.months) || 72;
+        const prepay = Number(it.prepay) || 0;
+        const baseFee = Number(it.baseMonthlyFee) || Number(it.discountMonthlyFee) || 0;
+        const computedTotal = (baseFee * m) + prepay;
+        const repairItem = getFreeRepairItemByProductAndPrice(category, computedTotal);
+        const isMobileItem = Boolean(
+          (repairItem && repairItem.isMobile) ||
+          it.isMobile ||
+          category.includes('노트북') ||
+          category.includes('태블릿')
+        );
+        const patch = {
+          productCategory: category,
+          isMobile: isMobileItem
+        };
+        if (repairItem) {
+          patch.serviceModelCode = repairItem.code;
+          patch.freeRepairFee = repairItem.fee;
+        }
+        if (!it.name || it.name.trim() === '' || SIMPLIFIED_PRODUCT_LIST.some((sp) => sp.name === it.name.trim())) {
+          patch.name = category.slice(0, 15);
+        }
+        return { ...it, ...patch };
+      })
+    );
   };
   const handleRemoveMixedSubItem = (id) => {
     setMixedSubItems((prev) => (prev.length > 1 ? prev.filter((it) => it.id !== id) : prev));
@@ -2571,6 +2627,7 @@ export default function BenefitCalculator({ onBack }) {
         ...prev,
         {
           id: nextId,
+          productCategory: '',
           name: '',
           quantity: 1,
           months: 72,
@@ -21543,6 +21600,34 @@ export default function BenefitCalculator({ onBack }) {
                               <RefreshCw size={11} /> 재설치
                             </span>
                           )}
+                          <select
+                            value={item.productCategory || getCategoryFromCode(item.serviceModelCode) || ''}
+                            onChange={(e) => handleSelectMixedSubCategory(item.id, e.target.value)}
+                            title="구독 품목 선택 (품목명 및 무상수리 월 이용료 자동 반영)"
+                            className="calc-select-clickable"
+                            style={{
+                              width: '160px',
+                              maxWidth: '38%',
+                              height: '38px',
+                              borderRadius: '8px',
+                              background: '#0f172a',
+                              border: (item.productCategory || item.serviceModelCode) ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.2)',
+                              color: (item.productCategory || item.serviceModelCode) ? '#93c5fd' : '#cbd5e1',
+                              fontSize: '0.8rem',
+                              fontWeight: 700,
+                              padding: '0 1.8rem 0 0.55rem',
+                              cursor: 'pointer',
+                              outline: 'none',
+                              flexShrink: 0
+                            }}
+                          >
+                            <option value="">품목 선택</option>
+                            {SIMPLIFIED_PRODUCT_LIST.map((prod) => (
+                              <option key={prod.id} value={prod.id}>
+                                {prod.name}
+                              </option>
+                            ))}
+                          </select>
                           <input
                             type="text"
                             maxLength={15}
