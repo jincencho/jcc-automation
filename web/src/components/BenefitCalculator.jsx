@@ -15505,6 +15505,22 @@ export default function BenefitCalculator({ onBack }) {
                   </footer>
                 );
               })()}
+
+              {showManager && (
+                <p
+                  className="a4-disclaimer"
+                  style={{
+                    margin: 0,
+                    fontSize: '0.66rem',
+                    color: '#475569',
+                    fontWeight: 600,
+                    textAlign: 'center',
+                    lineHeight: 1.3
+                  }}
+                >
+                  ※ 구독료는 제품 설치 후 청구되며, 첫 달은 일할 계산되어 안내된 청구료 및 청구할인 내용과 다를 수 있습니다.
+                </p>
+              )}
             </div>
           );
 
@@ -15657,7 +15673,7 @@ export default function BenefitCalculator({ onBack }) {
                       </div>
                       <div style={{ background: '#ffffff', padding: '0.45rem', borderRadius: '6px', border: '1px solid #f1f5f9' }}>
                         <strong style={{ color: '#0f172a', display: 'block', marginBottom: '2px' }}>[2] 캐시백 / 상품권 지급</strong>
-                        행사 기준 증빙 완료 후 익월(삼성캐시백은 설치후 차차월 5~7일 · 환불센터 : 1688-3091) 지정 계좌 및 모바일 지급
+                        행사 기준 증빙 완료 후 익월(삼성캐시백은 설치후 차차월 5~7일 환불센터 1688-3091) 지정 계좌 및 모바일 지급
                       </div>
                       <div style={{ background: '#ffffff', padding: '0.45rem', borderRadius: '6px', border: '1px solid #f1f5f9' }}>
                         <strong style={{ color: '#0f172a', display: 'block', marginBottom: '2px' }}>[3] 구독 전용 케어 보장</strong>
@@ -17374,7 +17390,7 @@ export default function BenefitCalculator({ onBack }) {
                           <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
                           <strong style={{ fontWeight: 900, color: '#0f172a' }}>삼성캐시백</strong>
                           <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 500, marginLeft: '4px' }}>
-                            (환불센터 : 1688-3091)
+                            (설치후 차차월 5~7일 환불센터 1688-3091)
                           </span>
                         </span>
                         <strong className="a4-minus-blue" style={{ fontSize: '0.84rem', fontWeight: 900 }}>
