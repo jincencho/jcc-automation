@@ -2056,8 +2056,9 @@ export default function BenefitCalculator({ onBack }) {
   const [mixedChannelType, setMixedChannelType] = useState('dept'); // 'dept': 백화점 | 'road': 로드샵
   const [mixedDeptDiscount, setMixedDeptDiscount] = useState(0); // 하위 호환용
   const [mixedDeptCardDiscount, setMixedDeptCardDiscount] = useState(0); // ① 제휴카드 청구할인
-  const [mixedDeptVoucherDiscount, setMixedDeptVoucherDiscount] = useState(0); // ② 상품권(G캐시)
-  const [mixedDeptVoucherMode, setMixedDeptVoucherMode] = useState('instant'); // 'instant': 결제 즉시 차감 | 'reward': 적립 후 고객 사용
+  const [mixedDeptVoucherDiscount, setMixedDeptVoucherDiscount] = useState(0); // ② 상품권(G캐시) 즉시차감/전액적립 금액
+  const [mixedDeptVoucherReward, setMixedDeptVoucherReward] = useState(0); // ②-2 부분차감 시 잔여 G캐시 적립분 (고객 사용분)
+  const [mixedDeptVoucherMode, setMixedDeptVoucherMode] = useState('instant'); // 'instant' | 'partial' | 'full' | 'reward'
   const [mixedDeptDiscountNote, setMixedDeptDiscountNote] = useState('');
   const [mixedDeptDiscountProof, setMixedDeptDiscountProof] = useState(true);
 
@@ -5264,17 +5265,22 @@ export default function BenefitCalculator({ onBack }) {
     setMixedDeptCardDiscount(deptEnginePlan.totalCardDiscount);
     setMixedDeptDiscount(deptEnginePlan.totalCardDiscount);
     const isDeduct = deptStrategy === 'partial' || deptStrategy === 'instant' || deptStrategy === 'full';
+    const isPartial = deptStrategy === 'partial' || deptStrategy === 'instant';
     const voucherAmt = isDeduct && deptEnginePlan.safeDeduct > 0
       ? deptEnginePlan.safeDeduct
       : deptEnginePlan.totalGcash;
+    const rewardAmt = isPartial && deptEnginePlan.safeDeduct > 0
+      ? (deptEnginePlan.safeReward || 0)
+      : 0;
     setMixedDeptVoucherDiscount(voucherAmt);
-    setMixedDeptVoucherMode(deptStrategy);
+    setMixedDeptVoucherReward(rewardAmt);
+    setMixedDeptVoucherMode(isPartial && rewardAmt > 0 ? 'partial' : deptStrategy);
     setMixedDeptDiscountProof(true);
     showTempNotice(
       deptStrategy === 'full'
         ? `✓ 백화점 전액 선차감 혜택(G캐시 전액 차감 ${formatWon(voucherAmt)}, 청구할인 ${formatWon(deptEnginePlan.totalCardDiscount)})이 견적서에 자동 반영되었습니다.`
-        : isDeduct
-          ? `✓ 백화점 부분 선차감 혜택(G캐시 선차감 ${formatWon(voucherAmt)}, 청구할인 ${formatWon(deptEnginePlan.totalCardDiscount)})이 견적서에 자동 반영되었습니다.`
+        : isPartial
+          ? `✓ 백화점 부분 선차감 혜택(G캐시 사용분 ${formatWon(voucherAmt)}${rewardAmt > 0 ? ` + 잔여 적립 ${formatWon(rewardAmt)}` : ''}, 청구할인 ${formatWon(deptEnginePlan.totalCardDiscount)})이 견적서에 자동 반영되었습니다.`
           : `✓ 백화점 전액 적립 혜택(청구할인 ${formatWon(deptEnginePlan.totalCardDiscount)}, G캐시 ${formatWon(deptEnginePlan.totalGcash)})이 견적서에 자동 반영되었습니다.`
     );
   };
@@ -5296,13 +5302,16 @@ export default function BenefitCalculator({ onBack }) {
   const deptVoucherDiscount = mixedChannelType === 'dept'
     ? (Number(mixedDeptVoucherDiscount) || 0)
     : 0;
+  const deptVoucherReward = mixedChannelType === 'dept' && mixedDeptVoucherMode === 'partial'
+    ? (Number(mixedDeptVoucherReward) || 0)
+    : 0;
   const roadSpecificDiscount = mixedChannelType === 'road'
     ? (Number(mixedRoadDiscount) || 0)
     : 0;
 
-  // 전체 체감 특정할인 총액 (청구할인 + 상품권 둘 다 체감 혜택에 포함)
+  // 전체 체감 특정할인 총액 (청구할인 + 상품권 즉시차감 + 부분차감 잔여 적립분 모두 체감 혜택에 포함)
   const mixedLumpSpecificDiscount = mixedChannelType === 'dept'
-    ? (deptCardDiscount + deptVoucherDiscount)
+    ? (deptCardDiscount + deptVoucherDiscount + deptVoucherReward)
     : roadSpecificDiscount;
 
   // 백화점 상품권(G캐시) 차감 모드 여부 ('instant' | 'partial' | 'full' 모두 차감으로 인식)
@@ -5566,6 +5575,7 @@ export default function BenefitCalculator({ onBack }) {
     setMixedDeptDiscount(0);
     setMixedDeptCardDiscount(0);
     setMixedDeptVoucherDiscount(0);
+    setMixedDeptVoucherReward(0);
     setMixedDeptVoucherMode('instant');
     setMixedDeptDiscountNote('');
     setMixedDeptDiscountProof(true);
@@ -5896,6 +5906,7 @@ export default function BenefitCalculator({ onBack }) {
         mixedDeptDiscount: deptCardDiscount,
         mixedDeptCardDiscount: deptCardDiscount,
         mixedDeptVoucherDiscount: deptVoucherDiscount,
+        mixedDeptVoucherReward: deptVoucherReward,
         mixedDeptVoucherMode,
         mixedDeptDiscountNote,
         mixedDeptDiscountProof,
@@ -6107,6 +6118,7 @@ export default function BenefitCalculator({ onBack }) {
       setMixedDeptDiscount(loadedDeptCard);
       setMixedDeptCardDiscount(loadedDeptCard);
       setMixedDeptVoucherDiscount(Number(d.mixedDeptVoucherDiscount) || 0);
+      setMixedDeptVoucherReward(Number(d.mixedDeptVoucherReward) || 0);
       setMixedDeptVoucherMode(d.mixedDeptVoucherMode || 'instant');
       setMixedDeptDiscountNote(d.mixedDeptDiscountNote || '');
       setMixedDeptDiscountProof(d.mixedDeptDiscountProof !== false);
@@ -6119,6 +6131,7 @@ export default function BenefitCalculator({ onBack }) {
       setMixedDeptDiscount(loadedSpecial);
       setMixedDeptCardDiscount(loadedSpecial);
       setMixedDeptVoucherDiscount(0);
+      setMixedDeptVoucherReward(0);
       setMixedDeptVoucherMode('instant');
       setMixedDeptDiscountNote(d.mixedSpecialDiscountNote || '');
       setMixedDeptDiscountProof(d.mixedSpecialDiscountProof !== false);
@@ -16013,7 +16026,7 @@ export default function BenefitCalculator({ onBack }) {
                                   {mixedDeptVoucherMode === 'full'
                                     ? '결제 전액 즉시차감'
                                     : mixedDeptVoucherMode === 'partial'
-                                      ? '결제 부분 즉시차감'
+                                      ? '결제 즉시차감 (사용분)'
                                       : '결제 즉시차감'}
                                 </span>
                               ) : (
@@ -16023,6 +16036,18 @@ export default function BenefitCalculator({ onBack }) {
                               )}
                             </span>
                             <span className="a4-minus">- {formatWon(deptVoucherDiscount)}</span>
+                          </div>
+                        )}
+                        {deptVoucherReward > 0 && (
+                          <div className="a4-benefit-row">
+                            <span>
+                              <span style={{ color: '#d97706', marginRight: '4px', fontWeight: 800 }}>•</span>
+                              <strong>갤러리아 상품권(G캐시)</strong>
+                              <span style={{ display: 'inline-block', fontSize: '0.68rem', fontWeight: 800, color: '#b45309', background: '#fef3c7', border: '1px solid #fde68a', padding: '1px 6px', borderRadius: '4px', marginLeft: '6px', verticalAlign: 'middle' }}>
+                                {deptEnginePlan.gcash60Day > 0 ? '잔여 앱 적립 · 고객 사용분 (60일)' : '잔여 앱 적립 · 고객 사용분 (5년)'}
+                              </span>
+                            </span>
+                            <span className="a4-minus">- {formatWon(deptVoucherReward)}</span>
                           </div>
                         )}
                       </>
@@ -16057,18 +16082,23 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
 
                   {/* 일반구매 소계 바 (단일 라인) */}
-                  <div className="a4-mixed-subtotal-bar subtotal-bar-lump" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
+                  <div className="a4-mixed-subtotal-bar subtotal-bar-lump" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                       {mixedChannelType === 'dept' && deptVoucherDiscount > 0 && (
                         isDeptVoucherDeduct ? (
-                          <span style={{ fontSize: '0.76rem', color: '#047857', fontWeight: 800, background: '#d1fae5', border: '1px solid #6ee7b7', padding: '2px 8px', borderRadius: '4px' }}>
+                          <span style={{ fontSize: '0.73rem', color: '#047857', fontWeight: 800, background: '#d1fae5', border: '1px solid #6ee7b7', padding: '2px 7px', borderRadius: '4px' }}>
                             G캐시 {formatWon(deptVoucherDiscount)} 결제 즉시차감
                           </span>
                         ) : (
-                          <span style={{ fontSize: '0.76rem', color: '#92400e', fontWeight: 800, background: '#fef3c7', border: '1px solid #fde68a', padding: '2px 8px', borderRadius: '4px' }}>
+                          <span style={{ fontSize: '0.73rem', color: '#92400e', fontWeight: 800, background: '#fef3c7', border: '1px solid #fde68a', padding: '2px 7px', borderRadius: '4px' }}>
                             상품권(G캐시) {formatWon(deptVoucherDiscount)} 적립 지급
                           </span>
                         )
+                      )}
+                      {mixedChannelType === 'dept' && deptVoucherReward > 0 && (
+                        <span style={{ fontSize: '0.73rem', color: '#92400e', fontWeight: 800, background: '#fef3c7', border: '1px solid #fde68a', padding: '2px 7px', borderRadius: '4px' }}>
+                          잔여 G캐시 {formatWon(deptVoucherReward)} 적립(고객 사용분)
+                        </span>
                       )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem', marginLeft: 'auto' }}>
@@ -20392,6 +20422,7 @@ export default function BenefitCalculator({ onBack }) {
                                 setMixedDeptCardDiscount(cDisc);
                                 setMixedDeptDiscount(cDisc);
                                 setMixedDeptVoucherDiscount(deptEnginePlan.rewardPlan?.safeReward ?? deptEnginePlan.totalGcash ?? 0);
+                                setMixedDeptVoucherReward(0);
                               }
                             }}
                             style={{
@@ -20460,7 +20491,9 @@ export default function BenefitCalculator({ onBack }) {
                                 setMixedDeptCardDiscount(cDisc);
                                 setMixedDeptDiscount(cDisc);
                                 const deductAmt = deptEnginePlan.partialPlan?.safeDeduct ?? deptEnginePlan.instantSafeDeduct ?? 0;
+                                const rewardAmt = deptEnginePlan.partialPlan?.safeReward ?? deptEnginePlan.instantSafeReward ?? 0;
                                 setMixedDeptVoucherDiscount(deductAmt > 0 ? deductAmt : (deptEnginePlan.totalGcash ?? 0));
+                                setMixedDeptVoucherReward(deductAmt > 0 ? rewardAmt : 0);
                               }
                             }}
                             style={{
@@ -20539,6 +20572,7 @@ export default function BenefitCalculator({ onBack }) {
                                 setMixedDeptCardDiscount(cDisc);
                                 setMixedDeptDiscount(cDisc);
                                 setMixedDeptVoucherDiscount(deptEnginePlan.fullPlan?.safeDeduct ?? deptEnginePlan.totalGcash ?? 0);
+                                setMixedDeptVoucherReward(0);
                               }
                             }}
                             style={{
@@ -20902,6 +20936,7 @@ export default function BenefitCalculator({ onBack }) {
                             type="button"
                             onClick={() => {
                               setMixedDeptVoucherMode('instant');
+                              setMixedDeptVoucherReward(0);
                               if (deptStrategy === 'reward') setDeptStrategy('full');
                             }}
                             style={{
@@ -20911,8 +20946,8 @@ export default function BenefitCalculator({ onBack }) {
                               fontSize: '0.67rem',
                               fontWeight: 800,
                               cursor: 'pointer',
-                              background: isDeptVoucherDeduct ? '#059669' : 'transparent',
-                              color: isDeptVoucherDeduct ? '#ffffff' : '#94a3b8',
+                              background: (mixedDeptVoucherMode === 'instant' || mixedDeptVoucherMode === 'full') ? '#059669' : 'transparent',
+                              color: (mixedDeptVoucherMode === 'instant' || mixedDeptVoucherMode === 'full') ? '#ffffff' : '#94a3b8',
                               transition: 'all 0.15s ease'
                             }}
                           >
@@ -20921,7 +20956,28 @@ export default function BenefitCalculator({ onBack }) {
                           <button
                             type="button"
                             onClick={() => {
+                              setMixedDeptVoucherMode('partial');
+                              setDeptStrategy('partial');
+                            }}
+                            style={{
+                              padding: '2px 7px',
+                              borderRadius: '4px',
+                              border: 'none',
+                              fontSize: '0.67rem',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              background: mixedDeptVoucherMode === 'partial' ? '#0284c7' : 'transparent',
+                              color: mixedDeptVoucherMode === 'partial' ? '#ffffff' : '#94a3b8',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            부분 차감+적립
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
                               setMixedDeptVoucherMode('reward');
+                              setMixedDeptVoucherReward(0);
                               setDeptStrategy('reward');
                             }}
                             style={{
@@ -20936,21 +20992,48 @@ export default function BenefitCalculator({ onBack }) {
                               transition: 'all 0.15s ease'
                             }}
                           >
-                            적립 (60일/5년 적립)
+                            적립 (60일/5년)
                           </button>
                         </div>
                       </div>
-                      <MoneyInput
-                        value={mixedDeptVoucherDiscount}
-                        onChange={setMixedDeptVoucherDiscount}
-                        placeholder="상품권 / G캐시 금액"
-                        compact
-                        accentColor="#fcd34d"
-                      />
-                      <div style={{ fontSize: '0.68rem', color: isDeptVoucherDeduct ? '#a7f3d0' : '#fde68a' }}>
-                        {isDeptVoucherDeduct
-                          ? '⚡ 결제 시 즉시 차감되어 결제금액이 줄어듭니다.'
-                          : '📱 결제 시 미차감 / 추후 고객에게 적립되어 사용합니다.'}
+                      {mixedDeptVoucherMode === 'partial' ? (
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <span style={{ fontSize: '0.66rem', color: '#6ee7b7', fontWeight: 800 }}>⚡ 결제 즉시차감 (사용분)</span>
+                            <MoneyInput
+                              value={mixedDeptVoucherDiscount}
+                              onChange={setMixedDeptVoucherDiscount}
+                              placeholder="즉시차감 G캐시"
+                              compact
+                              accentColor="#6ee7b7"
+                            />
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <span style={{ fontSize: '0.66rem', color: '#fde68a', fontWeight: 800 }}>📱 잔여 적립 (고객 사용분)</span>
+                            <MoneyInput
+                              value={mixedDeptVoucherReward}
+                              onChange={setMixedDeptVoucherReward}
+                              placeholder="잔여 적립 G캐시"
+                              compact
+                              accentColor="#fcd34d"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <MoneyInput
+                          value={mixedDeptVoucherDiscount}
+                          onChange={setMixedDeptVoucherDiscount}
+                          placeholder="상품권 / G캐시 금액"
+                          compact
+                          accentColor="#fcd34d"
+                        />
+                      )}
+                      <div style={{ fontSize: '0.68rem', color: mixedDeptVoucherMode === 'partial' ? '#7dd3fc' : (isDeptVoucherDeduct ? '#a7f3d0' : '#fde68a') }}>
+                        {mixedDeptVoucherMode === 'partial'
+                          ? '🛡️ 결제 시 사용분은 즉시 차감되고, 잔여 G캐시는 고객 앱에 적립되어 추후 사용합니다.'
+                          : isDeptVoucherDeduct
+                            ? '⚡ 결제 시 즉시 차감되어 결제금액이 줄어듭니다.'
+                            : '📱 결제 시 미차감 / 추후 고객에게 적립되어 사용합니다.'}
                       </div>
                     </div>
 
@@ -21076,13 +21159,18 @@ export default function BenefitCalculator({ onBack }) {
                   {formatWon(mixedLumpBenefitSub)}
                 </strong>
               </div>
-              {mixedChannelType === 'dept' && deptVoucherDiscount > 0 && (
+              {mixedChannelType === 'dept' && (deptVoucherDiscount > 0 || deptVoucherReward > 0) && (
                 <div style={{ textAlign: 'right', fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.25rem' }}>
                   실결제금액: <strong style={{ color: '#f8fafc' }}>{formatWon(mixedLumpPaySub)}</strong>{' '}
-                  {isDeptVoucherDeduct ? (
-                    <span style={{ color: '#34d399', fontWeight: 700 }}>• G캐시 {formatWon(deptVoucherDiscount)} 즉시차감 반영</span>
-                  ) : (
-                    <span style={{ color: '#fde68a', fontWeight: 700 }}>• 상품권(G캐시) {formatWon(deptVoucherDiscount)} 적립 지급</span>
+                  {deptVoucherDiscount > 0 && (
+                    isDeptVoucherDeduct ? (
+                      <span style={{ color: '#34d399', fontWeight: 700 }}>• G캐시 {formatWon(deptVoucherDiscount)} 즉시차감 반영</span>
+                    ) : (
+                      <span style={{ color: '#fde68a', fontWeight: 700 }}>• 상품권(G캐시) {formatWon(deptVoucherDiscount)} 적립 지급</span>
+                    )
+                  )}
+                  {deptVoucherReward > 0 && (
+                    <span style={{ color: '#fde68a', fontWeight: 700 }}> • 잔여 G캐시 {formatWon(deptVoucherReward)} 적립(고객 사용분)</span>
                   )}
                 </div>
               )}
