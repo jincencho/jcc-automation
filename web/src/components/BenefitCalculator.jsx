@@ -52,7 +52,10 @@ import {
   Store,
   Sun,
   Moon,
-  Video
+  Video,
+  ClipboardCheck,
+  Droplets,
+  Waves
 } from 'lucide-react';
 import {
   fetchCloudQuotes,
@@ -366,21 +369,31 @@ const FREE_REPAIR_SERVICE_LIST = [
 
 // 간소화된 품목 리스트 (총 24개 품목군)
 const SIMPLIFIED_PRODUCT_LIST = [
-  { id: 'TV', name: 'TV' },
-  { id: '냉장고', name: '냉장고' },
-  { id: '김치냉장고', name: '김치냉장고' },
-  { id: '세탁기', name: '세탁기' },
+  { id: 'TV', name: 'TV (일반)' },
+  { id: '더 무빙스타일', name: 'TV (더 무빙스타일)' },
+  { id: '냉장고', name: '냉장고 (일반·양문)' },
+  { id: '정수기 냉장고', name: '정수기 냉장고' },
+  { id: '김치냉장고', name: '김치냉장고 (일반)' },
+  { id: '김치냉장고 (필터)', name: '김치냉장고 (3·4도어 필터)' },
+  { id: '세탁기 (일반·드럼)', name: '세탁기 (일반·드럼)' },
+  { id: '세탁기 (AI 콤보)', name: '세탁기 (AI 콤보)' },
+  { id: '세탁기 (원바디)', name: '세탁기 (원바디 TOP-FIT)' },
   { id: '건조기', name: '건조기' },
   { id: '에어컨 스탠드', name: '에어컨 스탠드' },
   { id: '에어컨 벽걸이', name: '에어컨 벽걸이' },
+  { id: '에어컨 홈멀티', name: '에어컨 홈멀티 (스탠드+벽걸이)' },
+  { id: '창문형 에어컨', name: '창문형 에어컨' },
   { id: '시스템에어컨', name: '시스템에어컨' },
   { id: '식기세척기', name: '식기세척기' },
   { id: '에어드레서', name: '에어드레서' },
   { id: '슈드레서', name: '슈드레서' },
-  { id: '공기청정기', name: '공기청정기' },
-  { id: '청소기', name: '청소기' },
-  { id: '정수기', name: '정수기' },
-  { id: '전기레인지', name: '전기레인지' },
+  { id: '공기청정기 (S필터)', name: '공기청정기 (S필터)' },
+  { id: '공기청정기 (리유저블)', name: '공기청정기 (리유저블)' },
+  { id: '청소기', name: '청소기 (AI 스팀 로봇)' },
+  { id: '정수기', name: '정수기 (일반)' },
+  { id: '얼음 정수기', name: '얼음 정수기' },
+  { id: '전기레인지', name: '인덕션 (일반)' },
+  { id: '후드일체형 인덕션', name: '후드일체형 인덕션' },
   { id: '전자레인지', name: '전자레인지' },
   { id: '오븐', name: '오븐' },
   { id: '후드', name: '후드' },
@@ -391,6 +404,1056 @@ const SIMPLIFIED_PRODUCT_LIST = [
   { id: '노트북 (엔트리급)', name: '노트북 (엔트리급)' },
   { id: '태블릿', name: '태블릿' }
 ];
+
+// ★ 품목별 전용 케어 아이콘·배지 메타 매퍼 (종합점검·기본점검·전문세척·기본세척·초음파세척·상판교체)
+const getNamedCareBadgeMeta = (customName) => {
+  const name = (customName || '').trim();
+  if (!name) return null;
+  if (name.startsWith('종합점검')) {
+    return {
+      key: 'full_check',
+      shortLabel: '종합점검',
+      iconName: 'Wrench',
+      darkColor: '#38bdf8',
+      darkBg: 'rgba(56, 189, 248, 0.16)',
+      darkBorder: 'rgba(56, 189, 248, 0.4)',
+      printColor: '#0284c7',
+      printBg: '#f0f9ff',
+      printBorder: '#bae6fd'
+    };
+  }
+  if (name.startsWith('기본점검')) {
+    return {
+      key: 'basic_check',
+      shortLabel: '기본점검',
+      iconName: 'ClipboardCheck',
+      darkColor: '#60a5fa',
+      darkBg: 'rgba(96, 165, 250, 0.16)',
+      darkBorder: 'rgba(96, 165, 250, 0.4)',
+      printColor: '#2563eb',
+      printBg: '#eff6ff',
+      printBorder: '#bfdbfe'
+    };
+  }
+  if (name.startsWith('전문세척')) {
+    return {
+      key: 'pro_wash',
+      shortLabel: '전문세척',
+      iconName: 'Sparkles',
+      darkColor: '#34d399',
+      darkBg: 'rgba(16, 185, 129, 0.18)',
+      darkBorder: 'rgba(52, 211, 153, 0.45)',
+      printColor: '#047857',
+      printBg: '#ecfdf5',
+      printBorder: '#a7f3d0'
+    };
+  }
+  if (name.startsWith('기본세척')) {
+    return {
+      key: 'basic_wash',
+      shortLabel: '기본세척',
+      iconName: 'Droplets',
+      darkColor: '#22d3ee',
+      darkBg: 'rgba(34, 211, 238, 0.16)',
+      darkBorder: 'rgba(34, 211, 238, 0.42)',
+      printColor: '#0891b2',
+      printBg: '#ecfeff',
+      printBorder: '#a5f3fc'
+    };
+  }
+  if (name.startsWith('초음파세척')) {
+    return {
+      key: 'ultra_wash',
+      shortLabel: '초음파세척',
+      iconName: 'Waves',
+      darkColor: '#2dd4bf',
+      darkBg: 'rgba(45, 212, 191, 0.16)',
+      darkBorder: 'rgba(45, 212, 191, 0.45)',
+      printColor: '#0d9488',
+      printBg: '#f0fdfa',
+      printBorder: '#99f6e4'
+    };
+  }
+  if (name.startsWith('상판교체')) {
+    return {
+      key: 'top_plate',
+      shortLabel: '상판교체',
+      iconName: 'Layers',
+      darkColor: '#fb923c',
+      darkBg: 'rgba(251, 146, 60, 0.16)',
+      darkBorder: 'rgba(251, 146, 60, 0.45)',
+      printColor: '#c2410c',
+      printBg: '#fff7ed',
+      printBorder: '#fed7aa'
+    };
+  }
+  return null;
+};
+
+const renderCareIconByName = (iconName, size = 8, strokeWidth = 2.5) => {
+  if (iconName === 'ClipboardCheck') return <ClipboardCheck size={size} strokeWidth={strokeWidth} />;
+  if (iconName === 'Droplets') return <Droplets size={size} strokeWidth={strokeWidth} />;
+  if (iconName === 'Waves') return <Waves size={size} strokeWidth={strokeWidth} />;
+  if (iconName === 'Layers') return <Layers size={size} strokeWidth={strokeWidth} />;
+  if (iconName === 'Sparkles') return <Sparkles size={size} strokeWidth={strokeWidth} />;
+  if (iconName === 'Package') return <Package size={size} strokeWidth={strokeWidth} />;
+  return <Wrench size={size} strokeWidth={strokeWidth} />;
+};
+
+// ★ 고정 순서 케어 아이콘 배지 렌더러 (1번: 무상수리/파손 -> 2번: 재설치 -> 3번~: 실제 서비스 시행 순서대로 고정)
+const renderOrderedPlanCareBadges = (plan, isPrint = false) => {
+  const freeM = Number(plan.freeRepairMonths) || Number(plan.months) || 60;
+  const damageM = Number(plan.damageMonths) || Number(plan.months) || 36;
+  const hasFree = (Number(plan.freeRepairFee) || 0) > 0;
+  const items = Array.isArray(plan.careItems) ? plan.careItems : [];
+  const reinstallItems = items.filter((c) => c.type === 'reinstall');
+  const hasReinstall = Boolean(plan.hasReinstall) || (Number(plan.reinstallFee) || 0) > 0 || reinstallItems.length > 0;
+  const reinstallCount = reinstallItems.length > 0
+    ? reinstallItems.reduce((s, c) => s + (c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1), 0)
+    : (plan.hasReinstall ? 1 : 0);
+
+  // 3번 이후: 재설치를 제외한 실제 서비스 시행 순서 그대로 유지
+  const orderedServiceItems = items.filter(
+    (c) => c.type !== 'reinstall' && ((Number(c.amount) || 0) > 0 || (Number(c.count) || 0) > 0)
+  );
+
+  const iconSize = isPrint ? 7.5 : 8;
+  const baseStyle = isPrint
+    ? { display: 'inline-flex', alignItems: 'center', gap: '1.5px', fontSize: '0.48rem', fontWeight: 800, borderRadius: '2.5px', padding: '0px 2.5px', lineHeight: 1.2 }
+    : { display: 'inline-flex', alignItems: 'center', gap: '1.5px', fontSize: '0.50rem', fontWeight: 800, borderRadius: '3px', padding: '0.5px 3.5px', lineHeight: 1.2 };
+
+  return (
+    <>
+      {/* 0) 모바일 파손보험 */}
+      {plan.isMobile && (
+        <span
+          key="ord-mobile"
+          title={`모바일 파손보험 (${damageM}개월)`}
+          style={{
+            ...baseStyle,
+            color: isPrint ? '#0284c7' : '#38bdf8',
+            background: isPrint ? '#e0f2fe' : 'rgba(56, 189, 248, 0.18)',
+            border: isPrint ? '1px solid #7dd3fc' : '1px solid rgba(56, 189, 248, 0.45)'
+          }}
+        >
+          <Smartphone size={iconSize} strokeWidth={2.5} /> 파손보험 {damageM}개월
+        </span>
+      )}
+
+      {/* 1번 고정: 무상수리 */}
+      {hasFree && (
+        <span
+          key="ord-free"
+          title={plan.isMobile ? `모바일 파손 + 무상수리 (${freeM}개월 보증)` : `무상수리 연장 (${freeM}개월 보증)`}
+          style={{
+            ...baseStyle,
+            color: isPrint ? '#1d4ed8' : '#60a5fa',
+            background: isPrint ? '#eff6ff' : 'rgba(59, 130, 246, 0.15)',
+            border: isPrint ? '1px solid #bfdbfe' : '1px solid rgba(59, 130, 246, 0.3)'
+          }}
+        >
+          <ShieldCheck size={iconSize} strokeWidth={2.5} /> 무상수리 {freeM}개월
+        </span>
+      )}
+
+      {/* 2번 고정: 재설치 */}
+      {hasReinstall && (
+        <span
+          key="ord-reinstall"
+          title="무상 재설치 서비스 혜택"
+          style={{
+            ...baseStyle,
+            color: isPrint ? '#0f766e' : '#2dd4bf',
+            background: isPrint ? '#ccfbf1' : 'rgba(20, 184, 166, 0.18)',
+            border: isPrint ? '1px solid #5eead4' : '1px solid rgba(45, 212, 191, 0.45)'
+          }}
+        >
+          <RefreshCw size={iconSize} strokeWidth={2.5} /> 재설치{reinstallCount > 1 ? `${reinstallCount}회` : ''}
+        </span>
+      )}
+
+      {/* 3번~ 고정: 실제 서비스 시행 순서대로 출력 */}
+      {orderedServiceItems.map((c, i) => {
+        const cnt = c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1;
+        const meta = getNamedCareBadgeMeta(c.customName);
+        if (meta) {
+          return (
+            <span
+              key={`ord-named-${c.id || i}`}
+              title={`${c.customName} (${cnt}회)`}
+              style={{
+                ...baseStyle,
+                color: isPrint ? meta.printColor : meta.darkColor,
+                background: isPrint ? meta.printBg : meta.darkBg,
+                border: `1px solid ${isPrint ? meta.printBorder : meta.darkBorder}`
+              }}
+            >
+              {renderCareIconByName(meta.iconName, iconSize, 2.5)} {meta.shortLabel}{cnt}회
+            </span>
+          );
+        }
+        if (c.type === 'consumable') {
+          return (
+            <span
+              key={`ord-cons-${c.id || i}`}
+              title={`${c.customName || '정기 소모품 교체'} (${cnt}회)`}
+              style={{
+                ...baseStyle,
+                color: isPrint ? '#b45309' : '#fbbf24',
+                background: isPrint ? '#fffbeb' : 'rgba(245, 158, 11, 0.15)',
+                border: isPrint ? '1px solid #fde68a' : '1px solid rgba(245, 158, 11, 0.3)'
+              }}
+            >
+              <Package size={iconSize} strokeWidth={2.5} /> 소모품{cnt}회
+            </span>
+          );
+        }
+        if (c.type === 'self') {
+          return (
+            <span
+              key={`ord-self-${c.id || i}`}
+              title={`${c.customName || '셀프 케어'} (${cnt}회)`}
+              style={{
+                ...baseStyle,
+                color: isPrint ? '#6d28d9' : '#c084fc',
+                background: isPrint ? '#f5f3ff' : 'rgba(168, 85, 247, 0.15)',
+                border: isPrint ? '1px solid #ddd6fe' : '1px solid rgba(168, 85, 247, 0.3)'
+              }}
+            >
+              <Sparkles size={iconSize} strokeWidth={2.5} /> 셀프{cnt > 1 ? `${cnt}회` : ''}
+            </span>
+          );
+        }
+        if (c.type === 'visit' || c.type === 'all') {
+          return (
+            <span
+              key={`ord-visit-${c.id || i}`}
+              title={`${c.customName || '전문 엔지니어 방문케어'} (${cnt}회)`}
+              style={{
+                ...baseStyle,
+                color: isPrint ? '#047857' : '#34d399',
+                background: isPrint ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)',
+                border: isPrint ? '1px solid #a7f3d0' : '1px solid rgba(16, 185, 129, 0.3)'
+              }}
+            >
+              <Wrench size={iconSize} strokeWidth={2.5} /> 방문{cnt}회
+            </span>
+          );
+        }
+        const shortCustom = (c.customName || '케어').replace(/\s*\([^)]*\)/g, '').trim().slice(0, 5) || '케어';
+        return (
+          <span
+            key={`ord-custom-${c.id || i}`}
+            title={`맞춤 케어: ${c.customName || '케어'} (${cnt}회)`}
+            style={{
+              ...baseStyle,
+              color: isPrint ? '#0284c7' : '#38bdf8',
+              background: isPrint ? '#f0f9ff' : 'rgba(56, 189, 248, 0.15)',
+              border: isPrint ? '1px solid #bae6fd' : '1px solid rgba(56, 189, 248, 0.3)'
+            }}
+          >
+            <Sparkles size={iconSize} strokeWidth={2.5} /> {shortCustom}{cnt}회
+          </span>
+        );
+      })}
+    </>
+  );
+};
+
+// ★ 품목별 구독서비스 반자동 규칙 엔진 (에어컨·세탁기·에어드레서·냉장고·인덕션·정수기·TV·모바일/IT)
+const getSubProductServiceProfile = (category) => {
+  const cat = (category || '').trim();
+
+  // 1) 모바일 / IT 전용 (태블릿, 노트북): 모바일 파손+무상수리 자동 적용, 방문케어·소모품·재설치 비활성화
+  if (cat === '태블릿' || cat.includes('노트북')) {
+    return {
+      mode: 'mobile',
+      maxMonths: 48,
+      label: '모바일/IT 전용 (파손보험 + 무상수리)',
+      forceMobile: true,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: [],
+      subPlans: [],
+      buildCareItems: () => []
+    };
+  }
+
+  // 2) 일반 에어컨 (스탠드 / 벽걸이 / 홈멀티 / 창문형): 공식 방문케어 프리미엄 / 라이트 연차별 자동 산출 + 재설치
+  if (cat === '에어컨 스탠드' || cat === '에어컨 벽걸이' || cat === '에어컨 홈멀티' || cat === '창문형 에어컨') {
+    const prices = cat === '에어컨 홈멀티'
+      ? { basicCheck: 33000, fullCheck: 50000, basicWash: 170000, proWash: 313000, reinstall: 285000 }
+      : cat === '에어컨 스탠드'
+        ? { basicCheck: 33000, fullCheck: 50000, basicWash: 100000, proWash: 190000, reinstall: 200000 }
+        : cat === '창문형 에어컨'
+          ? { basicCheck: 33000, fullCheck: 50000, basicWash: 60000, proWash: 100000, reinstall: 55000 }
+          : { basicCheck: 33000, fullCheck: 50000, basicWash: 70000, proWash: 123000, reinstall: 137000 };
+
+    return {
+      mode: 'aircon',
+      label: `${cat} 구독케어 (프리미엄 / 라이트 · 재설치)`,
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: true,
+      defaultReinstallFee: prices.reinstall,
+      allowedCareTypes: ['visit', 'reinstall', 'custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'lite', label: '방문케어 라이트' },
+        { id: 'premium', label: '방문케어 프리미엄' }
+      ],
+      buildCareItems: (planKey, months = 72, cycle = 12) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        if (planKey === 'premium') {
+          if (m >= 72 && Number(cycle) === 36) {
+            return [
+              { id: 1, type: 'custom', customName: '종합점검/케어 (3년차)', cycle: 36, count: 1, amount: prices.fullCheck },
+              { id: 2, type: 'visit', customName: '전문세척 (6년차)', cycle: 36, count: 1, amount: prices.proWash }
+            ];
+          }
+          const checkCount = m >= 60 ? 4 : (m >= 48 ? 3 : 2);
+          const washCount = m >= 72 ? 2 : 1;
+          const checkYears = m >= 72 ? '1,2,4,5년차' : (m >= 60 ? '1~4년차' : (m >= 48 ? '1~3년차' : '1,2년차'));
+          const washYears = m >= 72 ? '3,6년차' : `${Math.round(m / 12)}년차`;
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${checkYears})`, cycle: 12, count: checkCount, amount: prices.fullCheck },
+            { id: 2, type: 'visit', customName: `전문세척 (${washYears})`, cycle: 12, count: washCount, amount: prices.proWash }
+          ];
+        }
+        if (planKey === 'lite') {
+          const checkCount = m >= 60 ? 4 : (m >= 48 ? 3 : 2);
+          const washCount = m >= 72 ? 2 : 1;
+          const checkYears = m >= 72 ? '1,2,4,5년차' : (m >= 60 ? '1~4년차' : (m >= 48 ? '1~3년차' : '1,2년차'));
+          const washYears = m >= 72 ? '3,6년차' : `${Math.round(m / 12)}년차`;
+          return [
+            { id: 1, type: 'custom', customName: `기본점검/케어 (${checkYears})`, cycle: 12, count: checkCount, amount: prices.basicCheck },
+            { id: 2, type: 'visit', customName: `기본세척 (${washYears})`, cycle: 12, count: washCount, amount: prices.basicWash }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 2-2) 시스템에어컨 (올인원 2.0): 공식 방문케어 연차표 자동 산출 (종합점검/케어 + 전문세척, 6년 12/36개월 주기)
+  if (cat === '시스템에어컨') {
+    return {
+      mode: 'system_aircon',
+      hasTermDropdown: true,
+      label: '시스템에어컨 구독케어 (올인원 2.0 · 방문케어)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: ['visit', 'custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'premium', label: '방문케어' }
+      ],
+      buildCareItems: (planKey, months = 72, cycle = 12) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        if (planKey === 'premium') {
+          if (m >= 72 && Number(cycle) === 36) {
+            return [
+              { id: 1, type: 'custom', customName: '종합점검/케어 (3년차)', cycle: 36, count: 1, amount: 50000 },
+              { id: 2, type: 'visit', customName: '전문세척 (6년차)', cycle: 36, count: 1, amount: 178000 }
+            ];
+          }
+          const checkCount = m >= 60 ? 4 : (m >= 48 ? 3 : 2);
+          const washCount = m >= 72 ? 2 : 1;
+          const checkYears = m >= 72 ? '1,2,4,5년차' : (m >= 60 ? '1~4년차' : (m >= 48 ? '1~3년차' : '1,2년차'));
+          const washYears = m >= 72 ? '3,6년차' : `${Math.round(m / 12)}년차`;
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${checkYears})`, cycle: 12, count: checkCount, amount: 50000 },
+            { id: 2, type: 'visit', customName: `전문세척 (${washYears})`, cycle: 12, count: washCount, amount: 178000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 3) TV (일반): 무상수리 + 재설치 옵션 체크박스 (75인치 96,000 / 85인치 141,000 / 100인치 이상 756,000)
+  if (cat === 'TV') {
+    return {
+      mode: 'tv',
+      label: 'TV 전용 (무상수리 + 인치별 재설치 옵션)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: true,
+      defaultReinstallFee: 96000,
+      reinstallOptions: [
+        { label: '75인치', amount: 96000 },
+        { label: '85인치', amount: 141000 },
+        { label: '100인치 이상', amount: 756000 }
+      ],
+      allowedCareTypes: ['reinstall', 'custom'],
+      subPlans: [],
+      buildCareItems: () => []
+    };
+  }
+
+  // 3-2) TV (더 무빙스타일): 올인원 2.0 방문케어(3~5년형 3년차 / 6년형 4년차 종합점검 1회)
+  if (cat === '더 무빙스타일') {
+    return {
+      mode: 'tv',
+      hasTermDropdown: true,
+      label: '더 무빙스타일 구독케어 (무상수리 / 방문케어)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: true,
+      defaultReinstallFee: 120000,
+      allowedCareTypes: ['reinstall', 'custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'moving_visit', label: '방문케어' }
+      ],
+      getTermOptions: (tier) => {
+        if (tier === 'moving_visit') {
+          return [
+            { value: '36:36', months: 36, cycle: 36, label: '3년형 (36개월) · 3년차 점검' },
+            { value: '48:36', months: 48, cycle: 36, label: '4년형 (48개월) · 3년차 점검' },
+            { value: '60:36', months: 60, cycle: 36, label: '5년형 (60개월) · 3년차 점검' },
+            { value: '72:48', months: 72, cycle: 48, label: '6년형 (72개월) · 4년차 점검' }
+          ];
+        }
+        return [
+          { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월)' },
+          { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월)' },
+          { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월)' },
+          { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월)' }
+        ];
+      },
+      buildCareItems: (planKey, months = 72) => {
+        const m = Number(months) || 72;
+        if (planKey === 'moving_visit') {
+          const yr = m >= 72 ? '4년차' : '3년차';
+          const cyc = m >= 72 ? 48 : 36;
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${yr} 1회)`, cycle: cyc, count: 1, amount: 50000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 4) 정수기 (일반): 올인원 2.0 방문케어(6/12개월 + 재설치 1회) · 셀프케어(6/12개월)
+  if (cat === '정수기') {
+    return {
+      mode: 'purifier',
+      hasTermDropdown: true,
+      label: '정수기 구독케어 (방문케어 / 셀프케어 · 재설치 1회)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: true,
+      defaultReinstallFee: 82000,
+      reinstallOptions: [
+        { label: '언더싱크', amount: 82000 },
+        { label: '카운터탑', amount: 62000 }
+      ],
+      allowedCareTypes: ['visit', 'self', 'consumable', 'reinstall', 'custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'self_care', label: '셀프케어' },
+        { id: 'visit_care', label: '방문케어' }
+      ],
+      getTermOptions: (tier) => {
+        if (tier === 'visit_care' || tier === 'self_care') {
+          return [
+            { value: '36:6', months: 36, cycle: 6, label: '3년형 (36개월) · 6개월 주기 (연 2회)' },
+            { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기 (연 1회)' },
+            { value: '48:6', months: 48, cycle: 6, label: '4년형 (48개월) · 6개월 주기 (연 2회)' },
+            { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기 (연 1회)' },
+            { value: '60:6', months: 60, cycle: 6, label: '5년형 (60개월) · 6개월 주기 (연 2회)' },
+            { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기 (연 1회)' },
+            { value: '72:6', months: 72, cycle: 6, label: '6년형 (72개월) · 6개월 주기 (연 2회)' },
+            { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기 (연 1회)' }
+          ];
+        }
+        return [
+          { value: '36:6', months: 36, cycle: 6, label: '3년형 (36개월)' },
+          { value: '48:6', months: 48, cycle: 6, label: '4년형 (48개월)' },
+          { value: '60:6', months: 60, cycle: 6, label: '5년형 (60개월)' },
+          { value: '72:6', months: 72, cycle: 6, label: '6년형 (72개월)' }
+        ];
+      },
+      buildCareItems: (planKey, months = 72, cycle = 6) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        const c = Number(cycle) === 12 ? 12 : 6;
+        const cnt = Math.max(1, Math.round(m / c));
+        const perYear = c === 6 ? '연 2회' : '연 1회';
+        if (planKey === 'self_care') {
+          return [
+            { id: 1, type: 'consumable', customName: `정수필터 배송 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 99000 }
+          ];
+        }
+        if (planKey === 'visit_care') {
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 33000 },
+            { id: 2, type: 'consumable', customName: `필터 교체 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 99000 },
+            { id: 3, type: 'reinstall', customName: '재설치 서비스', cycle: 0, count: 1, amount: 82000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 4-2) 얼음 정수기: 올인원 2.0 셀프케어 (4개월 주기 · 연 3회 · 99,000원)
+  if (cat === '얼음 정수기') {
+    return {
+      mode: 'purifier',
+      hasTermDropdown: true,
+      label: '얼음 정수기 구독케어 (올인원 2.0 · 셀프케어 4개월 주기)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: ['consumable', 'custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'ice_self', label: '셀프케어' }
+      ],
+      getTermOptions: (tier) => {
+        const suffix = tier === 'ice_self' ? ' · 4개월 주기 (연 3회)' : '';
+        return [
+          { value: '36:4', months: 36, cycle: 4, label: `3년형 (36개월)${suffix}` },
+          { value: '48:4', months: 48, cycle: 4, label: `4년형 (48개월)${suffix}` },
+          { value: '60:4', months: 60, cycle: 4, label: `5년형 (60개월)${suffix}` },
+          { value: '72:4', months: 72, cycle: 4, label: `6년형 (72개월)${suffix}` }
+        ];
+      },
+      buildCareItems: (planKey, months = 72) => {
+        const m = Number(months) || 72;
+        if (planKey === 'ice_self') {
+          const cnt = Math.max(1, Math.round(m / 4));
+          return [
+            { id: 1, type: 'consumable', customName: `정수필터 배송 (연 3회 · 총 ${cnt}회)`, cycle: 4, count: cnt, amount: 99000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 5) 세탁기 (일반·드럼 / AI 콤보 / 원바디 TOP-FIT 각각 독립 품목 매칭 + 기존 '세탁기' 호환)
+  if (cat === '세탁기 (일반·드럼)' || cat === '세탁기 (AI 콤보)' || cat === '세탁기 (원바디)' || cat === '세탁기') {
+    const isCombo = cat === '세탁기 (AI 콤보)';
+    const isOnebody = cat === '세탁기 (원바디)';
+    const isLegacyWasher = cat === '세탁기';
+    return {
+      mode: 'washer',
+      hasTermDropdown: true,
+      label: isCombo
+        ? '세탁기 (AI 콤보) 구독케어 · 방문케어 시 재설치 1회'
+        : isOnebody
+          ? '세탁기 (원바디 TOP-FIT) 구독케어 · 방문케어 시 재설치 1회'
+          : '세탁기 (일반·드럼) 구독케어 (방문케어 프리미엄)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: isCombo || isOnebody || isLegacyWasher,
+      defaultReinstallFee: isOnebody ? 142000 : 103000,
+      reinstallOptions: isCombo
+        ? [
+            { label: '일반', amount: 103000 },
+            { label: '수납함 포함', amount: 149000 }
+          ]
+        : undefined,
+      allowedCareTypes: ['visit', ...(isCombo || isOnebody || isLegacyWasher ? ['reinstall'] : []), 'custom'],
+      subPlans: isLegacyWasher
+        ? [
+            { id: 'repair_only', label: '무상수리만' },
+            { id: 'drum', label: '일반·드럼' },
+            { id: 'combo', label: 'AI콤보' },
+            { id: 'onebody', label: '원바디' }
+          ]
+        : [
+            { id: 'repair_only', label: '무상수리만' },
+            { id: 'premium', label: '방문케어 프리미엄' }
+          ],
+      buildCareItems: (planKey, months = 72, cycle = 12) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        const variant = isLegacyWasher ? planKey : (isCombo ? 'combo' : (isOnebody ? 'onebody' : 'drum'));
+        const includeReinstall = variant === 'combo' || variant === 'onebody';
+        const reinstallFee = variant === 'onebody' ? 142000 : 103000;
+        const reinstallRow = includeReinstall
+          ? [{ id: 3, type: 'reinstall', customName: '재설치 서비스', cycle: 0, count: 1, amount: reinstallFee }]
+          : [];
+
+        const ultraWashFee = variant === 'combo' ? 163000 : 154000;
+
+        if (m >= 72 && Number(cycle) === 36) {
+          return [
+            { id: 1, type: 'custom', customName: '종합점검/케어 (3년차)', cycle: 36, count: 1, amount: 50000 },
+            { id: 2, type: 'visit', customName: '초음파세척 (6년차)', cycle: 36, count: 1, amount: ultraWashFee },
+            ...reinstallRow
+          ];
+        }
+
+        const multiCount = m >= 72 ? 5 : (m >= 60 ? 4 : (m >= 48 ? 3 : 2));
+        const multiYears = m >= 72 ? '1,2,4,5,6년차' : (m >= 60 ? '1,2,4,5년차' : (m >= 48 ? '1,2,4년차' : '1,2년차'));
+
+        if (variant === 'onebody') {
+          return [
+            { id: 1, type: 'visit', customName: `초음파세척 (${multiYears})`, cycle: 12, count: multiCount, amount: ultraWashFee },
+            { id: 2, type: 'custom', customName: '종합점검/케어 (3년차)', cycle: 12, count: 1, amount: 50000 },
+            ...reinstallRow
+          ];
+        }
+
+        return [
+          { id: 1, type: 'custom', customName: `종합점검/케어 (${multiYears})`, cycle: 12, count: multiCount, amount: 50000 },
+          { id: 2, type: 'visit', customName: '초음파세척 (3년차)', cycle: 12, count: 1, amount: ultraWashFee },
+          ...reinstallRow
+        ];
+      }
+    };
+  }
+
+  // 5-2) 건조기: 공식 방문케어 프리미엄 연차표 자동 산출 (종합점검/케어 연1회 총 3~6회 · 6년 36개월 총 2회)
+  if (cat === '건조기') {
+    return {
+      mode: 'dryer',
+      hasTermDropdown: true,
+      label: '건조기 구독케어 (무상수리 / 방문케어 프리미엄)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: ['custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'premium', label: '방문케어 프리미엄' }
+      ],
+      buildCareItems: (planKey, months = 72, cycle = 12) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        if (planKey === 'premium') {
+          if (m >= 72 && Number(cycle) === 36) {
+            return [
+              { id: 1, type: 'custom', customName: '종합점검/케어 (3,6년차)', cycle: 36, count: 2, amount: 88000 }
+            ];
+          }
+          const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 88000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 6) 에어드레서 (올인원 2.0): 공식 방문케어(종합점검+필터교체) / 셀프케어(소모품 배송) 연차표 자동 산출
+  if (cat === '에어드레서') {
+    return {
+      mode: 'airdresser',
+      hasTermDropdown: true,
+      label: '에어드레서 구독케어 (올인원 2.0 · 방문케어 / 셀프케어)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: ['consumable', 'custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'lite', label: '셀프케어' },
+        { id: 'premium', label: '방문케어' }
+      ],
+      buildCareItems: (planKey, months = 72, cycle = 12) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        if (planKey === 'premium') {
+          if (m >= 72 && Number(cycle) === 36) {
+            return [
+              { id: 1, type: 'custom', customName: '종합점검/케어 (3,6년차)', cycle: 36, count: 2, amount: 70000 },
+              { id: 2, type: 'consumable', customName: '필터 교체 (3,6년차)', cycle: 36, count: 2, amount: 20000 }
+            ];
+          }
+          const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 70000 },
+            { id: 2, type: 'consumable', customName: `필터 교체 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 20000 }
+          ];
+        }
+        if (planKey === 'lite') {
+          const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
+          return [
+            { id: 1, type: 'consumable', customName: `소모품 배송 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 25000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 7) 냉장고 (일반·양문) / 정수기 냉장고 / 김치냉장고 (일반 / 3·4도어 필터)
+  if (cat === '냉장고' || cat === '정수기 냉장고' || cat === '김치냉장고' || cat === '김치냉장고 (필터)') {
+    const isWaterFridge = cat === '정수기 냉장고';
+    const isKimchiFilter = cat === '김치냉장고 (필터)';
+    const hasSelfCare = isWaterFridge || isKimchiFilter;
+    return {
+      mode: 'fridge',
+      hasTermDropdown: true,
+      label: isWaterFridge
+        ? '정수기 냉장고 구독케어 (셀프케어 / 방문케어 라이트·프리미엄)'
+        : isKimchiFilter
+          ? '김치냉장고 (3·4도어 필터) 구독케어 (셀프케어 / 방문케어 라이트·프리미엄)'
+          : `${cat} 구독케어 (방문케어 프리미엄 / 라이트)`,
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: ['visit', ...(hasSelfCare ? ['consumable'] : []), 'custom'],
+      subPlans: hasSelfCare
+        ? [
+            { id: 'repair_only', label: '무상수리만' },
+            { id: 'self_care', label: '셀프케어' },
+            { id: 'lite', label: '방문케어 라이트' },
+            { id: 'premium', label: '방문케어 프리미엄' }
+          ]
+        : [
+            { id: 'repair_only', label: '무상수리만' },
+            { id: 'lite', label: '방문케어 라이트' },
+            { id: 'premium', label: '방문케어 프리미엄' }
+          ],
+      getTermOptions: (tier) => {
+        if (tier === 'self_care') {
+          const cyc = isKimchiFilter ? 12 : 6;
+          const desc = isKimchiFilter ? '12개월 주기 (연 1회)' : '6개월 주기 (연 2회)';
+          return [
+            { value: `36:${cyc}`, months: 36, cycle: cyc, label: `3년형 (36개월) · ${desc}` },
+            { value: `48:${cyc}`, months: 48, cycle: cyc, label: `4년형 (48개월) · ${desc}` },
+            { value: `60:${cyc}`, months: 60, cycle: cyc, label: `5년형 (60개월) · ${desc}` },
+            { value: `72:${cyc}`, months: 72, cycle: cyc, label: `6년형 (72개월) · ${desc}` }
+          ];
+        }
+        return null;
+      },
+      buildCareItems: (planKey, months = 72, cycle = 12) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        if (planKey === 'self_care') {
+          if (isKimchiFilter) {
+            const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
+            return [
+              { id: 1, type: 'consumable', customName: `필터 배송 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 25000 }
+            ];
+          }
+          const cnt = Math.max(1, Math.round(m / 6));
+          return [
+            { id: 1, type: 'consumable', customName: `정수필터 배송 (연 2회 · 총 ${cnt}회)`, cycle: 6, count: cnt, amount: 49000 }
+          ];
+        }
+        if (planKey === 'premium') {
+          if (m >= 72 && Number(cycle) === 36) {
+            return [
+              { id: 1, type: 'custom', customName: '종합점검/케어 (3년차)', cycle: 36, count: 1, amount: 50000 },
+              { id: 2, type: 'visit', customName: '전문세척 (6년차)', cycle: 36, count: 1, amount: 176000 }
+            ];
+          }
+          const checkCount = m >= 72 ? 5 : (m >= 60 ? 4 : (m >= 48 ? 3 : 2));
+          const checkYears = m >= 72 ? '1,2,4,5,6년차' : (m >= 60 ? '1~4년차' : (m >= 48 ? '1~3년차' : '1,2년차'));
+          const washYear = m >= 72 ? '3년차' : `${Math.round(m / 12)}년차`;
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${checkYears})`, cycle: 12, count: checkCount, amount: 50000 },
+            { id: 2, type: 'visit', customName: `전문세척 (${washYear})`, cycle: 12, count: 1, amount: 176000 }
+          ];
+        }
+        if (planKey === 'lite') {
+          const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 50000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 8) 인덕션 (일반) / 후드일체형 인덕션
+  if (cat === '전기레인지' || cat === '후드일체형 인덕션') {
+    const isHoodInduction = cat === '후드일체형 인덕션';
+    return {
+      mode: 'induction',
+      hasTermDropdown: true,
+      label: isHoodInduction
+        ? '후드일체형 인덕션 구독케어 (셀프케어 · 6개월 주기)'
+        : '인덕션 구독케어 (방문케어 프리미엄 / 라이트)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: isHoodInduction ? ['consumable', 'custom'] : ['custom'],
+      subPlans: isHoodInduction
+        ? [
+            { id: 'repair_only', label: '무상수리만' },
+            { id: 'hood_self', label: '셀프케어' }
+          ]
+        : [
+            { id: 'repair_only', label: '무상수리만' },
+            { id: 'lite', label: '방문케어 라이트' },
+            { id: 'premium', label: '방문케어 프리미엄' }
+          ],
+      getTermOptions: (tier) => {
+        if (tier === 'hood_self') {
+          return [
+            { value: '36:6', months: 36, cycle: 6, label: '3년형 (36개월) · 6개월 주기 (연 2회)' },
+            { value: '48:6', months: 48, cycle: 6, label: '4년형 (48개월) · 6개월 주기 (연 2회)' },
+            { value: '60:6', months: 60, cycle: 6, label: '5년형 (60개월) · 6개월 주기 (연 2회)' },
+            { value: '72:6', months: 72, cycle: 6, label: '6년형 (72개월) · 6개월 주기 (연 2회)' }
+          ];
+        }
+        if (tier === 'premium' || tier === 'lite') {
+          return [
+            { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기' },
+            { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기' },
+            { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기' },
+            { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기' },
+            { value: '72:36', months: 72, cycle: 36, label: '6년형 (72개월) · 36개월 주기' }
+          ];
+        }
+        return null;
+      },
+      buildCareItems: (planKey, months = 72, cycle = 12) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        if (planKey === 'hood_self') {
+          const cnt = Math.max(1, Math.round(m / 6));
+          return [
+            { id: 1, type: 'consumable', customName: `소모품 배송 (연 2회 · 총 ${cnt}회)`, cycle: 6, count: cnt, amount: 25000 }
+          ];
+        }
+        if (planKey === 'premium') {
+          if (m >= 72 && Number(cycle) === 36) {
+            return [
+              { id: 1, type: 'custom', customName: '종합점검/케어 (3,6년차)', cycle: 36, count: 2, amount: 50000 },
+              { id: 2, type: 'custom', customName: '상판교체 (3년차)', cycle: 0, count: 1, amount: 250000 }
+            ];
+          }
+          const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 50000 },
+            { id: 2, type: 'custom', customName: '상판교체 (3년차)', cycle: 0, count: 1, amount: 250000 }
+          ];
+        }
+        if (planKey === 'lite') {
+          if (m >= 72 && Number(cycle) === 36) {
+            return [
+              { id: 1, type: 'custom', customName: '종합점검/케어 (3,6년차)', cycle: 36, count: 2, amount: 50000 }
+            ];
+          }
+          const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 50000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 8-2) 식기세척기 (올인원 2.0): 공식 방문케어(종합점검+필터교체 + 재설치 1회) · 셀프케어(정수필터 내장 모델)
+  if (cat === '식기세척기') {
+    return {
+      mode: 'dishwasher',
+      hasTermDropdown: true,
+      label: '식기세척기 구독케어 (올인원 2.0 · 방문케어 / 셀프케어 · 재설치 1회)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: true,
+      defaultReinstallFee: 82000,
+      allowedCareTypes: ['consumable', 'reinstall', 'custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'lite', label: '셀프케어(정수필터)' },
+        { id: 'premium', label: '방문케어' }
+      ],
+      buildCareItems: (planKey, months = 72, cycle = 12) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        if (planKey === 'premium') {
+          if (m >= 72 && Number(cycle) === 36) {
+            return [
+              { id: 1, type: 'custom', customName: '종합점검/케어 (3,6년차)', cycle: 36, count: 2, amount: 82000 },
+              { id: 2, type: 'consumable', customName: '필터 교체 (3,6년차)', cycle: 36, count: 2, amount: 19800 },
+              { id: 3, type: 'reinstall', customName: '재설치 서비스', cycle: 0, count: 1, amount: 82000 }
+            ];
+          }
+          const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 82000 },
+            { id: 2, type: 'consumable', customName: `필터 교체 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 19800 },
+            { id: 3, type: 'reinstall', customName: '재설치 서비스', cycle: 0, count: 1, amount: 82000 }
+          ];
+        }
+        if (planKey === 'lite') {
+          const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
+          return [
+            { id: 1, type: 'consumable', customName: `정수필터 배송 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 19800 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 8-3) 공기청정기 (S필터 / 리유저블 각각 독립 품목 매칭 + 기존 '공기청정기' 호환)
+  if (cat === '공기청정기 (S필터)' || cat === '공기청정기 (리유저블)' || cat === '공기청정기') {
+    const isReusable = cat === '공기청정기 (리유저블)';
+    const isSFilter = cat === '공기청정기 (S필터)';
+    return {
+      mode: 'airpurifier',
+      hasTermDropdown: true,
+      label: isReusable
+        ? '공기청정기 (리유저블) 구독케어 · 방문케어'
+        : isSFilter
+          ? '공기청정기 (S필터) 구독케어 · 셀프/방문케어'
+          : '공기청정기 구독케어 (S필터 / 리유저블)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: ['visit', 'consumable', 'custom'],
+      subPlans: isReusable
+        ? [
+            { id: 'repair_only', label: '무상수리만' },
+            { id: 'reusable_visit', label: '방문케어' }
+          ]
+        : isSFilter
+          ? [
+              { id: 'repair_only', label: '무상수리만' },
+              { id: 's_self', label: '셀프케어' },
+              { id: 's_visit', label: '방문케어' }
+            ]
+          : [
+              { id: 'repair_only', label: '무상수리만' },
+              { id: 's_self', label: 'S필터 셀프케어' },
+              { id: 's_visit', label: 'S필터 방문케어' },
+              { id: 'reusable_visit', label: '리유저블 방문케어' }
+            ],
+      getTermOptions: (tier) => {
+        if (tier === 's_self' || tier === 's_visit' || tier === 'reusable_visit') {
+          return [
+            { value: '36:6', months: 36, cycle: 6, label: '3년형 (36개월) · 6개월 주기 (연 2회)' },
+            { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기 (연 1회)' },
+            { value: '48:6', months: 48, cycle: 6, label: '4년형 (48개월) · 6개월 주기 (연 2회)' },
+            { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기 (연 1회)' },
+            { value: '60:6', months: 60, cycle: 6, label: '5년형 (60개월) · 6개월 주기 (연 2회)' },
+            { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기 (연 1회)' },
+            { value: '72:6', months: 72, cycle: 6, label: '6년형 (72개월) · 6개월 주기 (연 2회)' },
+            { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기 (연 1회)' }
+          ];
+        }
+        return [
+          { value: '36:6', months: 36, cycle: 6, label: '3년형 (36개월)' },
+          { value: '48:6', months: 48, cycle: 6, label: '4년형 (48개월)' },
+          { value: '60:6', months: 60, cycle: 6, label: '5년형 (60개월)' },
+          { value: '72:6', months: 72, cycle: 6, label: '6년형 (72개월)' }
+        ];
+      },
+      buildCareItems: (planKey, months = 72, cycle = 6) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        const c = Number(cycle) === 12 ? 12 : 6;
+        const cnt = Math.max(1, Math.round(m / c));
+        const perYear = c === 6 ? '연 2회' : '연 1회';
+        if (planKey === 's_self') {
+          return [
+            { id: 1, type: 'consumable', customName: `필터 배송 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 125000 }
+          ];
+        }
+        if (planKey === 's_visit') {
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 50000 },
+            { id: 2, type: 'consumable', customName: `필터 교체 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 125000 }
+          ];
+        }
+        if (planKey === 'reusable_visit') {
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 50000 },
+            { id: 2, type: 'visit', customName: `필터 세척 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 25000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 8-4) 청소기 (AI 스팀 로봇청소기 올인원 2.0): 공식 방문케어(종합점검+소모품교체+3년차 배터리교체) · 셀프케어(소모품 배송) (3/4/5년형 · 12개월)
+  if (cat === '청소기') {
+    return {
+      mode: 'vacuum',
+      maxMonths: 60,
+      hasTermDropdown: true,
+      label: '청소기 · AI 스팀 로봇청소기 구독케어 (올인원 2.0 · 방문 / 셀프)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: ['consumable', 'custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'lite', label: '셀프케어' },
+        { id: 'premium', label: '방문케어' }
+      ],
+      getTermOptions: (tier) => {
+        const suffix = tier === 'repair_only' || !tier ? '' : ' · 12개월 주기';
+        return [
+          { value: '36:12', months: 36, cycle: 12, label: `3년형 (36개월)${suffix}` },
+          { value: '48:12', months: 48, cycle: 12, label: `4년형 (48개월)${suffix}` },
+          { value: '60:12', months: 60, cycle: 12, label: `5년형 (60개월)${suffix}` }
+        ];
+      },
+      buildCareItems: (planKey, months = 60) => {
+        const m = Number(months) || 60;
+        if (!planKey || planKey === 'repair_only') return [];
+        const cnt = m >= 60 ? 5 : (m >= 48 ? 4 : 3);
+        if (planKey === 'premium') {
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 50000 },
+            { id: 2, type: 'consumable', customName: `소모품 교체 (배터리 포함 · 연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 104200 }
+          ];
+        }
+        if (planKey === 'lite') {
+          return [
+            { id: 1, type: 'consumable', customName: `소모품 배송 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 20000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 9) 기타 가전 (슈드레서·오븐·후드·제습기 등)
+  const reinstallCats = ['냉장고', '김치냉장고', '세탁기', '건조기', '시스템에어컨', '식기세척기', '에어드레서', '전기레인지', '오븐', '후드'];
+  const consumableCats = ['냉장고', '공기청정기', '청소기', '식기세척기', '에어드레서', '슈드레서', '제습기'];
+  const noVisitCats = ['모니터', '사운드바', '전자레인지'];
+  return {
+    mode: 'standard',
+    label: cat ? `${cat} 맞춤 구독서비스` : '품목 선택 시 맞춤 옵션 자동 활성화',
+    forceMobile: false,
+    allowMobileToggle: !cat,
+    allowReinstall: !cat || reinstallCats.includes(cat),
+    defaultReinstallFee: 100000,
+    allowedCareTypes: !cat
+      ? ['visit', 'consumable', 'self', 'reinstall', 'custom']
+      : [
+          ...(!noVisitCats.includes(cat) ? ['visit'] : []),
+          ...(consumableCats.includes(cat) ? ['consumable', 'self'] : []),
+          ...(reinstallCats.includes(cat) ? ['reinstall'] : []),
+          'custom'
+        ],
+    subPlans: [],
+    buildCareItems: () => []
+  };
+};
 
 // 서비스 코드로부터 품목 카테고리 역추적 헬퍼
 const getCategoryFromCode = (code) => {
@@ -419,8 +1482,48 @@ const getFreeRepairItemByProductAndPrice = (productCategory, rawPrice) => {
     return FREE_REPAIR_SERVICE_LIST.find((it) => it.code === 'P-TAB-5600') || null;
   }
 
-  // 에어컨 천장형 -> 시스템에어컨 정규화 매핑
-  const targetCategory = (productCategory === '에어컨 천장형' || productCategory === '천장형 에어컨') ? '시스템에어컨' : productCategory;
+  // 세탁기 (AI 콤보) 전용 무상수리 단가 고정 (월 4,900원)
+  if (productCategory === '세탁기 (AI 콤보)') {
+    return {
+      product: '세탁기 (AI 콤보)',
+      months: 60,
+      priceRange: 'AI 콤보 전용',
+      code: 'P-WM-4NSXW03H',
+      name: '세탁기 (AI 콤보) 무상수리 서비스',
+      fee: 4900
+    };
+  }
+
+  // 식기세척기 전용 무상수리 단가 고정 (월 2,900원)
+  if (productCategory === '식기세척기') {
+    return {
+      product: '식기세척기',
+      months: 60,
+      priceRange: '전 구간 고정',
+      code: 'P-DW-4NSX000H',
+      name: '식기세척기 무상수리 서비스',
+      fee: 2900
+    };
+  }
+
+  // 세부 케어플랜 품목 -> 무상수리 기준 품목 정규화 매핑
+  const PRODUCT_TO_REPAIR_CATEGORY = {
+    '에어컨 천장형': '시스템에어컨',
+    '천장형 에어컨': '시스템에어컨',
+    '더 무빙스타일': 'TV',
+    '정수기 냉장고': '냉장고',
+    '김치냉장고 (필터)': '김치냉장고',
+    '세탁기 (일반·드럼)': '세탁기',
+    '세탁기 (AI 콤보)': '세탁기',
+    '세탁기 (원바디)': '세탁기',
+    '공기청정기 (S필터)': '공기청정기',
+    '공기청정기 (리유저블)': '공기청정기',
+    '얼음 정수기': '정수기',
+    '후드일체형 인덕션': '전기레인지',
+    '에어컨 홈멀티': '에어컨 스탠드',
+    '창문형 에어컨': '에어컨 벽걸이'
+  };
+  const targetCategory = PRODUCT_TO_REPAIR_CATEGORY[productCategory] || productCategory;
   const items = FREE_REPAIR_SERVICE_LIST.filter(
     (it) => it.product === targetCategory || (targetCategory === '시스템에어컨' && (it.product === '시스템에어컨' || it.product === '에어컨 천장형'))
   );
@@ -2034,7 +3137,8 @@ export default function BenefitCalculator({ onBack }) {
       selfCareFee: 0,
       visitCareFee: 0,
       reinstallFee: 0,
-      hasReinstall: false
+      hasReinstall: false,
+      careItems: []
     }
   ];
   const [mixedSubItems, setMixedSubItems] = useState(DEFAULT_MIXED_SUB_ITEMS);
@@ -2141,7 +3245,8 @@ export default function BenefitCalculator({ onBack }) {
           selfCareFee: 0,
           visitCareFee: 0,
           reinstallFee: 0,
-          hasReinstall: false
+          hasReinstall: false,
+          careItems: []
         }
       ];
     });
@@ -2163,6 +3268,21 @@ export default function BenefitCalculator({ onBack }) {
             updated.freeRepairFee = repairItem.fee;
             if (repairItem.isMobile !== undefined) updated.isMobile = repairItem.isMobile;
           }
+          if (field === 'months' && updated.carePlanTier) {
+            const prof = getSubProductServiceProfile(cat);
+            if (prof.subPlans.length > 0) {
+              const usesTermDropdown = prof.mode === 'aircon' || Boolean(prof.hasTermDropdown);
+              const supports36Cycle = ['premium', 'drum', 'combo', 'onebody'].includes(updated.carePlanTier);
+              const effectiveCycle = (usesTermDropdown && (!supports36Cycle || m < 72) && Number(updated.carePlanCycle) === 36) ? 12 : (updated.carePlanCycle || (prof.mode === 'purifier' ? 4 : 12));
+              const built = prof.buildCareItems(updated.carePlanTier, m, effectiveCycle);
+              const builtHasReinstall = built.some((c) => c.type === 'reinstall');
+              const existingReinstall = (builtHasReinstall || prof.mode === 'washer')
+                ? []
+                : getNormalizedMixedCareItems(updated).filter((c) => c.type === 'reinstall');
+              const nextItems = [...built, ...existingReinstall.map((r, i) => ({ ...r, id: built.length + i + 1 }))];
+              return applyMixedCareSync({ ...updated, carePlanCycle: effectiveCycle }, nextItems, builtHasReinstall || existingReinstall.length > 0);
+            }
+          }
         }
         return updated;
       })
@@ -2173,36 +3293,162 @@ export default function BenefitCalculator({ onBack }) {
       prev.map((it) => {
         if (it.id !== itemId) return it;
         if (!category) {
-          return { ...it, productCategory: '', serviceModelCode: '' };
+          return applyMixedCareSync({ ...it, productCategory: '', serviceModelCode: '', carePlanTier: '', carePlanCycle: 12 }, getNormalizedMixedCareItems(it), it.hasReinstall);
         }
-        const m = Number(it.months) || 72;
+        const prof = getSubProductServiceProfile(category);
+        const maxM = prof.maxMonths || (prof.forceMobile ? 48 : 72);
+        const m = maxM;
         const prepay = Number(it.prepay) || 0;
         const baseFee = Number(it.baseMonthlyFee) || Number(it.discountMonthlyFee) || 0;
         const computedTotal = (baseFee * m) + prepay;
         const repairItem = getFreeRepairItemByProductAndPrice(category, computedTotal);
-        const isMobileItem = Boolean(
-          (repairItem && repairItem.isMobile) ||
-          it.isMobile ||
-          category.includes('노트북') ||
-          category.includes('태블릿')
-        );
+        const defaultTier = prof.subPlans.length > 0 ? prof.subPlans[0].id : '';
+        const defaultCycle = prof.mode === 'purifier' ? 4 : 12;
         const patch = {
           productCategory: category,
-          isMobile: isMobileItem
+          months: m,
+          isMobile: prof.forceMobile,
+          carePlanTier: defaultTier,
+          carePlanCycle: defaultCycle
         };
         if (repairItem) {
           patch.serviceModelCode = repairItem.code;
           patch.freeRepairFee = repairItem.fee;
         }
-        if (!it.name || it.name.trim() === '' || SIMPLIFIED_PRODUCT_LIST.some((sp) => sp.name === it.name.trim())) {
-          patch.name = category.slice(0, 15);
-        }
-        return { ...it, ...patch };
+        const matchedProd = SIMPLIFIED_PRODUCT_LIST.find((sp) => sp.id === category);
+        patch.name = (matchedProd ? matchedProd.name : category).slice(0, 15);
+        const isCategoryChanged = (it.productCategory || '') !== category;
+        const filteredCare = (isCategoryChanged || prof.mode === 'mobile')
+          ? []
+          : getNormalizedMixedCareItems(it).filter((c) => prof.allowedCareTypes.includes(c.type));
+        return applyMixedCareSync({ ...it, ...patch }, filteredCare, prof.allowReinstall ? (it.hasReinstall && filteredCare.some((c) => c.type === 'reinstall')) : false);
       })
     );
   };
   const handleRemoveMixedSubItem = (id) => {
     setMixedSubItems((prev) => (prev.length > 1 ? prev.filter((it) => it.id !== id) : prev));
+  };
+
+  // 2번 구독포함계산기: 기존 단일 금액 데이터와 통합 careItems 양방향 자동 동기화 (A4 출력물 100% 호환)
+  const getNormalizedMixedCareItems = (it) => {
+    if (Array.isArray(it?.careItems)) return it.careItems;
+    const legacy = [];
+    const cyc = Number(it?.serviceCycle) || 12;
+    if ((Number(it?.visitCareFee) || 0) > 0) {
+      legacy.push({ id: 1, type: 'visit', cycle: cyc, count: 1, amount: Number(it.visitCareFee), customName: '' });
+    }
+    if ((Number(it?.selfCareFee) || 0) > 0) {
+      legacy.push({ id: 2, type: 'consumable', cycle: cyc, count: 1, amount: Number(it.selfCareFee), customName: '' });
+    }
+    if (it?.hasReinstall || (Number(it?.reinstallFee) || 0) > 0) {
+      legacy.push({ id: 3, type: 'reinstall', cycle: 0, count: 1, amount: Number(it?.reinstallFee) || 0, customName: '' });
+    }
+    return legacy;
+  };
+
+  const applyMixedCareSync = (it, nextCareItems, explicitHasReinstall) => {
+    let visitCareFee = 0;
+    let selfCareFee = 0;
+    let reinstallFee = 0;
+    let firstCycle = 0;
+    nextCareItems.forEach((c) => {
+      const cnt = c.count === '' || c.count === undefined ? 1 : Number(c.count) || 0;
+      const amt = Number(c.amount) || 0;
+      const sub = cnt * amt;
+      if (c.type === 'self' || c.type === 'consumable') selfCareFee += sub;
+      else if (c.type === 'reinstall') reinstallFee += sub;
+      else visitCareFee += sub;
+      if (!firstCycle && (Number(c.cycle) || 0) > 0) firstCycle = Number(c.cycle);
+    });
+    const hasReinstall =
+      explicitHasReinstall !== undefined
+        ? Boolean(explicitHasReinstall)
+        : nextCareItems.some((c) => c.type === 'reinstall');
+    return {
+      ...it,
+      careItems: nextCareItems,
+      visitCareFee,
+      selfCareFee,
+      reinstallFee,
+      hasReinstall,
+      serviceCycle: firstCycle
+    };
+  };
+
+  const handlePatchMixedSubItem = (id, patch) => {
+    setMixedSubItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== id) return it;
+        const updated = { ...it, ...patch };
+        if (patch.months !== undefined) {
+          const cat = updated.productCategory || getCategoryFromCode(updated.serviceModelCode);
+          if (cat) {
+            const m = Number(updated.months) || 72;
+            const prepay = Number(updated.prepay) || 0;
+            const baseFee = Number(updated.baseMonthlyFee) || Number(updated.discountMonthlyFee) || 0;
+            const computedTotal = (baseFee * m) + prepay;
+            const repairItem = getFreeRepairItemByProductAndPrice(cat, computedTotal);
+            if (repairItem) {
+              updated.serviceModelCode = repairItem.code;
+              updated.freeRepairFee = repairItem.fee;
+            }
+          }
+        }
+        if (Array.isArray(patch.careItems)) {
+          return applyMixedCareSync(updated, patch.careItems, patch.hasReinstall);
+        }
+        return updated;
+      })
+    );
+  };
+
+  const handleAddMixedCareItem = (itemId, presetType = 'visit') => {
+    setMixedSubItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== itemId) return it;
+        const cur = getNormalizedMixedCareItems(it);
+        const nextId = cur.reduce((m, c) => Math.max(m, c.id || 0), 0) + 1;
+        const months = Number(it.months) || 72;
+        const defaultCycle = presetType === 'reinstall' ? 0 : 12;
+        const defaultCount = defaultCycle > 0 ? Math.max(1, Math.floor(months / defaultCycle)) : 1;
+        const nextItems = [
+          ...cur,
+          { id: nextId, type: presetType, cycle: defaultCycle, count: defaultCount, amount: 0, customName: '' }
+        ];
+        return applyMixedCareSync(it, nextItems, presetType === 'reinstall' ? true : undefined);
+      })
+    );
+  };
+
+  const handleUpdateMixedCareItem = (itemId, careId, patch) => {
+    setMixedSubItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== itemId) return it;
+        const cur = getNormalizedMixedCareItems(it);
+        const months = Number(it.months) || 72;
+        const nextItems = cur.map((c) => {
+          if (c.id !== careId) return c;
+          const next = { ...c, ...patch };
+          if (patch.cycle !== undefined && patch.count === undefined) {
+            const cyc = Number(patch.cycle) || 0;
+            next.count = cyc > 0 ? Math.max(1, Math.floor(months / cyc)) : 1;
+          }
+          return next;
+        });
+        return applyMixedCareSync(it, nextItems);
+      })
+    );
+  };
+
+  const handleRemoveMixedCareItem = (itemId, careId) => {
+    setMixedSubItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== itemId) return it;
+        const cur = getNormalizedMixedCareItems(it);
+        const nextItems = cur.filter((c) => c.id !== careId);
+        return applyMixedCareSync(it, nextItems);
+      })
+    );
   };
 
   // 고객 및 상담 기본 정보 (현지 로컬 기준 오늘 날짜 자동 지정 및 사용자 변경 전까지 오늘 유지)
@@ -2397,6 +3643,19 @@ export default function BenefitCalculator({ onBack }) {
   const [activeQrModalItem, setActiveQrModalItem] = useState(null); // 확대 모달에 표시할 카드 QR 아이템
   const [activeCareVideoModal, setActiveCareVideoModal] = useState(null); // 특정 품목 케어영상 QR 모달 (매니저 전용)
   const [showAllCareVideosModal, setShowAllCareVideosModal] = useState(false); // 전체 12종 품목 케어영상 QR 허브 모달 (매니저 전용)
+  const [collapsedSubKeys, setCollapsedSubKeys] = useState({}); // 구독 품목 카드 접기/펼치기 상태 (1번·2번 공용)
+  const toggleSubCardCollapse = (key) => {
+    setCollapsedSubKeys((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+  const setAllSubCardsCollapsed = (prefix, ids, collapsed) => {
+    setCollapsedSubKeys((prev) => {
+      const next = { ...prev };
+      ids.forEach((id) => {
+        next[`${prefix}-${id}`] = collapsed;
+      });
+      return next;
+    });
+  };
   const [subCardAuto70k, setSubCardAuto70k] = useState(true); // 구독료 7만원 이상 시 2.6만 / 미만 시 1.6만 자동 전환
   const [subSegmentCardOverrides, setSubSegmentCardOverrides] = useState({}); // 구간별 청구할인 수동 조정값
   const [subSegmentSpendOverrides, setSubSegmentSpendOverrides] = useState({}); // 구간별 필요실적 수동 조정값
@@ -2649,25 +3908,31 @@ export default function BenefitCalculator({ onBack }) {
     });
   };
 
-  // 품목별 케어서비스 행 추가/수정/삭제 헬퍼
-  const handleAddPlanCareItem = (planId) => {
+  // 품목별 케어서비스 행 추가/수정/삭제 헬퍼 (1번·2번 공통 규칙: 원클릭 유형 프리셋 + 점검주기 변경 시 약정기간 기준 횟수 자동 계산)
+  const handleAddPlanCareItem = (planId, presetType) => {
     setSubPlans((prev) =>
       prev.map((p) => {
         if (p.id !== planId) return p;
         const currentItems = Array.isArray(p.careItems) ? p.careItems : [];
         const nextId = currentItems.reduce((maxId, it) => Math.max(maxId, it.id || 0), 0) + 1;
-        const defaultType = !currentItems.some((it) => it.type === 'visit')
-          ? 'visit'
-          : !currentItems.some((it) => it.type === 'self')
-            ? 'self'
+        const defaultType = presetType || (
+          !currentItems.some((it) => it.type === 'visit')
+            ? 'visit'
             : !currentItems.some((it) => it.type === 'consumable')
               ? 'consumable'
-              : !currentItems.some((it) => it.type === 'reinstall')
-                ? 'reinstall'
-                : 'visit';
+              : !currentItems.some((it) => it.type === 'self')
+                ? 'self'
+                : !currentItems.some((it) => it.type === 'reinstall')
+                  ? 'reinstall'
+                  : 'visit'
+        );
+        const months = Number(p.months) || 72;
+        const defaultCycle = defaultType === 'reinstall' ? 0 : 12;
+        const defaultCount = defaultCycle > 0 ? Math.max(1, Math.floor(months / defaultCycle)) : 1;
         return {
           ...p,
-          careItems: [...currentItems, { id: nextId, type: defaultType, cycle: defaultType === 'reinstall' ? 0 : 12, count: 1, amount: 0, customName: '' }]
+          ...(defaultType === 'reinstall' ? { hasReinstall: true } : {}),
+          careItems: [...currentItems, { id: nextId, type: defaultType, cycle: defaultCycle, count: defaultCount, amount: 0, customName: '' }]
         };
       })
     );
@@ -2678,9 +3943,18 @@ export default function BenefitCalculator({ onBack }) {
       prev.map((p) => {
         if (p.id !== planId) return p;
         const currentItems = Array.isArray(p.careItems) ? p.careItems : [];
+        const months = Number(p.months) || 72;
         return {
           ...p,
-          careItems: currentItems.map((c) => (c.id === careId ? { ...c, ...patch } : c))
+          careItems: currentItems.map((c) => {
+            if (c.id !== careId) return c;
+            const next = { ...c, ...patch };
+            if (patch.cycle !== undefined && patch.count === undefined) {
+              const cyc = Number(patch.cycle) || 0;
+              next.count = cyc > 0 ? Math.max(1, Math.floor(months / cyc)) : 1;
+            }
+            return next;
+          })
         };
       })
     );
@@ -2691,11 +3965,904 @@ export default function BenefitCalculator({ onBack }) {
       prev.map((p) => {
         if (p.id !== planId) return p;
         const currentItems = Array.isArray(p.careItems) ? p.careItems : [];
+        const nextItems = currentItems.filter((c) => c.id !== careId);
         return {
           ...p,
-          careItems: currentItems.filter((c) => c.id !== careId)
+          hasReinstall: nextItems.some((c) => c.type === 'reinstall') ? p.hasReinstall : false,
+          careItems: nextItems
         };
       })
+    );
+  };
+
+  // ★ 1번(구독 비교) · 2번(구독 포함) 완전 통합 구독서비스 입력엔진 렌더러 (품목별 반자동 규칙 + A4 출력물 100% 호환)
+  const renderUnifiedSubServiceEngine = ({
+    item,
+    months,
+    qty,
+    careItems,
+    showRepairQty = false,
+    onPatch,
+    onAddCare,
+    onUpdateCare,
+    onRemoveCare
+  }) => {
+    const repairMonths = Number(months) || 72;
+    const productCat = item.productCategory || getCategoryFromCode(item.serviceModelCode) || '';
+    const profile = getSubProductServiceProfile(productCat);
+    const effectiveIsMobile = profile.forceMobile ? true : Boolean(item.isMobile);
+    const hasReinstallRow = careItems.some((c) => c.type === 'reinstall');
+    const activeTier = item.carePlanTier || '';
+    const activeCycle = Number(item.carePlanCycle) || (profile.mode === 'purifier' ? 4 : 12);
+
+    const repairQty = showRepairQty
+      ? (item.freeRepairQty !== undefined && item.freeRepairQty !== '' ? Number(item.freeRepairQty) || 0 : (Number(qty) || 1))
+      : (Number(qty) || 1);
+    const repairTotal = (Number(item.freeRepairFee) || 0) * repairMonths * repairQty;
+    const careTotal = careItems.reduce((s, c) => {
+      const cnt = c.count === '' || c.count === undefined ? 1 : Number(c.count) || 0;
+      return s + cnt * (Number(c.amount) || 0);
+    }, 0);
+    const quickButtons = [
+      { type: 'visit', label: '+ 방문케어', color: '#34d399', bg: 'rgba(16, 185, 129, 0.16)', border: 'rgba(52, 211, 153, 0.45)' },
+      { type: 'consumable', label: '+ 소모품', color: '#fbbf24', bg: 'rgba(245, 158, 11, 0.16)', border: 'rgba(251, 191, 36, 0.45)' },
+      { type: 'self', label: '+ 셀프케어', color: '#c084fc', bg: 'rgba(168, 85, 247, 0.16)', border: 'rgba(192, 132, 252, 0.45)' },
+      { type: 'reinstall', label: '+ 재설치', color: '#2dd4bf', bg: 'rgba(20, 184, 166, 0.16)', border: 'rgba(45, 212, 191, 0.45)' },
+      { type: 'custom', label: '+ 직접입력', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.16)', border: 'rgba(56, 189, 248, 0.45)' }
+    ];
+
+    const hasTermDropdown = profile.mode === 'aircon' || Boolean(profile.hasTermDropdown);
+    const is36CycleEligibleTier = (tier) => ['premium', 'drum', 'combo', 'onebody'].includes(tier);
+
+    const handleSelectSubPlanTier = (tierId, overrideCycle, overrideMonths) => {
+      const targetMonths = overrideMonths !== undefined ? Number(overrideMonths) : repairMonths;
+      let targetCycle = overrideCycle !== undefined
+        ? Number(overrideCycle)
+        : (item.carePlanCycle || (profile.mode === 'purifier' ? 6 : 12));
+      if (overrideCycle === undefined) {
+        if (profile.mode === 'purifier') {
+          targetCycle = tierId === 'ice_self' ? 4 : (targetCycle === 12 ? 12 : 6);
+        } else if (profile.mode === 'airpurifier') {
+          targetCycle = targetCycle === 12 ? 12 : 6;
+        } else if (profile.mode === 'induction' && tierId === 'hood_self') {
+          targetCycle = 6;
+        } else if (profile.mode === 'tv' && tierId === 'moving_visit') {
+          targetCycle = targetMonths >= 72 ? 48 : 36;
+        } else if (profile.mode === 'fridge' && tierId === 'self_care') {
+          targetCycle = productCat.includes('김치냉장고') ? 12 : 6;
+        } else if (hasTermDropdown && (!(is36CycleEligibleTier(tierId) || (profile.mode === 'induction' && tierId === 'lite')) || targetMonths < 72) && targetCycle === 36) {
+          targetCycle = 12;
+        } else if (hasTermDropdown && targetCycle !== 12 && targetCycle !== 36) {
+          targetCycle = 12;
+        }
+      }
+      const built = profile.buildCareItems(tierId, targetMonths, targetCycle);
+      const builtHasReinstall = built.some((c) => c.type === 'reinstall');
+      const existingReinstall = (builtHasReinstall || profile.mode === 'washer' || profile.mode === 'purifier' || profile.mode === 'dishwasher')
+        ? []
+        : careItems.filter((c) => c.type === 'reinstall');
+      const nextPatch = {
+        carePlanTier: tierId,
+        carePlanCycle: targetCycle,
+        hasReinstall: builtHasReinstall || existingReinstall.length > 0,
+        careItems: [...built, ...existingReinstall.map((r, i) => ({ ...r, id: built.length + i + 1 }))]
+      };
+      if (overrideMonths !== undefined && Number(overrideMonths) !== repairMonths) {
+        nextPatch.months = targetMonths;
+        nextPatch.freeRepairMonths = targetMonths;
+      }
+      onPatch(nextPatch);
+    };
+
+    const customTermOpts = typeof profile.getTermOptions === 'function' ? profile.getTermOptions(activeTier) : null;
+    const airconTermOptions = customTermOpts && customTermOpts.length > 0
+      ? customTermOpts
+      : hasTermDropdown
+        ? (is36CycleEligibleTier(activeTier)
+            ? [
+                { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기' },
+                { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기' },
+                { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기' },
+                { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기' },
+                { value: '72:36', months: 72, cycle: 36, label: '6년형 (72개월) · 36개월 주기' }
+              ]
+            : activeTier === 'lite'
+              ? [
+                  { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기' },
+                  { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기' },
+                  { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기' },
+                  { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기' }
+                ]
+              : [
+                  { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월)' },
+                  { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월)' },
+                  { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월)' },
+                  { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월)' }
+                ])
+        : [];
+    const safeMonthsForTerm = [36, 48, 60, 72].includes(repairMonths) ? repairMonths : 72;
+    const matchedTermOpt = airconTermOptions.find((o) => o.months === safeMonthsForTerm && o.cycle === activeCycle)
+      || airconTermOptions.find((o) => o.months === safeMonthsForTerm)
+      || airconTermOptions[0];
+    const currentAirconTermValue = matchedTermOpt ? matchedTermOpt.value : `${safeMonthsForTerm}:12`;
+
+    const handleToggleReinstall = (checked) => {
+      if (checked) {
+        if (hasReinstallRow) return;
+        const maxId = careItems.reduce((m, c) => Math.max(m, Number(c.id) || 0), 0);
+        onPatch({
+          hasReinstall: true,
+          careItems: [
+            ...careItems,
+            {
+              id: maxId + 1,
+              type: 'reinstall',
+              customName: '재설치 서비스',
+              cycle: 0,
+              count: 1,
+              amount: profile.defaultReinstallFee || 100000
+            }
+          ]
+        });
+      } else {
+        onPatch({
+          hasReinstall: false,
+          careItems: careItems.filter((c) => c.type !== 'reinstall')
+        });
+      }
+    };
+
+    const handleAddPresetCare = (qp) => {
+      if (!qp || qp.key === 'custom') {
+        onAddCare('custom');
+        return;
+      }
+      const maxId = careItems.reduce((m, c) => Math.max(m, Number(c.id) || 0), 0);
+      const cyc = qp.cycle !== undefined ? Number(qp.cycle) : 12;
+      const cnt = qp.count !== undefined ? Number(qp.count) : (cyc > 0 ? Math.max(1, Math.floor(repairMonths / cyc)) : 1);
+      onPatch({
+        careItems: [
+          ...careItems,
+          {
+            id: maxId + 1,
+            type: qp.type || 'custom',
+            customName: qp.customName || '',
+            cycle: cyc,
+            count: cnt,
+            amount: Number(qp.amount) || 0
+          }
+        ]
+      });
+    };
+
+    const reinstallManLabel = profile.defaultReinstallFee
+      ? `${Math.round(profile.defaultReinstallFee / 10000)}만`
+      : '';
+
+    return (
+      <div
+        data-unified-sub-service="true"
+        data-product-profile={profile.mode}
+        style={{
+          background: effectiveIsMobile ? 'rgba(56, 189, 248, 0.06)' : 'rgba(16, 185, 129, 0.06)',
+          border: effectiveIsMobile ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid rgba(52, 211, 153, 0.3)',
+          borderRadius: '10px',
+          padding: '0.7rem 0.85rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.6rem'
+        }}
+      >
+        {/* ① 무상수리 연장 / 모바일 파손보험 */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <ShieldCheck size={14} style={{ color: effectiveIsMobile ? '#38bdf8' : '#34d399' }} />
+              <span style={{ fontSize: '0.8rem', fontWeight: 800, color: effectiveIsMobile ? '#7dd3fc' : '#a7f3d0' }}>
+                {effectiveIsMobile ? '모바일 파손보험 + 무상수리' : '무상수리 연장 이용료'}
+              </span>
+              <span
+                style={{
+                  fontSize: '0.66rem',
+                  fontWeight: 800,
+                  color: '#93c5fd',
+                  background: 'rgba(59, 130, 246, 0.16)',
+                  border: '1px solid rgba(59, 130, 246, 0.35)',
+                  padding: '2px 7px',
+                  borderRadius: '5px'
+                }}
+              >
+                약정 {repairMonths}개월 자동일치
+              </span>
+              {productCat && (
+                <span
+                  style={{
+                    fontSize: '0.65rem',
+                    fontWeight: 700,
+                    color: effectiveIsMobile ? '#7dd3fc' : '#6ee7b7',
+                    background: effectiveIsMobile ? 'rgba(56, 189, 248, 0.14)' : 'rgba(16, 185, 129, 0.14)',
+                    border: `1px solid ${effectiveIsMobile ? 'rgba(56, 189, 248, 0.35)' : 'rgba(52, 211, 153, 0.32)'}`,
+                    padding: '2px 7px',
+                    borderRadius: '5px'
+                  }}
+                >
+                  {productCat} 맞춤
+                </span>
+              )}
+            </div>
+
+            {profile.forceMobile ? (
+              <span
+                data-mobile-auto-badge="true"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                  color: '#38bdf8',
+                  background: 'rgba(56, 189, 248, 0.18)',
+                  border: '1px solid rgba(56, 189, 248, 0.5)',
+                  borderRadius: '6px',
+                  padding: '0.18rem 0.52rem'
+                }}
+              >
+                📱 모바일 파손 자동적용
+              </span>
+            ) : profile.allowMobileToggle ? (
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: effectiveIsMobile ? '#38bdf8' : '#94a3b8',
+                  background: effectiveIsMobile ? 'rgba(56, 189, 248, 0.18)' : 'rgba(255, 255, 255, 0.05)',
+                  border: `1px solid ${effectiveIsMobile ? '#38bdf8' : 'rgba(255, 255, 255, 0.14)'}`,
+                  borderRadius: '6px',
+                  padding: '0.18rem 0.5rem',
+                  cursor: 'pointer',
+                  userSelect: 'none'
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={effectiveIsMobile}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    const cappedM = (checked && repairMonths > 48) ? 48 : repairMonths;
+                    onPatch({ isMobile: checked, ...(checked && repairMonths > 48 ? { months: 48 } : {}), freeRepairMonths: cappedM });
+                  }}
+                  style={{ accentColor: '#38bdf8', cursor: 'pointer', width: '12px', height: '12px' }}
+                />
+                모바일 파손
+              </label>
+            ) : null}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+            <div style={{ flex: '0 1 260px', minWidth: '160px', maxWidth: '260px' }}>
+              <MoneyInput
+                value={item.freeRepairFee}
+                onChange={(val) => onPatch({ freeRepairFee: val })}
+                placeholder={effectiveIsMobile ? '월 케어+(파손보험) 금액' : '월 무상수리 이용료 (원)'}
+                compact
+                accentColor={effectiveIsMobile ? '#38bdf8' : '#34d399'}
+              />
+            </div>
+
+            {showRepairQty && (
+              <div
+                title="무상수리 보증 적용 대수 (미입력 시 품목 대수 연동)"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                  flexShrink: 0,
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  borderRadius: '6px',
+                  padding: '0 0.45rem',
+                  height: '32px'
+                }}
+              >
+                <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600 }}>대수:</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={item.freeRepairQty !== undefined && item.freeRepairQty !== '' ? item.freeRepairQty : (qty || 1)}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^0-9]/g, '');
+                    onPatch({ freeRepairQty: raw === '' ? '' : parseInt(raw, 10) });
+                  }}
+                  placeholder="1"
+                  className="calc-input-editable"
+                  style={{
+                    width: '38px',
+                    height: '24px',
+                    padding: '0 0.2rem',
+                    textAlign: 'center',
+                    background: '#0f172a',
+                    border: '1px solid #3b82f6',
+                    borderRadius: '4px',
+                    color: '#60a5fa',
+                    fontSize: '0.78rem',
+                    fontWeight: 800,
+                    outline: 'none'
+                  }}
+                />
+                <span style={{ fontSize: '0.68rem', color: '#cbd5e1' }}>대</span>
+              </div>
+            )}
+
+            <div style={{ flexShrink: 0, textAlign: 'right', marginLeft: 'auto' }}>
+              {repairTotal > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: effectiveIsMobile ? '#38bdf8' : '#6ee7b7' }}>
+                    = {formatWon(repairTotal)} <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#a7f3d0' }}>상당</span>
+                  </div>
+                  <div style={{ fontSize: '0.66rem', color: '#94a3b8', fontWeight: 500 }}>
+                    월 {formatWon(item.freeRepairFee || 0)} × {repairMonths}개월{repairQty > 1 ? ` × ${repairQty}대` : ''}
+                  </div>
+                </div>
+              ) : (
+                <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>보증 {repairMonths}개월 연동</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* ② 품목별 맞춤 케어서비스 (모바일 비활성화 / 에어컨·정수기 하위플랜 / TV·가전 재설치 체크) */}
+        {profile.mode === 'mobile' ? (
+          <div
+            data-mobile-care-disabled="true"
+            style={{
+              paddingTop: '0.45rem',
+              borderTop: '1px dashed rgba(56, 189, 248, 0.28)',
+              fontSize: '0.73rem',
+              fontWeight: 600,
+              color: '#7dd3fc',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.35rem'
+            }}
+          >
+            <span>📱 모바일/IT 품목 — 파손보험·무상수리 전용 (방문케어·소모품·재설치 비활성화)</span>
+          </div>
+        ) : (
+          <div style={{ paddingTop: '0.5rem', borderTop: '1px dashed rgba(52, 211, 153, 0.28)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            {/* 품목별 하위 구독 케어 플랜 1-클릭 선택 바 (에어컨 / 세탁기 / 냉장고 / 정수기 / 인덕션 등) */}
+            {profile.subPlans.length > 0 && (
+              <div
+                data-sub-plan-selector="true"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '0.45rem',
+                  background: '#020617',
+                  border: '1.5px solid rgba(52, 211, 153, 0.42)',
+                  borderRadius: '9px',
+                  padding: '0.5rem 0.65rem'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.73rem', fontWeight: 800, color: '#cbd5e1', marginRight: '0.15rem' }}>케어 플랜</span>
+                  {profile.subPlans.map((sp) => {
+                    const isSelected = activeTier === sp.id;
+                    return (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        className="no-rainbow-border"
+                        data-sub-plan-tier={sp.id}
+                        onClick={() => handleSelectSubPlanTier(sp.id)}
+                        style={{
+                          height: '30px',
+                          padding: '0 0.78rem',
+                          borderRadius: '7px',
+                          border: isSelected ? '2px solid #6ee7b7' : '1px solid rgba(148, 163, 184, 0.28)',
+                          background: isSelected
+                            ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
+                            : '#0f172a',
+                          color: isSelected ? '#ffffff' : '#94a3b8',
+                          boxShadow: isSelected ? '0 0 14px rgba(16, 185, 129, 0.55)' : 'none',
+                          fontSize: '0.75rem',
+                          fontWeight: isSelected ? 900 : 700,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.28rem',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        {isSelected && <Check size={12} strokeWidth={3} />}
+                        {sp.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 에어컨·세탁기 등 연차표 기반 품목 전용 기간/주기 자동매칭 드롭다운 */}
+                {hasTermDropdown && (
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.32rem' }}>
+                    <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 700, whiteSpace: 'nowrap' }}>기간/주기:</span>
+                    <select
+                      data-aircon-term-select="true"
+                      value={currentAirconTermValue}
+                      onChange={(e) => {
+                        const [mStr, cStr] = String(e.target.value).split(':');
+                        handleSelectSubPlanTier(activeTier || 'repair_only', Number(cStr), Number(mStr));
+                      }}
+                      className="calc-select-clickable"
+                      style={{
+                        height: '30px',
+                        padding: '0 2.15rem 0 0.6rem',
+                        borderRadius: '6px',
+                        border: '1px solid rgba(56, 189, 248, 0.55)',
+                        color: '#7dd3fc',
+                        fontSize: '0.74rem',
+                        fontWeight: 800,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {airconTermOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {/* 정수기 구버전 주기 버튼 제거 (기간/주기 자동매칭 드롭다운으로 통합됨) */}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                <Wrench size={13} style={{ color: '#34d399' }} />
+                <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#a7f3d0', marginRight: '0.15rem' }}>
+                  {hasTermDropdown ? '자동 매칭 케어 내역' : '케어서비스'}
+                </span>
+
+                {/* TV 및 일반가전은 재설치 체크박스 유지 / 에어컨·세탁기(연차표 자동매칭)는 불필요 체크박스 제거 */}
+                {profile.allowReinstall && !hasTermDropdown && (
+                  <label
+                    data-reinstall-toggle="true"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                      height: '24px',
+                      padding: '0 0.55rem',
+                      borderRadius: '999px',
+                      border: hasReinstallRow ? '1px solid #2dd4bf' : '1px solid rgba(45, 212, 191, 0.4)',
+                      background: hasReinstallRow ? 'rgba(20, 184, 166, 0.26)' : 'rgba(20, 184, 166, 0.08)',
+                      color: hasReinstallRow ? '#5eead4' : '#99f6e4',
+                      fontSize: '0.69rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={hasReinstallRow}
+                      onChange={(e) => handleToggleReinstall(e.target.checked)}
+                      style={{ accentColor: '#2dd4bf', cursor: 'pointer', width: '12px', height: '12px' }}
+                    />
+                    재설치 서비스{!hasReinstallRow && reinstallManLabel ? ` (${reinstallManLabel})` : ''}
+                  </label>
+                )}
+
+                {hasTermDropdown ? (
+                  <>
+                    {profile.allowReinstall && (
+                      <button
+                        type="button"
+                        data-aircon-reinstall-btn="true"
+                        onClick={() => handleToggleReinstall(!hasReinstallRow)}
+                        style={{
+                          height: '24px',
+                          padding: '0 0.52rem',
+                          borderRadius: '999px',
+                          border: hasReinstallRow ? '1px solid #2dd4bf' : '1px solid rgba(45, 212, 191, 0.4)',
+                          background: hasReinstallRow ? 'rgba(20, 184, 166, 0.26)' : 'rgba(20, 184, 166, 0.1)',
+                          color: hasReinstallRow ? '#5eead4' : '#99f6e4',
+                          fontSize: '0.69rem',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {hasReinstallRow ? '✓ 재설치 포함' : `+ 재설치 (${reinstallManLabel})`}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      data-care-quick-btn="custom"
+                      onClick={() => onAddCare('custom')}
+                      style={{
+                        height: '24px',
+                        padding: '0 0.5rem',
+                        borderRadius: '999px',
+                        border: '1px solid rgba(56, 189, 248, 0.45)',
+                        background: 'rgba(56, 189, 248, 0.14)',
+                        color: '#38bdf8',
+                        fontSize: '0.69rem',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      + 직접입력
+                    </button>
+                  </>
+                ) : Array.isArray(profile.quickPresets) && profile.quickPresets.length > 0 ? (
+                  profile.quickPresets.map((qp) => (
+                    <button
+                      key={qp.key}
+                      type="button"
+                      data-care-preset-btn={qp.key}
+                      onClick={() => handleAddPresetCare(qp)}
+                      style={{
+                        height: '24px',
+                        padding: '0 0.52rem',
+                        borderRadius: '999px',
+                        border: `1px solid ${qp.border}`,
+                        background: qp.bg,
+                        color: qp.color,
+                        fontSize: '0.69rem',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {qp.label}
+                    </button>
+                  ))
+                ) : (
+                  quickButtons
+                    .filter((qb) => !(profile.allowReinstall && qb.type === 'reinstall'))
+                    .filter((qb) => profile.allowedCareTypes.includes(qb.type))
+                    .map((qb) => (
+                      <button
+                        key={qb.type}
+                        type="button"
+                        data-care-quick-btn={qb.type}
+                        title={`${qb.label.replace('+ ', '')} 항목 추가`}
+                        onClick={() => onAddCare(qb.type)}
+                        style={{
+                          height: '24px',
+                          padding: '0 0.5rem',
+                          borderRadius: '999px',
+                          border: `1px solid ${qb.border}`,
+                          background: qb.bg,
+                          color: qb.color,
+                          fontSize: '0.69rem',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {qb.label}
+                      </button>
+                    ))
+                )}
+              </div>
+              {careTotal > 0 && (
+                <span style={{ fontSize: '0.8rem', color: '#6ee7b7', fontWeight: 900, whiteSpace: 'nowrap' }}>
+                  소계: {formatWon(careTotal)} 상당
+                </span>
+              )}
+            </div>
+
+            {careItems.length === 0 ? (
+              <div style={{ fontSize: '0.72rem', color: '#94a3b8', padding: '0.35rem 0.55rem', borderRadius: '7px', background: 'rgba(15, 23, 42, 0.35)', border: '1px dashed rgba(148, 163, 184, 0.22)' }}>
+                {profile.subPlans.length > 0
+                  ? '위 케어 플랜(방문케어·셀프케어 등)을 선택하면 약정기간에 맞춰 점검·세척 횟수와 기준 단가가 자동 입력됩니다.'
+                  : profile.mode === 'tv'
+                    ? "TV는 무상수리 연장 기본 적용이며, 모델에 따라 위 '재설치 서비스' 체크박스를 선택할 수 있습니다."
+                    : '위 버튼(+ 방문케어 · + 소모품 · + 셀프케어 · + 재설치 · + 직접입력)을 눌러 케어서비스를 간편하게 추가하세요.'}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                {careItems.map((care, cIdx) => {
+                  const careCount = care.count !== undefined && care.count !== '' ? Number(care.count) : 1;
+                  const careAmt = Number(care.amount) || 0;
+                  const careSubtotal = careCount * careAmt;
+                  const isReinstallLocked = care.type === 'reinstall';
+                  const namedMeta = getNamedCareBadgeMeta(care.customName);
+                  const isPurifierPreset = Boolean(care.customName) && /^(필터 정기배송|방문 살균|필터 교체|소모품 배송|정수필터 배송|필터 배송|필터 세척|소모품 교체|배터리 교체)/.test(care.customName);
+                  const isPresetCare = Boolean(namedMeta) || isPurifierPreset;
+                  return (
+                    <div
+                      key={care.id || cIdx}
+                      data-care-row-type={care.type || 'visit'}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.35rem',
+                        background: 'rgba(15, 23, 42, 0.72)',
+                        border: isReinstallLocked
+                          ? '1px solid rgba(45, 212, 191, 0.45)'
+                          : namedMeta
+                            ? `1px solid ${namedMeta.darkBorder}`
+                            : '1px solid rgba(52, 211, 153, 0.35)',
+                        borderRadius: '8px',
+                        padding: '0.45rem 0.65rem'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#6ee7b7', background: 'rgba(52, 211, 153, 0.18)', padding: '2px 5px', borderRadius: '4px', flexShrink: 0 }}>
+                          #{cIdx + 1}
+                        </span>
+
+                        {isReinstallLocked ? (
+                          <>
+                            <span
+                              data-reinstall-locked-badge="true"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.32rem',
+                                minWidth: '215px',
+                                height: '32px',
+                                padding: '0 0.65rem',
+                                borderRadius: '6px',
+                                fontSize: '0.76rem',
+                                fontWeight: 800,
+                                color: '#5eead4',
+                                background: 'rgba(20, 184, 166, 0.18)',
+                                border: '1px solid rgba(45, 212, 191, 0.45)',
+                                flexShrink: 0,
+                                whiteSpace: 'nowrap',
+                                boxSizing: 'border-box'
+                              }}
+                            >
+                              <RefreshCw size={12} />
+                              재설치 서비스
+                            </span>
+                            <span
+                              title="재설치 서비스는 약정 내 1회 고정 적용됩니다"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '0.22rem',
+                                height: '32px',
+                                padding: '0 0.6rem',
+                                borderRadius: '6px',
+                                background: 'rgba(30, 41, 59, 0.85)',
+                                border: '1px dashed rgba(148, 163, 184, 0.38)',
+                                color: '#94a3b8',
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                flexShrink: 0,
+                                whiteSpace: 'nowrap',
+                                userSelect: 'none'
+                              }}
+                            >
+                              <Lock size={11} /> 약정 내 1회 고정
+                            </span>
+                            {Array.isArray(profile.reinstallOptions) && profile.reinstallOptions.length > 0 && (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }}>
+                                {profile.reinstallOptions.map((opt) => {
+                                  const isOptActive = Number(care.amount) === opt.amount;
+                                  return (
+                                    <button
+                                      key={opt.label}
+                                      type="button"
+                                      onClick={() => onUpdateCare(care.id, { amount: opt.amount })}
+                                      style={{
+                                        height: '28px',
+                                        padding: '0 0.5rem',
+                                        borderRadius: '6px',
+                                        border: isOptActive ? '1px solid #2dd4bf' : '1px solid rgba(148, 163, 184, 0.3)',
+                                        background: isOptActive ? 'rgba(20, 184, 166, 0.25)' : 'rgba(30, 41, 59, 0.7)',
+                                        color: isOptActive ? '#5eead4' : '#cbd5e1',
+                                        fontSize: '0.7rem',
+                                        fontWeight: 800,
+                                        cursor: 'pointer',
+                                        whiteSpace: 'nowrap'
+                                      }}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                            <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 800 }}>×</span>
+                            <div style={{ flex: '0 1 175px', minWidth: '130px', maxWidth: '185px' }}>
+                              <MoneyInput
+                                value={care.amount}
+                                onChange={(val) => onUpdateCare(care.id, { amount: val })}
+                                placeholder="재설치 금액 (원)"
+                                compact
+                                accentColor="#2dd4bf"
+                              />
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            {isPresetCare ? (
+                              <span
+                                data-preset-care-badge={care.customName}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.32rem',
+                                  minWidth: '215px',
+                                  height: '32px',
+                                  padding: '0 0.65rem',
+                                  borderRadius: '6px',
+                                  fontSize: '0.76rem',
+                                  fontWeight: 800,
+                                  color: namedMeta ? namedMeta.darkColor : '#e9d5ff',
+                                  background: namedMeta ? namedMeta.darkBg : 'rgba(168, 85, 247, 0.16)',
+                                  border: namedMeta ? `1px solid ${namedMeta.darkBorder}` : '1px solid rgba(192, 132, 252, 0.4)',
+                                  flexShrink: 0,
+                                  whiteSpace: 'nowrap',
+                                  boxSizing: 'border-box'
+                                }}
+                              >
+                                {namedMeta ? renderCareIconByName(namedMeta.iconName, 12, 2.3) : <Package size={12} />}
+                                {care.customName}
+                              </span>
+                            ) : (
+                              <>
+                                {care.type !== 'custom' && care.customName && (
+                                  <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#a7f3d0', background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(52, 211, 153, 0.28)', padding: '2px 6px', borderRadius: '4px', flexShrink: 0 }}>
+                                    {care.customName}
+                                  </span>
+                                )}
+                                <select
+                                  value={care.type || 'visit'}
+                                  onChange={(e) => onUpdateCare(care.id, { type: e.target.value })}
+                                  className="calc-select-clickable"
+                                  style={{ width: '112px', height: '32px', borderRadius: '6px', border: '1px solid rgba(52, 211, 153, 0.45)', color: '#f8fafc', fontSize: '0.75rem', fontWeight: 700, padding: '0 2rem 0 0.5rem', flexShrink: 0 }}
+                                >
+                                  <option value="visit">방문케어</option>
+                                  <option value="consumable">소모품</option>
+                                  <option value="self">셀프케어</option>
+                                  <option value="reinstall">재설치 혜택</option>
+                                  <option value="custom">직접입력</option>
+                                </select>
+                              </>
+                            )}
+
+                            {!isPresetCare && (
+                              <select
+                                value={care.cycle === 0 ? 0 : (care.cycle || 12)}
+                                onChange={(e) => onUpdateCare(care.id, { cycle: Number(e.target.value) })}
+                                title="점검주기 선택 시 약정기간 기준으로 횟수가 자동 계산됩니다"
+                                className="calc-select-clickable"
+                                style={{ width: '108px', height: '32px', borderRadius: '6px', border: '1px solid rgba(52, 211, 153, 0.45)', color: '#a7f3d0', fontSize: '0.74rem', fontWeight: 700, padding: '0 2rem 0 0.45rem', flexShrink: 0 }}
+                              >
+                                <option value={0}>약정내 무상</option>
+                                <option value={4}>4개월</option>
+                                <option value={6}>6개월</option>
+                                <option value={12}>12개월</option>
+                                <option value={24}>24개월</option>
+                                <option value={36}>36개월</option>
+                                <option value={48}>48개월</option>
+                                <option value={60}>60개월</option>
+                                <option value={72}>72개월</option>
+                              </select>
+                            )}
+
+                            {isPresetCare ? (
+                              <span
+                                data-preset-count-locked="true"
+                                title="선택한 케어 플랜 및 약정기간 기준 공식 횟수가 자동 고정됩니다"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '0.2rem',
+                                  minWidth: '62px',
+                                  height: '32px',
+                                  padding: '0 0.5rem',
+                                  borderRadius: '6px',
+                                  background: 'rgba(30, 41, 59, 0.85)',
+                                  border: '1px dashed rgba(148, 163, 184, 0.38)',
+                                  color: '#e2e8f0',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 800,
+                                  flexShrink: 0,
+                                  whiteSpace: 'nowrap',
+                                  userSelect: 'none',
+                                  boxSizing: 'border-box'
+                                }}
+                              >
+                                <Lock size={10} style={{ color: '#94a3b8' }} /> {careCount}회
+                              </span>
+                            ) : (
+                              <div style={{ width: '62px', position: 'relative', flexShrink: 0 }}>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  value={care.count !== undefined ? care.count : 1}
+                                  onChange={(e) => {
+                                    const raw = e.target.value.replace(/[^0-9]/g, '');
+                                    onUpdateCare(care.id, { count: raw === '' ? '' : parseInt(raw, 10) });
+                                  }}
+                                  title="총 이용 횟수"
+                                  className="calc-input-editable"
+                                  style={{ width: '100%', height: '32px', borderRadius: '6px', background: '#0f172a', border: '1px solid rgba(52, 211, 153, 0.45)', color: '#ffffff', fontSize: '0.82rem', fontWeight: 800, padding: '0 1.35rem 0 0.35rem', textAlign: 'right', boxSizing: 'border-box' }}
+                                />
+                                <span style={{ position: 'absolute', right: '0.35rem', top: '50%', transform: 'translateY(-50%)', fontSize: '0.68rem', color: '#94a3b8', pointerEvents: 'none' }}>회</span>
+                              </div>
+                            )}
+
+                            <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 800 }}>×</span>
+
+                            <div style={{ flex: '0 1 175px', minWidth: '130px', maxWidth: '185px' }}>
+                              <MoneyInput
+                                value={care.amount}
+                                onChange={(val) => onUpdateCare(care.id, { amount: val })}
+                                placeholder="1회 단가 (원)"
+                                compact
+                                accentColor="#34d399"
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        {careSubtotal > 0 && (
+                          <span style={{ fontSize: '0.8rem', fontWeight: 900, color: isReinstallLocked ? '#2dd4bf' : '#34d399', whiteSpace: 'nowrap', marginLeft: 'auto', minWidth: '88px', textAlign: 'right' }}>
+                            = {formatWon(careSubtotal)}
+                          </span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => onRemoveCare(care.id)}
+                          title="이 케어서비스 항목 삭제"
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            padding: 0,
+                            borderRadius: '6px',
+                            border: '1px solid rgba(239, 68, 68, 0.4)',
+                            background: 'rgba(239, 68, 68, 0.14)',
+                            color: '#fca5a5',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            marginLeft: careSubtotal > 0 ? '0' : 'auto'
+                          }}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+
+                      {care.type === 'custom' && !isPresetCare && (
+                        <input
+                          type="text"
+                          value={care.customName || ''}
+                          onChange={(e) => onUpdateCare(care.id, { customName: e.target.value })}
+                          placeholder="직접입력 서비스 명칭 (예: 종합점검/케어, 필터 교체 서비스)"
+                          className="calc-input-editable"
+                          style={{ width: '100%', height: '30px', padding: '0 0.55rem', fontSize: '0.78rem', borderRadius: '6px' }}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     );
   };
 
@@ -2707,6 +4874,20 @@ export default function BenefitCalculator({ onBack }) {
         const nextP = { ...p, ...patch };
         // 약정기간과 무상수리 보증기간을 항상 100% 동일하게 자동 일치
         nextP.freeRepairMonths = Number(nextP.months) || 72;
+        if (patch.months !== undefined) {
+          const m = Number(nextP.months) || 72;
+          const prepay = Number(nextP.prepay) || 0;
+          const baseFee = Number(nextP.baseMonthlyFee) || Number(nextP.monthlyFee) || 0;
+          nextP.totalAmount = (baseFee * m) + prepay;
+          const cat = nextP.productCategory || getCategoryFromCode(nextP.serviceModelCode);
+          if (cat) {
+            const item = getFreeRepairItemByProductAndPrice(cat, nextP.totalAmount);
+            if (item) {
+              nextP.serviceModelCode = item.code;
+              nextP.freeRepairFee = item.fee;
+            }
+          }
+        }
         return nextP;
       });
       if (patch.months && (isFirst || prev.length === 1)) {
@@ -2736,34 +4917,43 @@ export default function BenefitCalculator({ onBack }) {
           return {
             ...p,
             productCategory: '',
-            serviceModelCode: ''
+            serviceModelCode: '',
+            carePlanTier: '',
+            carePlanCycle: 12
           };
         }
-        const m = Number(p.months) || 60;
+        const prof = getSubProductServiceProfile(category);
+        const maxM = prof.maxMonths || (prof.forceMobile ? 48 : 72);
+        const m = maxM;
         const prepay = Number(p.prepay) || 0;
         const baseFee = Number(p.baseMonthlyFee) || Number(p.monthlyFee) || 0;
         const computedTotal = (baseFee * m) + prepay;
-
         const item = getFreeRepairItemByProductAndPrice(category, computedTotal);
-        if (!item) {
-          return { ...p, productCategory: category, totalAmount: computedTotal, freeRepairMonths: m };
-        }
-
-        const isMobileItem = Boolean(item.isMobile || p.isMobile || category.includes('노트북') || category.includes('태블릿'));
+        const defaultTier = prof.subPlans.length > 0 ? prof.subPlans[0].id : '';
+        const defaultCycle = prof.mode === 'purifier' ? 4 : 12;
+        const isCategoryChanged = (p.productCategory || '') !== category;
+        const prevCare = isCategoryChanged ? [] : (Array.isArray(p.careItems) ? p.careItems : []);
+        const filteredCare = prof.mode === 'mobile'
+          ? []
+          : prevCare.filter((c) => prof.allowedCareTypes.includes(c.type));
 
         const patch = {
           productCategory: category,
-          serviceModelCode: item.code,
-          freeRepairFee: item.fee,
+          months: m,
+          serviceModelCode: item ? item.code : '',
+          freeRepairFee: item ? item.fee : p.freeRepairFee,
           freeRepairMonths: m,
           freeRepairQty: p.freeRepairQty !== undefined && p.freeRepairQty !== '' ? p.freeRepairQty : (p.quantity || 1),
-          isMobile: isMobileItem,
+          isMobile: prof.forceMobile,
+          hasReinstall: prof.allowReinstall ? (Boolean(p.hasReinstall) && filteredCare.some((c) => c.type === 'reinstall')) : false,
+          carePlanTier: defaultTier,
+          carePlanCycle: defaultCycle,
+          careItems: filteredCare,
           totalAmount: computedTotal
         };
 
-        if (!p.name || p.name.trim() === '' || SIMPLIFIED_PRODUCT_LIST.some((sp) => sp.name === p.name.trim())) {
-          patch.name = category.slice(0, 15);
-        }
+        const matchedProd = SIMPLIFIED_PRODUCT_LIST.find((sp) => sp.id === category);
+        patch.name = (matchedProd ? matchedProd.name : category).slice(0, 15);
 
         return { ...p, ...patch };
       })
@@ -2781,7 +4971,8 @@ export default function BenefitCalculator({ onBack }) {
         const patch = {
           baseMonthlyFee: numBase,
           totalAmount: computedTotal,
-          freeRepairMonths: m
+          freeRepairMonths: m,
+          ...((Number(p.discountMonthlyFee) || 0) === 0 ? { monthlyFee: numBase } : {})
         };
         const cat = p.productCategory || getCategoryFromCode(p.serviceModelCode);
         if (cat) {
@@ -2842,6 +5033,22 @@ export default function BenefitCalculator({ onBack }) {
           if (item) {
             patch.serviceModelCode = item.code;
             patch.freeRepairFee = item.fee;
+          }
+          if (p.carePlanTier) {
+            const prof = getSubProductServiceProfile(cat);
+            if (prof.subPlans.length > 0) {
+              const usesTermDropdown = prof.mode === 'aircon' || Boolean(prof.hasTermDropdown);
+              const supports36Cycle = ['premium', 'drum', 'combo', 'onebody'].includes(p.carePlanTier);
+              const effectiveCycle = (usesTermDropdown && (!supports36Cycle || m < 72) && Number(p.carePlanCycle) === 36) ? 12 : (p.carePlanCycle || (prof.mode === 'purifier' ? 4 : 12));
+              const built = prof.buildCareItems(p.carePlanTier, m, effectiveCycle);
+              const builtHasReinstall = built.some((c) => c.type === 'reinstall');
+              const existingReinstall = (builtHasReinstall || prof.mode === 'washer')
+                ? []
+                : (Array.isArray(p.careItems) ? p.careItems : []).filter((c) => c.type === 'reinstall');
+              patch.carePlanCycle = effectiveCycle;
+              patch.hasReinstall = builtHasReinstall || existingReinstall.length > 0;
+              patch.careItems = [...built, ...existingReinstall.map((r, i) => ({ ...r, id: built.length + i + 1 }))];
+            }
           }
         }
         return { ...p, ...patch };
@@ -4302,7 +6509,10 @@ export default function BenefitCalculator({ onBack }) {
           .map((c) => {
             let typeLabel = '케어서비스';
             let unit = '회';
-            if (c.type === 'visit') {
+            if (c.customName && c.customName.trim()) {
+              typeLabel = c.customName.trim();
+              unit = '회';
+            } else if (c.type === 'visit') {
               typeLabel = '방문케어';
               unit = '회';
             } else if (c.type === 'self') {
@@ -4317,9 +6527,6 @@ export default function BenefitCalculator({ onBack }) {
             } else if (c.type === 'all') {
               typeLabel = '방문케어+소모품';
               unit = '회';
-            } else if (c.type === 'custom' && c.customName) {
-              typeLabel = c.customName;
-              unit = '건';
             }
 
             const countNum = c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1;
@@ -4358,26 +6565,25 @@ export default function BenefitCalculator({ onBack }) {
     : activeSubCareItems;
   const validCareServiceCount = validCareServiceItems.length;
 
-  // 전문 케어서비스 종류별 갯수 요약 (예: 방문케어 1회 / 소모품 1개 / 재설치 1회 - 모델명 제외하고 갯수만 간결 표시)
-  const careCountsByType = validCareServiceItems.reduce((acc, it) => {
+  // 전문 케어서비스 다품목 초간결 1줄 요약 (세부 내용은 상단 모델별 아이콘으로 표시 -> 하단은 재설치/점검/세척/소모품·교체 4대 분류로 압축)
+  const careSummaryBuckets = { 재설치: 0, 점검: 0, 세척: 0, '소모품·교체': 0, 기타케어: 0 };
+  validCareServiceItems.forEach((it) => {
     const rawType = (it.serviceType || '케어').trim();
-    const typeLabel = rawType.includes('방문')
-      ? '방문케어'
-      : rawType.includes('소모품')
-        ? '소모품'
-        : rawType.includes('셀프')
-          ? '셀프케어'
-          : rawType.includes('재설치')
-            ? '재설치'
-            : rawType;
     const cnt = Number(it.count) || 1;
-    const unit = it.unit || (typeLabel.includes('소모품') ? '개' : '회');
-    if (!acc[typeLabel]) {
-      acc[typeLabel] = { count: 0, unit };
+    if (rawType.includes('재설치')) {
+      careSummaryBuckets['재설치'] += cnt;
+    } else if (rawType.includes('세척')) {
+      careSummaryBuckets['세척'] += cnt;
+    } else if (rawType.includes('점검')) {
+      careSummaryBuckets['점검'] += cnt;
+    } else if (rawType.includes('소모품') || rawType.includes('필터') || rawType.includes('교체') || rawType.includes('셀프')) {
+      careSummaryBuckets['소모품·교체'] += cnt;
+    } else if (rawType.includes('방문')) {
+      careSummaryBuckets['점검'] += cnt;
+    } else {
+      careSummaryBuckets['기타케어'] += cnt;
     }
-    acc[typeLabel].count += cnt;
-    return acc;
-  }, {});
+  });
 
   // 품목별 재설치 체크박스 또는 금액 미입력 재설치 항목도 케어서비스 요약에 반영
   const extraReinstallCount = !isMixedMode
@@ -4393,15 +6599,27 @@ export default function BenefitCalculator({ onBack }) {
       }, 0)
     : 0;
   if (extraReinstallCount > 0) {
-    if (!careCountsByType['재설치']) {
-      careCountsByType['재설치'] = { count: 0, unit: '회' };
-    }
-    careCountsByType['재설치'].count += extraReinstallCount;
+    careSummaryBuckets['재설치'] += extraReinstallCount;
   }
 
-  const careCountSummaryText = Object.entries(careCountsByType)
-    .map(([t, data]) => `${t} ${data.count}${data.unit}`)
-    .join(' / ') || (validCareServiceCount > 0 ? `총 ${validCareServiceCount}개 항목` : '케어서비스');
+  const carePlanCount = !isMixedMode
+    ? subPlans.filter((p) => {
+        const items = Array.isArray(p.careItems) ? p.careItems : [];
+        return Boolean(p.hasReinstall) || items.some((c) => (Number(c.amount) || 0) > 0 || c.type === 'reinstall');
+      }).length
+    : 0;
+
+  const careSummaryParts = [
+    careSummaryBuckets['재설치'] > 0 ? `재설치 ${careSummaryBuckets['재설치']}회` : '',
+    careSummaryBuckets['점검'] > 0 ? `점검 ${careSummaryBuckets['점검']}회` : '',
+    careSummaryBuckets['세척'] > 0 ? `세척 ${careSummaryBuckets['세척']}회` : '',
+    careSummaryBuckets['소모품·교체'] > 0 ? `소모품·교체 ${careSummaryBuckets['소모품·교체']}회` : '',
+    careSummaryBuckets['기타케어'] > 0 ? `케어 ${careSummaryBuckets['기타케어']}회` : ''
+  ].filter(Boolean);
+
+  const careCountSummaryText = careSummaryParts.length > 0
+    ? `${carePlanCount > 1 ? `${carePlanCount}개 품목 · ` : ''}${careSummaryParts.join(' · ')}`
+    : (validCareServiceCount > 0 ? `총 ${validCareServiceCount}개 항목` : '케어서비스');
 
   const hasAnyPlanReinstall = !isMixedMode && subPlans.some(
     (p) => Boolean(p.hasReinstall) || (Array.isArray(p.careItems) && p.careItems.some((c) => c.type === 'reinstall'))
@@ -16072,7 +18290,7 @@ export default function BenefitCalculator({ onBack }) {
                                 </span>
                               ) : (
                                 <span style={{ display: 'inline-block', fontSize: '0.68rem', fontWeight: 800, color: '#b45309', background: '#fef3c7', border: '1px solid #fde68a', padding: '1px 6px', borderRadius: '4px', marginLeft: '6px', verticalAlign: 'middle' }}>
-                                  {deptEnginePlan.gcash60Day > 0 ? '적립 (9.5%이상 전액 60일)' : '적립 (5년)'}
+                                  적립 (60일 이내 사용 권장)
                                 </span>
                               )}
                             </span>
@@ -16085,7 +18303,7 @@ export default function BenefitCalculator({ onBack }) {
                               <span style={{ color: '#d97706', marginRight: '4px', fontWeight: 800 }}>•</span>
                               <strong>갤러리아 상품권(G캐시)</strong>
                               <span style={{ display: 'inline-block', fontSize: '0.68rem', fontWeight: 800, color: '#b45309', background: '#fef3c7', border: '1px solid #fde68a', padding: '1px 6px', borderRadius: '4px', marginLeft: '6px', verticalAlign: 'middle' }}>
-                                {deptEnginePlan.gcash60Day > 0 ? '잔여 앱 적립 · 고객 사용분 (60일)' : '잔여 앱 적립 · 고객 사용분 (5년)'}
+                                잔여 앱 적립 · 고객 사용분 (60일 이내 사용 권장)
                               </span>
                             </span>
                             <span className="a4-minus">- {formatWon(deptVoucherReward)}</span>
@@ -16237,102 +18455,18 @@ export default function BenefitCalculator({ onBack }) {
                               borderBottom: idx < validMixedSubItems.length - 1 ? '1px dashed rgba(37, 99, 235, 0.15)' : 'none'
                             }}
                           >
-                            {/* 첫번째 줄: 1.모델명 + (72개월약정) (방문케어/셀프케어/소모품) (주기) 테두리 배지 | (선납금액) 월 기준료(취소선) 할인료 */}
+                            {/* 첫번째 줄: 1.모델명 + 1번 계산기와 동일한 정렬 케어 아이콘 배지 | (선납금액) 월 기준료(취소선) 할인료 */}
                             <div className="a4-row" style={{ alignItems: 'center' }}>
-                              <span style={{ flex: 1, minWidth: 0, display: 'inline-flex', alignItems: 'center', flexWrap: 'nowrap', gap: '0.22rem', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                              <span style={{ flex: 1, minWidth: 0, display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.2rem', overflow: 'hidden' }}>
                                 <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
                                   <strong>{`${idx + 1}. ${cleanPrintText(modelTitle)}`}</strong>
                                   {qty > 1 ? ` × ${qty}대` : ''}
                                 </span>
-                                <span
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '2px',
-                                    fontSize: '0.63rem',
-                                    fontWeight: 800,
-                                    color: p.isMobile ? '#0369a1' : '#1e40af',
-                                    background: p.isMobile ? '#e0f2fe' : '#eff6ff',
-                                    border: p.isMobile ? '1px solid #7dd3fc' : '1px solid #60a5fa',
-                                    borderRadius: '4px',
-                                    padding: '1px 4.5px',
-                                    lineHeight: 1.25,
-                                    flexShrink: 0,
-                                    whiteSpace: 'nowrap'
-                                  }}
-                                >
-                                  {p.isMobile ? (
-                                    <>
-                                      <Smartphone size={8.5} strokeWidth={2.5} /> {itemMonths}개월 무상수리 + 파손
-                                    </>
-                                  ) : (
-                                    <>
-                                      <ShieldCheck size={8.5} strokeWidth={2.5} /> {itemMonths}개월 무상수리
-                                    </>
-                                  )}
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', flexWrap: 'wrap', flexShrink: 0, marginLeft: '2px' }}>
+                                  {renderOrderedPlanCareBadges({ ...p, careItems: getNormalizedMixedCareItems(p) }, true)}
                                 </span>
-                                {hasCareService && (
-                                  <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '2px',
-                                      fontSize: '0.63rem',
-                                      fontWeight: 800,
-                                      color: '#065f46',
-                                      background: '#ecfdf5',
-                                      border: '1px solid #34d399',
-                                      borderRadius: '4px',
-                                      padding: '1px 4.5px',
-                                      lineHeight: 1.25,
-                                      flexShrink: 0,
-                                      whiteSpace: 'nowrap'
-                                    }}
-                                  >
-                                    <Wrench size={8.5} strokeWidth={2.5} /> {careTypeBadgeLabel}
-                                  </span>
-                                )}
-                                {(p.hasReinstall || (Number(p.reinstallFee) || 0) > 0) && (
-                                  <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '2px',
-                                      fontSize: '0.63rem',
-                                      fontWeight: 800,
-                                      color: '#0f766e',
-                                      background: '#ccfbf1',
-                                      border: '1px solid #14b8a6',
-                                      borderRadius: '4px',
-                                      padding: '1px 4.5px',
-                                      lineHeight: 1.25,
-                                      flexShrink: 0,
-                                      whiteSpace: 'nowrap'
-                                    }}
-                                  >
-                                    <RefreshCw size={8.5} strokeWidth={2.5} /> 재설치서비스
-                                  </span>
-                                )}
                               </span>
                               <div style={{ flexShrink: 0, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginLeft: '0.45rem' }}>
-                                {itemPrepay > 0 && (
-                                  <span
-                                    title={`선납금 ${formatWon(itemPrepay)}`}
-                                    style={{
-                                      fontSize: '0.62rem',
-                                      color: '#b45309',
-                                      fontWeight: 800,
-                                      background: '#fef3c7',
-                                      padding: '1px 4px',
-                                      borderRadius: '3.5px',
-                                      border: '1px solid #fde68a',
-                                      display: 'inline-block',
-                                      lineHeight: 1.2
-                                    }}
-                                  >
-                                    선납
-                                  </span>
-                                )}
                                 {diff > 0 ? (
                                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.32rem', whiteSpace: 'nowrap' }}>
                                     <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600, textDecoration: 'line-through', display: 'inline-block' }}>
@@ -16350,8 +18484,8 @@ export default function BenefitCalculator({ onBack }) {
                               </div>
                             </div>
 
-                            {/* 모델별 서브 요약 노출 (구독료 할인 및 구독 혜택 상당 금액) */}
-                            {(feeDiscountTotal > 0 || itemServiceTotal > 0) && (
+                            {/* 모델별 서브 요약 노출 (좌측: 구독료 할인/구독 혜택 | 우측: 품목별 선납 배지 + 선납금 개별 금액) */}
+                            {(itemPrepay > 0 || feeDiscountTotal > 0 || itemServiceTotal > 0) && (
                               <div
                                 style={{
                                   display: 'flex',
@@ -16366,13 +18500,20 @@ export default function BenefitCalculator({ onBack }) {
                                 }}
                               >
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                                  <span style={{ color: '#2563eb', fontWeight: 800 }}>•</span>
-                                  {feeDiscountTotal > 0 && (
-                                    <span>
-                                      <strong style={{ color: '#1e40af' }}>구독료 할인 -{formatWon(feeDiscountTotal)}</strong>{' '}
-                                      <span style={{ fontSize: '0.66rem', color: '#64748b' }}>(월 {formatWon(itemBase * qty)} → {formatWon(itemMonthly * qty)})</span>
-                                    </span>
+                                  {(feeDiscountTotal > 0 || itemServiceTotal > 0) && (
+                                    <span style={{ color: '#2563eb', fontWeight: 800 }}>•</span>
                                   )}
+                                  {feeDiscountTotal > 0 && (() => {
+                                    const pureDiscountedMonthly = itemMonths > 0
+                                      ? Math.max(0, Math.round((itemBase * qty * itemMonths - feeDiscountTotal) / itemMonths))
+                                      : itemMonthly * qty;
+                                    return (
+                                      <span>
+                                        <strong style={{ color: '#1e40af' }}>구독료 할인 -{formatWon(feeDiscountTotal)}</strong>{' '}
+                                        <span style={{ fontSize: '0.66rem', color: '#64748b' }}>(월 {formatWon(itemBase * qty)} → {formatWon(pureDiscountedMonthly)})</span>
+                                      </span>
+                                    );
+                                  })()}
                                   {feeDiscountTotal > 0 && itemServiceTotal > 0 && <span style={{ color: '#94a3b8', margin: '0 2px' }}>|</span>}
                                   {itemServiceTotal > 0 && (
                                     <strong style={{ color: '#0284c7' }}>
@@ -16380,6 +18521,28 @@ export default function BenefitCalculator({ onBack }) {
                                     </strong>
                                   )}
                                 </span>
+                                {itemPrepay > 0 && (
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', marginLeft: 'auto', whiteSpace: 'nowrap' }}>
+                                    <span
+                                      style={{
+                                        fontSize: '0.62rem',
+                                        color: '#b45309',
+                                        fontWeight: 800,
+                                        background: '#fef3c7',
+                                        padding: '1px 4.5px',
+                                        borderRadius: '3.5px',
+                                        border: '1px solid #fde68a',
+                                        display: 'inline-block',
+                                        lineHeight: 1.2
+                                      }}
+                                    >
+                                      선납
+                                    </span>
+                                    <strong style={{ color: '#b45309', fontWeight: 800, fontSize: '0.74rem' }}>
+                                      {formatWon(itemPrepay)}
+                                    </strong>
+                                  </span>
+                                )}
                               </div>
                             )}
                           </div>
@@ -16401,11 +18564,11 @@ export default function BenefitCalculator({ onBack }) {
                         gap: '0.24rem'
                       }}
                     >
-                      {/* 1) 할인전 구독총금액 */}
+                      {/* 1) 할인 전 구독 총금액 */}
                       <div className="a4-benefit-row" style={{ alignItems: 'center', fontSize: '0.78rem' }}>
                         <span style={{ color: '#1e3a8a', fontWeight: 800 }}>
                           <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
-                          할인전 구독총금액
+                          할인 전 구독 총금액
                           <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 600, marginLeft: '5px' }}>(기본 구독료 × 약정기간 기준)</span>
                         </span>
                         <strong
@@ -16426,9 +18589,26 @@ export default function BenefitCalculator({ onBack }) {
                           <span>
                             <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
                             <strong style={{ fontWeight: 900, color: '#1e40af' }}>구독료 할인</strong>
+                            <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 600, marginLeft: '5px' }}>(프로모션 즉시 반영)</span>
                           </span>
                           <strong className="a4-minus-blue" style={{ fontSize: '0.84rem', fontWeight: 900 }}>
                             - {formatWon(mixedSubFeeDiscountTotal)}
+                          </strong>
+                        </div>
+                      )}
+
+                      {/* 3) 할인 후 구독 총금액 (선납금 포함) */}
+                      {(mixedSubPrepayTotal > 0 || mixedSubFeeDiscountTotal > 0) && (
+                        <div className="a4-benefit-row" style={{ alignItems: 'center', fontSize: '0.78rem' }}>
+                          <span>
+                            <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
+                            <strong style={{ fontWeight: 900, color: '#1e40af' }}>할인 후 구독 총금액</strong>
+                            {mixedSubPrepayTotal > 0 && (
+                              <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 600, marginLeft: '5px' }}>(선납금 포함)</span>
+                            )}
+                          </span>
+                          <strong style={{ color: '#1e40af', fontSize: '0.84rem', fontWeight: 900 }}>
+                            {formatWon(mixedSubDiscountedGrossTotal)}
                           </strong>
                         </div>
                       )}
@@ -16439,7 +18619,7 @@ export default function BenefitCalculator({ onBack }) {
                           <span>
                             <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
                             <strong style={{ fontWeight: 900, color: '#0f172a' }}>선납금 합계</strong>
-                            <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 600, marginLeft: '5px' }}>(초기 일시불 납부)</span>
+                            <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 600, marginLeft: '5px' }}>(계약 시 일부 결제)</span>
                           </span>
                           <strong style={{ color: '#1e3a8a', fontSize: '0.82rem', fontWeight: 800 }}>
                             {formatWon(mixedSubPrepayTotal)}
@@ -16497,19 +18677,6 @@ export default function BenefitCalculator({ onBack }) {
                         </div>
                       )}
 
-                      {/* 5) 선납포함 총금액 (선납금 발생 시 상세내용에 표기) */}
-                      {mixedSubPrepayTotal > 0 && (
-                        <div className="a4-benefit-row" style={{ alignItems: 'center', fontSize: '0.78rem' }}>
-                          <span>
-                            <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
-                            <strong style={{ fontWeight: 900, color: '#1e40af' }}>선납포함 총금액</strong>
-                          </span>
-                          <strong style={{ color: '#1e40af', fontSize: '0.84rem', fontWeight: 900 }}>
-                            {formatWon(mixedSubDiscountedGrossTotal)}
-                          </strong>
-                        </div>
-                      )}
-
                       {/* 5) 제휴카드 할인정리 */}
                       {subCardTotalDiscount > 0 && (
                         <>
@@ -16536,20 +18703,138 @@ export default function BenefitCalculator({ onBack }) {
                         </>
                       )}
 
-                      {/* 6) 구독 혜택 (무상수리 + 케어) */}
-                      {mixedSubServiceBenefit > 0 && (
-                        <div className="a4-benefit-row" style={{ alignItems: 'center' }}>
-                          <span style={{ whiteSpace: 'nowrap', fontSize: '0.78rem' }}>
-                            <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
-                            <strong style={{ fontWeight: 900, color: '#0f172a' }}>
-                              구독 혜택
-                            </strong>
-                          </span>
-                          <strong style={{ color: '#0284c7', fontWeight: 800, fontSize: '0.80rem' }}>
-                            {formatWon(mixedSubServiceBenefit)} 상당
-                          </strong>
-                        </div>
-                      )}
+                      {/* 6) 구독 혜택 (1번 계산기와 동일하게 무상수리/모바일파손 + 전문 케어서비스 세부 분리 표시) */}
+                      {(() => {
+                        let applianceFreeAmount = 0;
+                        let applianceFreeCount = 0;
+                        let applianceFreeQty = 0;
+                        let mobileFreeAmount = 0;
+                        let mobileFreeCount = 0;
+                        let mobileFreeQty = 0;
+                        let mixedCareAmount = 0;
+                        let mixedCarePlanCount = 0;
+                        let hasAnyMixedReinstall = false;
+                        const buckets = { 재설치: 0, 점검: 0, 세척: 0, '소모품·교체': 0, 기타케어: 0 };
+
+                        validMixedSubItems.forEach((it) => {
+                          const calc = getMixedSubItemCalc(it);
+                          const q = calc.qty;
+                          if (calc.freeRepair > 0) {
+                            if (it.isMobile) {
+                              mobileFreeAmount += calc.freeRepair;
+                              mobileFreeCount += 1;
+                              mobileFreeQty += q;
+                            } else {
+                              applianceFreeAmount += calc.freeRepair;
+                              applianceFreeCount += 1;
+                              applianceFreeQty += q;
+                            }
+                          }
+                          mixedCareAmount += calc.careTotal;
+                          const normItems = getNormalizedMixedCareItems(it);
+                          const hasItemCare = calc.careTotal > 0 || calc.hasReinstall || normItems.some((c) => (Number(c.amount) || 0) > 0 || c.type === 'reinstall');
+                          if (hasItemCare) mixedCarePlanCount += 1;
+                          if (calc.hasReinstall) hasAnyMixedReinstall = true;
+
+                          let hasReinstallItem = false;
+                          normItems.forEach((c) => {
+                            const amt = Number(c.amount) || 0;
+                            const cnt = (c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1) * q;
+                            if (c.type === 'reinstall') {
+                              hasReinstallItem = true;
+                              buckets['재설치'] += cnt;
+                              return;
+                            }
+                            if (amt <= 0) return;
+                            const rawType = (c.customName || (c.type === 'consumable' ? '소모품' : '방문케어')).trim();
+                            if (rawType.includes('재설치')) {
+                              buckets['재설치'] += cnt;
+                            } else if (rawType.includes('세척')) {
+                              buckets['세척'] += cnt;
+                            } else if (rawType.includes('점검')) {
+                              buckets['점검'] += cnt;
+                            } else if (rawType.includes('소모품') || rawType.includes('필터') || rawType.includes('교체') || rawType.includes('셀프')) {
+                              buckets['소모품·교체'] += cnt;
+                            } else if (rawType.includes('방문')) {
+                              buckets['점검'] += cnt;
+                            } else {
+                              buckets['기타케어'] += cnt;
+                            }
+                          });
+                          if (!hasReinstallItem && calc.hasReinstall) {
+                            buckets['재설치'] += q;
+                          }
+                        });
+
+                        const summaryParts = [
+                          buckets['재설치'] > 0 ? `재설치 ${buckets['재설치']}회` : '',
+                          buckets['점검'] > 0 ? `점검 ${buckets['점검']}회` : '',
+                          buckets['세척'] > 0 ? `세척 ${buckets['세척']}회` : '',
+                          buckets['소모품·교체'] > 0 ? `소모품·교체 ${buckets['소모품·교체']}회` : '',
+                          buckets['기타케어'] > 0 ? `케어 ${buckets['기타케어']}회` : ''
+                        ].filter(Boolean);
+                        const mixedCareSummaryText = summaryParts.length > 0
+                          ? `${mixedCarePlanCount > 1 ? `${mixedCarePlanCount}개 품목 · ` : ''}${summaryParts.join(' · ')}`
+                          : '케어서비스';
+
+                        const hasFreeAny = applianceFreeAmount > 0 || mobileFreeAmount > 0;
+                        const hasCareAny = mixedCareAmount > 0 || hasAnyMixedReinstall;
+                        if (!hasFreeAny && !hasCareAny) return null;
+
+                        return (
+                          <>
+                            <div style={{ borderTop: '1px dashed rgba(37, 99, 235, 0.18)', margin: '0.1rem 0 0.06rem 0' }} />
+                            {applianceFreeAmount > 0 && (
+                              <div className="a4-benefit-row" style={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                                <div style={{ flex: 1, minWidth: 0, paddingRight: '6px', lineHeight: 1.25 }}>
+                                  <div style={{ fontSize: '0.78rem' }}>
+                                    <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
+                                    <strong style={{ fontWeight: 900, color: '#0f172a' }}>구독케어: 무상수리 연장 이용료</strong>
+                                  </div>
+                                  <div style={{ fontSize: '0.64rem', color: '#64748b', fontWeight: 500, marginTop: '2px', marginLeft: '9px', whiteSpace: 'nowrap' }}>
+                                    (총 {applianceFreeCount}개 품목 / {applianceFreeQty}대)
+                                  </div>
+                                </div>
+                                <strong style={{ color: '#0284c7', fontWeight: 800, fontSize: '0.80rem', flexShrink: 0, marginTop: '1px', whiteSpace: 'nowrap' }}>
+                                  {formatWon(applianceFreeAmount)} 상당
+                                </strong>
+                              </div>
+                            )}
+                            {mobileFreeAmount > 0 && (
+                              <div className="a4-benefit-row" style={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                                <div style={{ flex: 1, minWidth: 0, paddingRight: '6px', lineHeight: 1.25 }}>
+                                  <div style={{ fontSize: '0.78rem' }}>
+                                    <span style={{ color: '#0284c7', marginRight: '4px', fontWeight: 800 }}>•</span>
+                                    <strong style={{ fontWeight: 900, color: '#0f172a' }}>구독케어: 모바일 파손보험+무상수리</strong>
+                                  </div>
+                                  <div style={{ fontSize: '0.64rem', color: '#64748b', fontWeight: 500, marginTop: '2px', marginLeft: '9px', whiteSpace: 'nowrap' }}>
+                                    (모바일 {mobileFreeCount}개 품목 / {mobileFreeQty}대, 파손보험)
+                                  </div>
+                                </div>
+                                <strong style={{ color: '#0284c7', fontWeight: 800, fontSize: '0.80rem', flexShrink: 0, marginTop: '1px', whiteSpace: 'nowrap' }}>
+                                  {formatWon(mobileFreeAmount)} 상당
+                                </strong>
+                              </div>
+                            )}
+                            {hasCareAny && (
+                              <div className="a4-benefit-row" style={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                                <div style={{ flex: 1, minWidth: 0, paddingRight: '6px', lineHeight: 1.25 }}>
+                                  <div style={{ fontSize: '0.78rem' }}>
+                                    <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
+                                    <strong style={{ fontWeight: 900, color: '#0f172a' }}>구독케어: 전문 케어서비스</strong>
+                                  </div>
+                                  <div style={{ fontSize: '0.64rem', color: '#64748b', fontWeight: 500, marginTop: '2px', marginLeft: '9px', whiteSpace: 'nowrap' }}>
+                                    ({mixedCareSummaryText})
+                                  </div>
+                                </div>
+                                <strong style={{ color: '#0284c7', fontWeight: 800, fontSize: '0.80rem', flexShrink: 0, marginTop: '1px', whiteSpace: 'nowrap' }}>
+                                  {mixedCareAmount > 0 ? `${formatWon(mixedCareAmount)} 상당` : '무상 재설치 포함'}
+                                </strong>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
 
                     {/* 구독 소계 바: 좌측에 모든혜택가 반영 총금액, 우측에 제휴카드 적용 실납부액 2줄 */}
@@ -16571,23 +18856,38 @@ export default function BenefitCalculator({ onBack }) {
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.08rem' }}>
                         <span style={{ fontSize: '0.70rem', color: '#475569', fontWeight: 700 }}>
                           모든 혜택가 반영 총금액
+                          {mixedSubServiceBenefit > 0 && (
+                            <span style={{ fontSize: '0.66rem', color: '#0284c7', fontWeight: 800, marginLeft: '4px' }}>
+                              (구독서비스혜택 {formatWon(mixedSubServiceBenefit)} 반영)
+                            </span>
+                          )}
                         </span>
                         <strong style={{ fontSize: '1.08rem', fontWeight: 900, color: '#1e40af', letterSpacing: '-0.02em' }}>
                           {formatWon(mixedSubFinalPrice)}
                         </strong>
                       </div>
 
-                      {/* 우측 끝: 제휴카드 적용 실납부액 위아래 2줄 */}
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.12rem' }}>
+                      {/* 우측 끝: 제휴카드 적용 실납부액 (공통 제목 1줄 + 구간별 카드할인 전 취소선 → 실납부액 강조) */}
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.14rem' }}>
+                        <span style={{ fontSize: '0.72rem', color: '#1e3a8a', fontWeight: 800 }}>
+                          {subCardTotalDiscount > 0 ? '제휴카드 적용 실납부액' : '월 납부액'}
+                        </span>
                         {subSegments.length > 1 ? (
                           subSegments.map((seg, sIdx) => {
+                            const segBase = seg.baseMonthly || 0;
                             const segNet = seg.netMonthly;
+                            const hasCardDiff = segBase > segNet;
                             const periodLabel = sIdx === 0 ? `1~${seg.endMonth}개월` : `${seg.startMonth}~${seg.endMonth}개월`;
                             return (
-                              <div key={seg.endMonth} style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
-                                <span style={{ fontSize: '0.72rem', color: sIdx === 0 ? '#1e3a8a' : '#64748b', fontWeight: 700 }}>
-                                  {subCardTotalDiscount > 0 ? `제휴카드 적용 실납부액 [${periodLabel}]:` : `월 납부액 [${periodLabel}]:`}
+                              <div key={seg.endMonth} style={{ display: 'flex', alignItems: 'baseline', gap: '0.32rem' }}>
+                                <span style={{ fontSize: '0.70rem', color: sIdx === 0 ? '#1e3a8a' : '#64748b', fontWeight: 700 }}>
+                                  [{periodLabel}]
                                 </span>
+                                {hasCardDiff && (
+                                  <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, textDecoration: 'line-through' }}>
+                                    {formatWon(segBase)}
+                                  </span>
+                                )}
                                 <strong
                                   style={{
                                     fontSize: sIdx === 0 ? '1.08rem' : '1.0rem',
@@ -16602,10 +18902,12 @@ export default function BenefitCalculator({ onBack }) {
                             );
                           })
                         ) : (
-                          <>
-                            <span style={{ fontSize: '0.72rem', color: '#1e3a8a', fontWeight: 700 }}>
-                              {subCardTotalDiscount > 0 ? '제휴카드 적용 실납부액' : '월 납부액'}
-                            </span>
+                          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
+                            {subCardTotalDiscount > 0 && mixedSubMonthlyFeeTotal > mixedSubMonthlyAfterCard && (
+                              <span style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 600, textDecoration: 'line-through' }}>
+                                {formatWon(mixedSubMonthlyFeeTotal)}
+                              </span>
+                            )}
                             <strong
                               style={{
                                 fontSize: '1.14rem',
@@ -16617,7 +18919,7 @@ export default function BenefitCalculator({ onBack }) {
                             >
                               월 {formatWon(mixedSubMonthlyAfterCard)}
                             </strong>
-                          </>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -16730,11 +19032,18 @@ export default function BenefitCalculator({ onBack }) {
                         )}
 
                         {/* 캐시백 혜택 (3번 숫자 제거) */}
-                        {validMixedCashbackItems.map((cb, idx) => (
+                        {validMixedCashbackItems.map((cb, idx) => {
+                          const rawCbName = cleanPrintText(cb.name);
+                          const displayCbName = !rawCbName
+                            ? (mixedEventType === 'normal' ? '통합캐시백' : `${eventPrefix}캐시백`)
+                            : /^(이사\s*증빙)$/.test(rawCbName)
+                              ? '이사캐시백'
+                              : rawCbName.replace(/(삼성|이사|혼수|입주|통합)\s+캐시백/g, '$1캐시백');
+                          return (
                           <div className="a4-benefit-row" key={cb.id || `cb-${idx}`} style={{ fontSize: '0.77rem', alignItems: 'center' }}>
                             <span>
                               <span style={{ color: '#059669', marginRight: '4px', fontWeight: 800 }}>•</span>
-                              <span style={{ color: '#065f46', fontWeight: 700 }}>{cleanPrintText(cb.name) || (mixedEventType === 'normal' ? '통합 캐시백' : `${eventPrefix}캐시백`)}</span>
+                              <span style={{ color: '#065f46', fontWeight: 700 }}>{displayCbName}</span>
                               <span style={{ fontSize: '0.70rem', color: '#059669', fontWeight: 600, marginLeft: '6px' }}>(설치후 차차월 5~7일)</span>
                               {cb.hasProof && (
                                 <span className="a4-proof-tag" style={{ marginLeft: '6px' }}>증빙완료시</span>
@@ -16742,14 +19051,22 @@ export default function BenefitCalculator({ onBack }) {
                             </span>
                             <span className="a4-minus-blue" style={{ fontSize: '0.82rem', fontWeight: 800 }}>- {formatWon(cb.amount)}</span>
                           </div>
-                        ))}
+                          );
+                        })}
 
                         {/* 상품권 혜택 (4번 숫자 제거) */}
-                        {validMixedVoucherItems.map((vc, idx) => (
+                        {validMixedVoucherItems.map((vc, idx) => {
+                          const rawVcName = cleanPrintText(vc.name);
+                          const displayVcName = !rawVcName
+                            ? (mixedEventType === 'normal' ? '모바일/지류 상품권' : `${eventPrefix}사은품`)
+                            : /^(이사\s*증빙)$/.test(rawVcName)
+                              ? '이사사은품'
+                              : rawVcName.replace(/(이사|혼수|입주)\s+사은품/g, '$1사은품');
+                          return (
                           <div className="a4-benefit-row" key={vc.id || `vc-${idx}`} style={{ fontSize: '0.77rem', alignItems: 'center' }}>
                             <span>
                               <span style={{ color: '#d97706', marginRight: '4px', fontWeight: 800 }}>•</span>
-                              <span style={{ color: '#92400e', fontWeight: 700 }}>{cleanPrintText(vc.name) || (mixedEventType === 'normal' ? '모바일/지류 상품권' : `${eventPrefix} 상품권`)}</span>
+                              <span style={{ color: '#92400e', fontWeight: 700 }}>{displayVcName}</span>
                               <span style={{ fontSize: '0.70rem', color: '#d97706', fontWeight: 600, marginLeft: '6px' }}>(모바일 상품권, 설치후 2주 뒤)</span>
                               {vc.hasProof && (
                                 <span className="a4-proof-tag" style={{ marginLeft: '6px' }}>증빙완료시</span>
@@ -16757,7 +19074,8 @@ export default function BenefitCalculator({ onBack }) {
                             </span>
                             <span className="a4-minus-blue" style={{ fontSize: '0.82rem', fontWeight: 800 }}>- {formatWon(vc.amount)}</span>
                           </div>
-                        ))}
+                          );
+                        })}
 
                         {/* 제휴 연계 추가 혜택: 상조 제휴 지원금 */}
                         {extraSangjo.enabled && extraSangjoTotalDiscount > 0 && (
@@ -16804,19 +19122,6 @@ export default function BenefitCalculator({ onBack }) {
                           </div>
                         )}
 
-                        {/* 구독케어 혜택 (하단으로 이동) */}
-                        {(mixedSubServiceBenefit > 0 || hasAnyMixedReinstall) && (
-                          <div className="a4-benefit-row" style={{ fontSize: '0.77rem', alignItems: 'center' }}>
-                            <span>
-                              <span style={{ color: '#0284c7', marginRight: '4px', fontWeight: 800 }}>•</span>
-                              <span style={{ color: '#0369a1', fontWeight: 700 }}>구독케어혜택</span>
-                              <span style={{ fontSize: '0.70rem', color: '#0284c7', fontWeight: 600, marginLeft: '6px' }}>({hasAnyMixedMobile ? '파손보험, 무상수리, 방문케어, 소모품, 재설치' : '무상수리연장, 방문케어, 소모품, 재설치'})</span>
-                            </span>
-                            <span className="a4-minus-blue" style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0284c7' }}>
-                              {mixedSubServiceBenefit > 0 ? `- ${formatWon(mixedSubServiceBenefit)} 상당` : '무상 재설치 포함'}
-                            </span>
-                          </div>
-                        )}
                       </div>
 
                       {/* 최종 정산 요약 박스 */}
@@ -17073,8 +19378,10 @@ export default function BenefitCalculator({ onBack }) {
                         const pFreeMonths = Number(p.months) || 60;
 
                         const pVisitItems = pCareItems.filter((c) => (c.type === 'visit' || c.type === 'all') && ((Number(c.amount) || 0) > 0 || (Number(c.count) || 0) > 0));
-                        const pVisitCount = pVisitItems.reduce((sum, c) => sum + (c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1), 0)
-                          || ((p.careType === 'visit' || p.careType === 'all') && (Number(p.careAmount) || 0) > 0 ? (Number(p.careCount) || 1) : 0);
+                        const pNamedVisitItems = pVisitItems.filter((c) => Boolean(getNamedCareBadgeMeta(c.customName)));
+                        const pGenericVisitItems = pVisitItems.filter((c) => !getNamedCareBadgeMeta(c.customName));
+                        const pVisitCount = pGenericVisitItems.reduce((sum, c) => sum + (c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1), 0)
+                          || (pNamedVisitItems.length === 0 && (p.careType === 'visit' || p.careType === 'all') && (Number(p.careAmount) || 0) > 0 ? (Number(p.careCount) || 1) : 0);
 
                         const pSelfItems = pCareItems.filter((c) => c.type === 'self' && ((Number(c.amount) || 0) > 0 || (Number(c.count) || 0) > 0));
                         const pSelfCount = pSelfItems.reduce((sum, c) => sum + (c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1), 0)
@@ -17123,152 +19430,9 @@ export default function BenefitCalculator({ onBack }) {
                                 </span>
                               )}
 
-                              {/* 모델 옆 케어 아이콘 배지들 (콤팩트 미니 사이즈, flexShrink: 0으로 항상 보장) */}
+                              {/* 모델 옆 케어 아이콘 배지들 (1번 무상수리 -> 2번 재설치 -> 3번~ 실제 시행 순서 고정) */}
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', flexShrink: 0, marginLeft: '2px' }}>
-                                {p.isMobile && (
-                                  <span
-                                    title={`모바일 파손보험 (${pDamageMonths}개월)`}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '1.5px',
-                                      fontSize: '0.48rem',
-                                      fontWeight: 800,
-                                      color: '#0284c7',
-                                      background: '#e0f2fe',
-                                      border: '1px solid #7dd3fc',
-                                      borderRadius: '2.5px',
-                                      padding: '0px 2.5px',
-                                      lineHeight: 1.2
-                                    }}
-                                  >
-                                    <Smartphone size={7.5} strokeWidth={2.5} /> 파손{pDamageMonths}
-                                  </span>
-                                )}
-                                {hasFree && (
-                                  <span
-                                    title={p.isMobile ? `모바일 파손 + 무상수리 (${pFreeMonths}개월 보증)` : `무상수리 연장 (${pFreeMonths}개월 보증)`}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '1.5px',
-                                      fontSize: '0.48rem',
-                                      fontWeight: 800,
-                                      color: '#1d4ed8',
-                                      background: '#eff6ff',
-                                      border: '1px solid #bfdbfe',
-                                      borderRadius: '2.5px',
-                                      padding: '0px 2.5px',
-                                      lineHeight: 1.2
-                                    }}
-                                  >
-                                    <ShieldCheck size={7.5} strokeWidth={2.5} /> 무상{pFreeMonths}
-                                  </span>
-                                )}
-                                {pVisitCount > 0 && (
-                                  <span
-                                    key="p-visit"
-                                    title={`전문 엔지니어 방문케어 (${pVisitCount}회)`}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '1.5px',
-                                      fontSize: '0.48rem',
-                                      fontWeight: 800,
-                                      color: '#047857',
-                                      background: '#ecfdf5',
-                                      border: '1px solid #a7f3d0',
-                                      borderRadius: '2.5px',
-                                      padding: '0px 2.5px',
-                                      lineHeight: 1.2
-                                    }}
-                                  >
-                                    <Wrench size={7.5} strokeWidth={2.5} /> 방문{pVisitCount}회
-                                  </span>
-                                )}
-                                {pSelfCount > 0 && (
-                                  <span
-                                    key="p-self"
-                                    title={`셀프 케어 (${pSelfCount}회)`}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '1.5px',
-                                      fontSize: '0.48rem',
-                                      fontWeight: 800,
-                                      color: '#6d28d9',
-                                      background: '#f5f3ff',
-                                      border: '1px solid #ddd6fe',
-                                      borderRadius: '2.5px',
-                                      padding: '0px 2.5px',
-                                      lineHeight: 1.2
-                                    }}
-                                  >
-                                    <Sparkles size={7.5} strokeWidth={2.5} /> 셀프{pSelfCount > 1 ? `${pSelfCount}회` : ''}
-                                  </span>
-                                )}
-                                {pConsumableCount > 0 && (
-                                  <span
-                                    key="p-consumable"
-                                    title={`정기 소모품 교체 (${pConsumableCount}회)`}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '1.5px',
-                                      fontSize: '0.48rem',
-                                      fontWeight: 800,
-                                      color: '#b45309',
-                                      background: '#fffbeb',
-                                      border: '1px solid #fde68a',
-                                      borderRadius: '2.5px',
-                                      padding: '0px 2.5px',
-                                      lineHeight: 1.2
-                                    }}
-                                  >
-                                    <Package size={7.5} strokeWidth={2.5} /> 소모품{pConsumableCount}회
-                                  </span>
-                                )}
-                                {pHasReinstall && (
-                                  <span
-                                    title="무상 재설치 서비스 혜택"
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '1.5px',
-                                      fontSize: '0.48rem',
-                                      fontWeight: 800,
-                                      color: '#0f766e',
-                                      background: '#ccfbf1',
-                                      border: '1px solid #5eead4',
-                                      borderRadius: '2.5px',
-                                      padding: '0px 2.5px',
-                                      lineHeight: 1.2
-                                    }}
-                                  >
-                                    <RefreshCw size={7.5} strokeWidth={2.5} /> 재설치{pReinstallCount > 1 ? `${pReinstallCount}회` : ''}
-                                  </span>
-                                )}
-                                {pCustomItems.map((c, i) => (
-                                  <span
-                                    key={`p-custom-${c.id || i}`}
-                                    title={`맞춤 케어: ${c.customName || '케어'}`}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '1.5px',
-                                      fontSize: '0.48rem',
-                                      fontWeight: 800,
-                                      color: '#0284c7',
-                                      background: '#f0f9ff',
-                                      border: '1px solid #bae6fd',
-                                      borderRadius: '2.5px',
-                                      padding: '0px 2.5px',
-                                      lineHeight: 1.2
-                                    }}
-                                  >
-                                    <Sparkles size={7.5} strokeWidth={2.5} /> {(c.customName || '케어').slice(0, 4)}
-                                  </span>
-                                ))}
+                                {renderOrderedPlanCareBadges(p, true)}
                               </span>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap', flexShrink: 0 }}>
@@ -19649,13 +21813,10 @@ export default function BenefitCalculator({ onBack }) {
         )}
       </div>
 
-      {/* 2) 결제 조건 입력 영역 (복합 모드: 단일 수직 배치 [상단 구독 -> 중간 일반 -> 하단 통합캐시백] / 비교 모드: 좌우 1:1 그리드) */}
+      {/* 2) 결제 조건 입력 영역 (복합 모드: 상단 구독 -> 중간 일반 / 비교 모드: 상단 일반구매 -> 하단 구독구매 수직 배치로 여유 공간 확보) */}
       <div
-        style={
-          isMixedMode
-            ? { display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '1.75rem' }
-            : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: '1.5rem', marginBottom: '1.75rem' }
-        }
+        data-calc-input-stack="true"
+        style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '1.75rem' }}
       >
         {/* ==================== 일반구매 조건 카드 ==================== */}
         {isMixedMode ? (
@@ -21483,6 +23644,30 @@ export default function BenefitCalculator({ onBack }) {
                     📦 개별 구독 모델 및 전용 서비스 상세 설정 (총 {mixedSubItems.length}개 모델)
                   </label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    {mixedSubItems.length >= 2 && (() => {
+                      const allCollapsed = mixedSubItems.every((it) => Boolean(collapsedSubKeys[`m2-${it.id}`]));
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => setAllSubCardsCollapsed('m2', mixedSubItems.map((it) => it.id), !allCollapsed)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '0.24rem 0.6rem',
+                            borderRadius: '6px',
+                            background: 'rgba(59, 130, 246, 0.16)',
+                            border: '1px solid rgba(96, 165, 250, 0.45)',
+                            color: '#93c5fd',
+                            fontSize: '0.73rem',
+                            fontWeight: 800,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {allCollapsed ? '▼ 전체 펼치기' : '▲ 전체 접기'}
+                        </button>
+                      );
+                    })()}
                     <button
                       type="button"
                       onClick={() => setShowAllCareVideosModal(true)}
@@ -21533,20 +23718,72 @@ export default function BenefitCalculator({ onBack }) {
                       serviceLabel: itemServiceLabel
                     } = getMixedSubItemCalc(item);
 
+                    const m2CollapseKey = `m2-${item.id}`;
+                    const isM2Collapsed = Boolean(collapsedSubKeys[m2CollapseKey]);
+                    const m2DisplayTitle = (item.name || item.productCategory || '').trim() || `구독 모델 ${idx + 1}`;
+
                     return (
                       <div
                         key={item.id}
+                        data-sub-card-collapsed={isM2Collapsed ? 'true' : 'false'}
                         style={{
                           background: 'rgba(30, 58, 138, 0.22)',
                           border: '1px solid rgba(96, 165, 250, 0.4)',
                           borderRadius: '12px',
-                          padding: '0.85rem 0.95rem',
+                          padding: isM2Collapsed ? '0.6rem 0.9rem' : '0.85rem 0.95rem',
                           display: 'flex',
                           flexDirection: 'column',
-                          gap: '0.6rem'
+                          gap: isM2Collapsed ? '0' : '0.6rem'
                         }}
                       >
-                        {/* 1행: 번호 뱃지 + 모델명 입력 + 수량 + 삭제 버튼 */}
+                        {isM2Collapsed ? (
+                          <div
+                            onClick={() => toggleSubCardCollapse(m2CollapseKey)}
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', cursor: 'pointer' }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', minWidth: 0 }}>
+                              <span style={{ background: 'rgba(59, 130, 246, 0.3)', border: '1px solid #60a5fa', color: '#bfdbfe', fontSize: '0.76rem', fontWeight: 800, padding: '0.2rem 0.55rem', borderRadius: '6px', flexShrink: 0 }}>
+                                구독 모델 {idx + 1}
+                              </span>
+                              <strong style={{ fontSize: '0.88rem', color: '#f8fafc', fontWeight: 800 }}>
+                                {m2DisplayTitle}{itemQty > 1 ? ` (${itemQty}대)` : ''}
+                              </strong>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', flexWrap: 'wrap' }}>
+                                {renderOrderedPlanCareBadges({ ...item, careItems: getNormalizedMixedCareItems(item) }, false)}
+                              </span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0, marginLeft: 'auto' }}>
+                              <span style={{ fontSize: '0.76rem', color: '#cbd5e1', fontWeight: 700 }}>
+                                {itemMonths}개월 · <strong style={{ color: '#60a5fa' }}>월 {formatWon(itemMonthly * itemQty)}</strong>
+                              </span>
+                              {itemServiceTotal > 0 && (
+                                <span style={{ fontSize: '0.74rem', color: '#34d399', fontWeight: 800 }}>
+                                  (혜택 +{formatWon(itemServiceTotal)})
+                                </span>
+                              )}
+                              {mixedSubItems.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); handleRemoveMixedSubItem(item.id); }}
+                                  title="해당 구독 모델 삭제"
+                                  style={{ width: '28px', height: '28px', padding: 0, borderRadius: '6px', border: '1px solid rgba(239, 68, 68, 0.4)', background: 'rgba(239, 68, 68, 0.15)', color: '#fca5a5', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                data-sub-collapse-btn="true"
+                                onClick={(e) => { e.stopPropagation(); toggleSubCardCollapse(m2CollapseKey); }}
+                                style={{ height: '28px', padding: '0 0.6rem', borderRadius: '6px', border: '1px solid rgba(96, 165, 250, 0.45)', background: 'rgba(59, 130, 246, 0.2)', color: '#93c5fd', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}
+                              >
+                                펼치기 ▼
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                        {/* 1행: 번호 뱃지 + 모델명 입력 + 수량 + 접기 + 삭제 버튼 */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                           <span
                             style={{
@@ -21562,60 +23799,24 @@ export default function BenefitCalculator({ onBack }) {
                           >
                             구독 모델 {idx + 1}
                           </span>
-                          {item.isMobile && (
-                            <span
-                              style={{
-                                background: 'rgba(56, 189, 248, 0.22)',
-                                border: '1px solid rgba(56, 189, 248, 0.5)',
-                                color: '#38bdf8',
-                                fontSize: '0.72rem',
-                                fontWeight: 800,
-                                padding: '0.2rem 0.45rem',
-                                borderRadius: '5px',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '3px',
-                                flexShrink: 0
-                              }}
-                            >
-                              <Smartphone size={11} /> 파손
-                            </span>
-                          )}
-                          {(item.hasReinstall || (Number(item.reinstallFee) || 0) > 0) && (
-                            <span
-                              style={{
-                                background: 'rgba(20, 184, 166, 0.22)',
-                                border: '1px solid rgba(45, 212, 191, 0.5)',
-                                color: '#2dd4bf',
-                                fontSize: '0.72rem',
-                                fontWeight: 800,
-                                padding: '0.2rem 0.45rem',
-                                borderRadius: '5px',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '3px',
-                                flexShrink: 0
-                              }}
-                            >
-                              <RefreshCw size={11} /> 재설치
-                            </span>
-                          )}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', flexWrap: 'wrap', flexShrink: 0 }}>
+                            {renderOrderedPlanCareBadges({ ...item, careItems: getNormalizedMixedCareItems(item) }, false)}
+                          </span>
                           <select
                             value={item.productCategory || getCategoryFromCode(item.serviceModelCode) || ''}
                             onChange={(e) => handleSelectMixedSubCategory(item.id, e.target.value)}
                             title="구독 품목 선택 (품목명 및 무상수리 월 이용료 자동 반영)"
                             className="calc-select-clickable"
                             style={{
-                              width: '160px',
-                              maxWidth: '38%',
+                              width: '215px',
+                              maxWidth: '44%',
                               height: '38px',
                               borderRadius: '8px',
-                              background: '#0f172a',
                               border: (item.productCategory || item.serviceModelCode) ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.2)',
                               color: (item.productCategory || item.serviceModelCode) ? '#93c5fd' : '#cbd5e1',
                               fontSize: '0.8rem',
                               fontWeight: 700,
-                              padding: '0 1.8rem 0 0.55rem',
+                              padding: '0 2.15rem 0 0.6rem',
                               cursor: 'pointer',
                               outline: 'none',
                               flexShrink: 0
@@ -21708,55 +23909,49 @@ export default function BenefitCalculator({ onBack }) {
                               <Trash2 size={14} />
                             </button>
                           )}
+                          <button
+                            type="button"
+                            data-sub-collapse-btn="true"
+                            onClick={() => toggleSubCardCollapse(m2CollapseKey)}
+                            title="입력 완료 후 카드를 한 줄로 접기"
+                            style={{
+                              height: '32px',
+                              padding: '0 0.55rem',
+                              borderRadius: '7px',
+                              border: '1px solid rgba(96, 165, 250, 0.45)',
+                              background: 'rgba(59, 130, 246, 0.16)',
+                              color: '#93c5fd',
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap',
+                              flexShrink: 0,
+                              marginLeft: 'auto'
+                            }}
+                          >
+                            접기 ▲
+                          </button>
                         </div>
 
-                        {/* 2행: 구독기간 + 서비스주기 + 기본구독료 + 할인구독료 + 선납금 (반응형 4~5열) */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.5rem', alignItems: 'end' }}>
-                          <div>
-                            <div className="calc-label-guide" style={{ marginBottom: '0.2rem' }}>
-                              <span style={{ fontSize: '0.72rem', color: '#93c5fd', fontWeight: 700 }}>구독기간</span>
-                              <span className="calc-tag-type select">▼ 선택</span>
+                        {/* 인식구간 자동반영 배지 (1번 계산기와 동일) */}
+                        {(() => {
+                          const matchedServiceItem = FREE_REPAIR_SERVICE_LIST.find((it) => it.code === item.serviceModelCode);
+                          if (!matchedServiceItem) return null;
+                          const calcTotal = (itemBase * itemMonths) + itemPrepay;
+                          return (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.73rem', color: '#93c5fd', flexWrap: 'wrap' }}>
+                              <span style={{ background: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.35)', borderRadius: '4px', padding: '1.5px 6px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                🏷️ 인식구간: <strong style={{ color: '#60a5fa' }}>{matchedServiceItem.product} ({matchedServiceItem.priceRange !== '전체' ? matchedServiceItem.priceRange : '표준'})</strong>
+                                {calcTotal > 0 && <span style={{ color: '#cbd5e1', fontWeight: 600 }}>({formatWon(calcTotal)})</span>}
+                                <span style={{ color: '#64748b' }}>|</span>
+                                무상수리 <strong style={{ color: '#38bdf8' }}>월 {formatWon(matchedServiceItem.fee)}</strong> 자동반영
+                              </span>
                             </div>
-                            <select
-                              value={item.months}
-                              onChange={(e) => handleUpdateMixedSubItem(item.id, 'months', Number(e.target.value))}
-                              className="calc-select-clickable"
-                              style={{ height: '38px', fontSize: '0.82rem' }}
-                            >
-                              {[72, 60, 48, 36].map((m) => (
-                                <option key={m} value={m}>
-                                  {m}개월
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                          );
+                        })()}
 
-                          <div>
-                            <div className="calc-label-guide" style={{ marginBottom: '0.2rem' }}>
-                              <span style={{ fontSize: '0.72rem', color: '#93c5fd', fontWeight: 700 }}>서비스주기</span>
-                              <span className="calc-tag-type select">▼ 선택</span>
-                            </div>
-                            <select
-                              value={item.serviceCycle === 0 || item.serviceCycle === null || item.serviceCycle === '' ? 0 : (item.serviceCycle || 12)}
-                              onChange={(e) => handleUpdateMixedSubItem(item.id, 'serviceCycle', Number(e.target.value))}
-                              className="calc-select-clickable"
-                              style={{
-                                height: '38px',
-                                fontSize: '0.82rem',
-                                color: (item.serviceCycle === 0 || item.serviceCycle === null || item.serviceCycle === '') ? '#94a3b8' : 'white'
-                              }}
-                            >
-                              <option value={0} style={{ background: '#0f172a', color: '#94a3b8' }}>
-                                없음 (케어 미적용)
-                              </option>
-                              {[4, 6, 12, 36].map((c) => (
-                                <option key={c} value={c}>
-                                  {c}개월마다
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
+                        {/* 2행: 기본구독료 + 할인구독료 + 선납금 + 약정기간 (1번 계산기와 동일 4열) */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem', alignItems: 'end' }}>
                           <div>
                             <div className="calc-label-guide" style={{ marginBottom: '0.2rem' }}>
                               <span style={{ fontSize: '0.72rem', color: '#cbd5e1', fontWeight: 700 }}>기본구독료 (월)</span>
@@ -21787,7 +23982,7 @@ export default function BenefitCalculator({ onBack }) {
 
                           <div>
                             <div className="calc-label-guide" style={{ marginBottom: '0.2rem' }}>
-                              <span style={{ fontSize: '0.72rem', color: '#cbd5e1', fontWeight: 700 }}>선납금 (선택)</span>
+                              <span style={{ fontSize: '0.72rem', color: '#cbd5e1', fontWeight: 700 }}>선납금 (일시불)</span>
                               <span className="calc-tag-type input">✏️ 직접입력</span>
                             </div>
                             <MoneyInput
@@ -21798,94 +23993,50 @@ export default function BenefitCalculator({ onBack }) {
                               accentColor="#93c5fd"
                             />
                           </div>
+
+                          <div>
+                            <div className="calc-label-guide" style={{ marginBottom: '0.2rem' }}>
+                              <span style={{ fontSize: '0.72rem', color: '#93c5fd', fontWeight: 700 }}>약정기간</span>
+                              <span className="calc-tag-type select">▼ 선택</span>
+                            </div>
+                            {(() => {
+                              const itemProf = getSubProductServiceProfile(item.productCategory || getCategoryFromCode(item.serviceModelCode));
+                              const maxM = item.isMobile ? 48 : (itemProf.maxMonths || 72);
+                              const safeVal = Number(item.months) > maxM ? maxM : item.months;
+                              return (
+                                <select
+                                  value={safeVal}
+                                  onChange={(e) => handleUpdateMixedSubItem(item.id, 'months', Number(e.target.value))}
+                                  className="calc-select-clickable"
+                                  style={{ height: '38px', fontSize: '0.82rem' }}
+                                >
+                                  {[72, 60, 48, 36].map((m) => {
+                                    const isDisabled = m > maxM;
+                                    const reason = item.isMobile ? '모바일 불가' : `최대 ${maxM}개월`;
+                                    return (
+                                      <option key={m} value={m} disabled={isDisabled}>
+                                        {m}개월{isDisabled ? ` (${reason})` : ''}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+                              );
+                            })()}
+                          </div>
                         </div>
 
-                        {/* 3행: 전용 케어서비스 4종 (무상수리 이용금액, 소모품비용, 방문케어비용, 재설치 혜택 비용) */}
-                        <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(52, 211, 153, 0.3)', borderRadius: '9px', padding: '0.55rem 0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: '0.5rem', alignItems: 'end' }}>
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.2rem', gap: '0.25rem' }}>
-                              <label style={{ fontSize: '0.71rem', color: '#6ee7b7', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.25rem', margin: 0 }}>
-                                <ShieldCheck size={12} /> {item.isMobile ? '무상수리 + 파손보험(월)' : '무상수리 이용금액(월)'}
-                              </label>
-                              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', cursor: 'pointer', fontSize: '0.68rem', color: item.isMobile ? '#38bdf8' : '#94a3b8', userSelect: 'none' }}>
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(item.isMobile)}
-                                  onChange={(e) => handleUpdateMixedSubItem(item.id, 'isMobile', e.target.checked)}
-                                  style={{ accentColor: '#38bdf8', cursor: 'pointer', width: '12px', height: '12px' }}
-                                />
-                                모바일
-                              </label>
-                            </div>
-                            <MoneyInput
-                              value={item.freeRepairFee}
-                              onChange={(val) => handleUpdateMixedSubItem(item.id, 'freeRepairFee', val)}
-                              placeholder={item.isMobile ? "월 케어+(파손보험)" : "월 무상수리액"}
-                              compact
-                              accentColor="#34d399"
-                            />
-                          </div>
-
-                          <div>
-                            <label style={{ fontSize: '0.71rem', color: '#6ee7b7', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.2rem' }}>
-                              <Package size={11} /> 소모품 비용
-                            </label>
-                            <MoneyInput
-                              value={item.selfCareFee}
-                              onChange={(val) => handleUpdateMixedSubItem(item.id, 'selfCareFee', val)}
-                              placeholder="소모품 총액"
-                              compact
-                              accentColor="#34d399"
-                            />
-                          </div>
-
-                          <div>
-                            <label style={{ fontSize: '0.71rem', color: '#6ee7b7', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.2rem' }}>
-                              <Wrench size={11} /> 방문케어 비용(전문가)
-                            </label>
-                            <MoneyInput
-                              value={item.visitCareFee}
-                              onChange={(val) => handleUpdateMixedSubItem(item.id, 'visitCareFee', val)}
-                              placeholder="방문케어 총액"
-                              compact
-                              accentColor="#34d399"
-                            />
-                          </div>
-
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.2rem', gap: '0.25rem' }}>
-                              <label style={{ fontSize: '0.71rem', color: '#5eead4', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.25rem', margin: 0 }}>
-                                <RefreshCw size={11} /> 재설치 혜택(케어)
-                              </label>
-                              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', cursor: 'pointer', fontSize: '0.68rem', color: (item.hasReinstall || (Number(item.reinstallFee) || 0) > 0) ? '#5eead4' : '#94a3b8', userSelect: 'none' }}>
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(item.hasReinstall) || (Number(item.reinstallFee) || 0) > 0}
-                                  onChange={(e) => {
-                                    handleUpdateMixedSubItem(item.id, 'hasReinstall', e.target.checked);
-                                    if (!e.target.checked && (Number(item.reinstallFee) || 0) > 0) {
-                                      handleUpdateMixedSubItem(item.id, 'reinstallFee', 0);
-                                    }
-                                  }}
-                                  style={{ accentColor: '#14b8a6', cursor: 'pointer', width: '12px', height: '12px' }}
-                                />
-                                재설치마크
-                              </label>
-                            </div>
-                            <MoneyInput
-                              value={item.reinstallFee || 0}
-                              onChange={(val) => {
-                                handleUpdateMixedSubItem(item.id, 'reinstallFee', val);
-                                if (Number(val) > 0 && !item.hasReinstall) {
-                                  handleUpdateMixedSubItem(item.id, 'hasReinstall', true);
-                                }
-                              }}
-                              placeholder="재설치 혜택 총액"
-                              compact
-                              accentColor="#2dd4bf"
-                            />
-                          </div>
-                        </div>
+                        {/* 3행: 1번·2번 완전 통합 구독서비스 입력엔진 */}
+                        {renderUnifiedSubServiceEngine({
+                          item,
+                          months: itemMonths,
+                          qty: itemQty,
+                          careItems: getNormalizedMixedCareItems(item),
+                          showRepairQty: false,
+                          onPatch: (patch) => handlePatchMixedSubItem(item.id, patch),
+                          onAddCare: (presetType) => handleAddMixedCareItem(item.id, presetType),
+                          onUpdateCare: (careId, patch) => handleUpdateMixedCareItem(item.id, careId, patch),
+                          onRemoveCare: (careId) => handleRemoveMixedCareItem(item.id, careId)
+                        })}
 
                         {/* 4행: 개별 모델 실시간 산출 피드백 */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem', color: '#cbd5e1', paddingTop: '0.2rem', borderTop: '1px dashed rgba(255,255,255,0.1)', flexWrap: 'wrap', gap: '0.35rem' }}>
@@ -21912,6 +24063,8 @@ export default function BenefitCalculator({ onBack }) {
                             )}
                           </span>
                         </div>
+                          </>
+                        )}
                       </div>
                     );
                   })}
@@ -21958,6 +24111,30 @@ export default function BenefitCalculator({ onBack }) {
                       )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                      {subPlans.length >= 2 && (() => {
+                        const allCollapsed = subPlans.every((p) => Boolean(collapsedSubKeys[`m1-${p.id}`]));
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setAllSubCardsCollapsed('m1', subPlans.map((p) => p.id), !allCollapsed)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '0.24rem 0.6rem',
+                              borderRadius: '6px',
+                              background: 'rgba(59, 130, 246, 0.16)',
+                              border: '1px solid rgba(96, 165, 250, 0.45)',
+                              color: '#93c5fd',
+                              fontSize: '0.73rem',
+                              fontWeight: 800,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {allCollapsed ? '▼ 전체 펼치기' : '▲ 전체 접기'}
+                          </button>
+                        );
+                      })()}
                       <button
                         type="button"
                         onClick={() => setShowAllCareVideosModal(true)}
@@ -21997,11 +24174,12 @@ export default function BenefitCalculator({ onBack }) {
                     {subPlans.map((plan, idx) => {
                       const planMonths = Number(plan.months) || 72;
                       const freeRepairMonths = planMonths;
-                      const planMonthly =
-                        subInputMode === 'monthly'
-                          ? Number(plan.monthlyFee) || 0
-                          : Math.round((Number(plan.totalAmount) || 0) / planMonths);
-                      const planGross = planMonthly * planMonths;
+                      const rawBaseFee = Number(plan.baseMonthlyFee) || 0;
+                      const rawDiscFee = Number(plan.discountMonthlyFee) || 0;
+                      const baseMonthlyForGross = rawBaseFee > 0 ? rawBaseFee : (rawDiscFee > 0 ? rawDiscFee : (Number(plan.monthlyFee) || 0));
+                      const planMonthly = rawDiscFee > 0 ? rawDiscFee : baseMonthlyForGross;
+                      const planQtyForGross = plan.quantity === '' || plan.quantity === undefined ? 1 : Number(plan.quantity) || 1;
+                      const planGross = baseMonthlyForGross * planMonths * planQtyForGross;
                       const freeRepairQty = plan.freeRepairQty !== undefined && plan.freeRepairQty !== '' ? Number(plan.freeRepairQty) || 1 : (Number(plan.quantity) || 1);
                       const freeRepairTotal = (Number(plan.freeRepairFee) || 0) * freeRepairMonths * freeRepairQty;
                       const planCareItems = Array.isArray(plan.careItems) ? plan.careItems : [];
@@ -22011,23 +24189,31 @@ export default function BenefitCalculator({ onBack }) {
                       ) + (Number(plan.careAmount) || 0);
                       const itemServiceBenefit = freeRepairTotal + planCareTotal;
 
+                      const m1CollapseKey = `m1-${plan.id}`;
+                      const isM1Collapsed = Boolean(collapsedSubKeys[m1CollapseKey]);
+                      const m1DisplayTitle = (plan.name || plan.productCategory || '').trim() || `${idx + 1}번 품목`;
+
                       return (
                         <div
                           key={plan.id}
+                          data-sub-card-collapsed={isM1Collapsed ? 'true' : 'false'}
                           style={{
                             background: plan.isMobile ? 'rgba(30, 58, 138, 0.28)' : 'rgba(30, 58, 138, 0.22)',
                             border: plan.isMobile ? '1px solid rgba(56, 189, 248, 0.5)' : '1px solid rgba(96, 165, 250, 0.4)',
                             borderRadius: '13px',
-                            padding: '0.85rem 0.95rem',
+                            padding: isM1Collapsed ? '0.62rem 0.95rem' : '0.85rem 0.95rem',
                             display: 'flex',
                             flexDirection: 'column',
-                            gap: '0.65rem',
+                            gap: isM1Collapsed ? '0' : '0.65rem',
                             position: 'relative'
                           }}
                         >
-                          {/* 카드 헤더: 품목 번호 배지 + 모바일 배지 + 간이 요약 + 삭제 버튼 */}
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                          {/* 카드 헤더: 품목 번호 배지 + 접힌 상태 요약 + 접기/펼치기 + 삭제 버튼 */}
+                          <div
+                            onClick={isM1Collapsed ? () => toggleSubCardCollapse(m1CollapseKey) : undefined}
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap', cursor: isM1Collapsed ? 'pointer' : 'default' }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', minWidth: 0 }}>
                               <span
                                 style={{
                                   background: plan.isMobile ? 'rgba(56, 189, 248, 0.25)' : 'rgba(59, 130, 246, 0.3)',
@@ -22036,48 +24222,65 @@ export default function BenefitCalculator({ onBack }) {
                                   fontSize: '0.78rem',
                                   fontWeight: 800,
                                   padding: '0.22rem 0.55rem',
-                                  borderRadius: '6px'
+                                  borderRadius: '6px',
+                                  flexShrink: 0
                                 }}
                               >
                                 {idx + 1}번 품목
                               </span>
 
-                              {plan.isMobile && (
-                                <span
-                                  style={{
-                                    fontSize: '0.72rem',
-                                    fontWeight: 800,
-                                    color: '#38bdf8',
-                                    background: 'rgba(56, 189, 248, 0.16)',
-                                    border: '1px solid rgba(56, 189, 248, 0.45)',
-                                    padding: '0.15rem 0.45rem',
-                                    borderRadius: '5px'
-                                  }}
-                                >
-                                  📱 모바일
-                                </span>
-                              )}
-                              {(plan.hasReinstall || planCareItems.some((c) => c.type === 'reinstall')) && (
-                                <span
-                                  style={{
-                                    fontSize: '0.72rem',
-                                    fontWeight: 800,
-                                    color: '#2dd4bf',
-                                    background: 'rgba(20, 184, 166, 0.18)',
-                                    border: '1px solid rgba(45, 212, 191, 0.45)',
-                                    padding: '0.15rem 0.45rem',
-                                    borderRadius: '5px',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '3px'
-                                  }}
-                                >
-                                  <RefreshCw size={11} /> 재설치
-                                </span>
+                              {isM1Collapsed ? (
+                                <>
+                                  <strong style={{ fontSize: '0.88rem', color: '#f8fafc', fontWeight: 800 }}>
+                                    {m1DisplayTitle}
+                                  </strong>
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', flexWrap: 'wrap' }}>
+                                    {renderOrderedPlanCareBadges(plan, false)}
+                                  </span>
+                                  <span style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: 700 }}>
+                                    · {planMonths}개월 · <strong style={{ color: '#60a5fa' }}>월 {formatWon(planMonthly)}</strong>
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  {plan.isMobile && (
+                                    <span
+                                      style={{
+                                        fontSize: '0.72rem',
+                                        fontWeight: 800,
+                                        color: '#38bdf8',
+                                        background: 'rgba(56, 189, 248, 0.16)',
+                                        border: '1px solid rgba(56, 189, 248, 0.45)',
+                                        padding: '0.15rem 0.45rem',
+                                        borderRadius: '5px'
+                                      }}
+                                    >
+                                      📱 모바일
+                                    </span>
+                                  )}
+                                  {(plan.hasReinstall || planCareItems.some((c) => c.type === 'reinstall')) && (
+                                    <span
+                                      style={{
+                                        fontSize: '0.72rem',
+                                        fontWeight: 800,
+                                        color: '#2dd4bf',
+                                        background: 'rgba(20, 184, 166, 0.18)',
+                                        border: '1px solid rgba(45, 212, 191, 0.45)',
+                                        padding: '0.15rem 0.45rem',
+                                        borderRadius: '5px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '3px'
+                                      }}
+                                    >
+                                      <RefreshCw size={11} /> 재설치
+                                    </span>
+                                  )}
+                                </>
                               )}
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0, marginLeft: 'auto' }}>
                               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
                                 <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 600 }}>약정총액</span>
                                 <span style={{ fontSize: '0.92rem', color: '#ffffff', fontWeight: 800 }}>{formatWon(planGross)}</span>
@@ -22091,7 +24294,7 @@ export default function BenefitCalculator({ onBack }) {
                               {subPlans.length > 1 && (
                                 <button
                                   type="button"
-                                  onClick={() => handleRemoveSubPlan(plan.id)}
+                                  onClick={(e) => { e.stopPropagation(); handleRemoveSubPlan(plan.id); }}
                                   title="이 품목 삭제"
                                   style={{
                                     width: '28px',
@@ -22111,17 +24314,41 @@ export default function BenefitCalculator({ onBack }) {
                                   <Trash2 size={13} />
                                 </button>
                               )}
+
+                              <button
+                                type="button"
+                                data-sub-collapse-btn="true"
+                                onClick={(e) => { e.stopPropagation(); toggleSubCardCollapse(m1CollapseKey); }}
+                                title={isM1Collapsed ? '품목 상세 입력창 펼치기' : '입력 완료 후 카드를 한 줄로 접기'}
+                                style={{
+                                  height: '28px',
+                                  padding: '0 0.58rem',
+                                  borderRadius: '7px',
+                                  border: '1px solid rgba(96, 165, 250, 0.45)',
+                                  background: isM1Collapsed ? 'rgba(59, 130, 246, 0.24)' : 'rgba(59, 130, 246, 0.14)',
+                                  color: '#93c5fd',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 800,
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap',
+                                  flexShrink: 0
+                                }}
+                              >
+                                {isM1Collapsed ? '펼치기 ▼' : '접기 ▲'}
+                              </button>
                             </div>
                           </div>
+
+                          {!isM1Collapsed && (
+                            <>
 
                           {/* 1) 품목선택 및 품목 모델명 입력 (영문·숫자 15자 제한 및 설정된 케어 아이콘 표시) */}
                           <div>
                             <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'flex-end', width: '100%' }}>
                               {/* 좌측: 품목 선택 드롭다운 (상단 [▼ 선택] 마크 부착) */}
-                              <div style={{ width: '185px', maxWidth: '46%', flexShrink: 0 }}>
+                              <div style={{ width: '225px', maxWidth: '48%', flexShrink: 0 }}>
                                 <div className="calc-label-guide" style={{ marginBottom: '0.28rem' }}>
                                   <span style={{ fontSize: '0.78rem', color: '#e2e8f0', fontWeight: 700 }}>품목 선택</span>
-                                  <span className="calc-tag-type select">▼ 선택</span>
                                 </div>
                                 <select
                                   value={plan.productCategory || getCategoryFromCode(plan.serviceModelCode) || ''}
@@ -22132,14 +24359,16 @@ export default function BenefitCalculator({ onBack }) {
                                     width: '100%',
                                     height: '40px',
                                     borderRadius: '8px',
-                                    background: '#0f172a',
                                     border: (plan.productCategory || plan.serviceModelCode) ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.18)',
                                     color: (plan.productCategory || plan.serviceModelCode) ? '#93c5fd' : '#94a3b8',
-                                    fontSize: '0.78rem',
+                                    fontSize: '0.8rem',
                                     fontWeight: 700,
-                                    padding: '0 2rem 0 0.55rem',
+                                    padding: '0 2.15rem 0 0.6rem',
                                     cursor: 'pointer',
                                     outline: 'none',
+                                    appearance: 'none',
+                                    WebkitAppearance: 'none',
+                                    MozAppearance: 'none',
                                     transition: 'all 0.15s ease'
                                   }}
                                 >
@@ -22160,107 +24389,7 @@ export default function BenefitCalculator({ onBack }) {
                                     <span style={{ fontSize: '0.66rem', color: '#94a3b8', fontWeight: 500 }}>(최대 15자)</span>
                                   </div>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '3px', flexWrap: 'wrap' }}>
-                                    {(() => {
-                                      const freeM = Number(plan.months) || 60;
-                                      const damageM = Number(plan.damageMonths) || Number(plan.months) || 36;
-                                      const items = Array.isArray(plan.careItems) ? plan.careItems : [];
-
-                                      const visitItems = items.filter((c) => (c.type === 'visit' || c.type === 'all') && ((Number(c.amount) || 0) > 0 || (Number(c.count) || 0) > 0));
-                                      const visitCount = visitItems.reduce((sum, c) => sum + (c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1), 0)
-                                        || ((plan.careType === 'visit' || plan.careType === 'all') && (Number(plan.careAmount) || 0) > 0 ? (Number(plan.careCount) || 1) : 0);
-
-                                      const selfItems = items.filter((c) => c.type === 'self' && ((Number(c.amount) || 0) > 0 || (Number(c.count) || 0) > 0));
-                                      const selfCount = selfItems.reduce((sum, c) => sum + (c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1), 0)
-                                        || (plan.careType === 'self' && (Number(plan.careAmount) || 0) > 0 ? (Number(plan.careCount) || 1) : 0);
-
-                                      const consumableItems = items.filter((c) => (c.type === 'consumable' || c.type === 'all') && ((Number(c.amount) || 0) > 0 || (Number(c.count) || 0) > 0));
-                                      const consumableCount = consumableItems.reduce((sum, c) => sum + (c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1), 0)
-                                        || ((plan.careType === 'consumable' || plan.careType === 'all') && (Number(plan.careAmount) || 0) > 0 ? (Number(plan.careCount) || 1) : 0);
-
-                                      const customItems = items.filter((c) => c.type === 'custom' && ((Number(c.amount) || 0) > 0 || (Number(c.count) || 0) > 0));
-                                      const reinstallItems = items.filter((c) => c.type === 'reinstall');
-                                      const hasPlanReinstall = Boolean(plan.hasReinstall) || reinstallItems.length > 0;
-                                      const reinstallCount = reinstallItems.length > 0
-                                        ? reinstallItems.reduce((s, c) => s + (c.count === '' || c.count === undefined ? 1 : Number(c.count) || 1), 0)
-                                        : (plan.hasReinstall ? 1 : 0);
-
-                                      return (
-                                        <>
-                                          {plan.isMobile && (
-                                            <span
-                                              title={`모바일 파손보험 (${damageM}개월)`}
-                                              style={{
-                                                fontSize: '0.50rem',
-                                                fontWeight: 800,
-                                                color: '#38bdf8',
-                                                background: 'rgba(56, 189, 248, 0.18)',
-                                                border: '1px solid rgba(56, 189, 248, 0.45)',
-                                                borderRadius: '3px',
-                                                padding: '0.5px 3.5px',
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: '1.5px',
-                                                lineHeight: 1.2
-                                              }}
-                                            >
-                                              <Smartphone size={8} /> 파손{damageM}
-                                            </span>
-                                          )}
-                                          {(Number(plan.freeRepairFee) || 0) > 0 && (
-                                            <span
-                                              title={`무상수리 연장 (${freeM}개월 보증)`}
-                                              style={{ fontSize: '0.50rem', fontWeight: 800, color: '#60a5fa', background: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.3)', borderRadius: '3px', padding: '0.5px 3.5px', display: 'inline-flex', alignItems: 'center', gap: '1.5px', lineHeight: 1.2 }}
-                                            >
-                                              <ShieldCheck size={8} /> 무상{freeM}
-                                            </span>
-                                          )}
-                                          {visitCount > 0 && (
-                                            <span
-                                              key="visit"
-                                              title={`전문 엔지니어 방문케어 (${visitCount}회)`}
-                                              style={{ fontSize: '0.50rem', fontWeight: 800, color: '#34d399', background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '3px', padding: '0.5px 3.5px', display: 'inline-flex', alignItems: 'center', gap: '1.5px', lineHeight: 1.2 }}
-                                            >
-                                              <Wrench size={8} /> 방문{visitCount}회
-                                            </span>
-                                          )}
-                                          {selfCount > 0 && (
-                                            <span
-                                              key="self"
-                                              title={`셀프케어 (${selfCount}회)`}
-                                              style={{ fontSize: '0.50rem', fontWeight: 800, color: '#c084fc', background: 'rgba(168, 85, 247, 0.15)', border: '1px solid rgba(168, 85, 247, 0.3)', borderRadius: '3px', padding: '0.5px 3.5px', display: 'inline-flex', alignItems: 'center', gap: '1.5px', lineHeight: 1.2 }}
-                                            >
-                                              <Sparkles size={8} /> 셀프{selfCount > 1 ? `${selfCount}회` : ''}
-                                            </span>
-                                          )}
-                                          {consumableCount > 0 && (
-                                            <span
-                                              key="consumable"
-                                              title={`정기 소모품 교체 (${consumableCount}회)`}
-                                              style={{ fontSize: '0.50rem', fontWeight: 800, color: '#fbbf24', background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '3px', padding: '0.5px 3.5px', display: 'inline-flex', alignItems: 'center', gap: '1.5px', lineHeight: 1.2 }}
-                                            >
-                                              <Package size={8} /> 소모품{consumableCount}회
-                                            </span>
-                                          )}
-                                          {hasPlanReinstall && (
-                                            <span
-                                              title="무상 재설치 서비스 혜택"
-                                              style={{ fontSize: '0.50rem', fontWeight: 800, color: '#2dd4bf', background: 'rgba(20, 184, 166, 0.18)', border: '1px solid rgba(45, 212, 191, 0.45)', borderRadius: '3px', padding: '0.5px 3.5px', display: 'inline-flex', alignItems: 'center', gap: '1.5px', lineHeight: 1.2 }}
-                                            >
-                                              <RefreshCw size={8} /> 재설치{reinstallCount > 1 ? `${reinstallCount}회` : ''}
-                                            </span>
-                                          )}
-                                          {customItems.map((c, i) => (
-                                            <span
-                                              key={`custom-${c.id || i}`}
-                                              title={`맞춤 케어: ${c.customName || '케어'}`}
-                                              style={{ fontSize: '0.50rem', fontWeight: 800, color: '#38bdf8', background: 'rgba(56, 189, 248, 0.15)', border: '1px solid rgba(56, 189, 248, 0.3)', borderRadius: '3px', padding: '0.5px 3.5px', display: 'inline-flex', alignItems: 'center', gap: '1.5px', lineHeight: 1.2 }}
-                                            >
-                                              <Sparkles size={8} /> {(c.customName || '케어').slice(0, 4)}
-                                            </span>
-                                          ))}
-                                        </>
-                                      );
-                                    })()}
+                                    {renderOrderedPlanCareBadges(plan, false)}
                                     <span style={{ fontSize: '0.65rem', fontWeight: 700, color: (plan.name || '').length >= 15 ? '#ef4444' : '#64748b', marginLeft: '2px' }}>
                                       {(plan.name || '').length}/15
                                     </span>
@@ -22395,32 +24524,44 @@ export default function BenefitCalculator({ onBack }) {
                                 <span style={{ fontSize: '0.78rem', color: '#e2e8f0', fontWeight: 700 }}>약정기간</span>
                                 <span className="calc-tag-type select">▼ 선택</span>
                               </div>
-                              <select
-                                value={plan.months}
-                                onChange={(e) => handleUpdatePlanMonths(plan.id, Number(e.target.value))}
-                                className="calc-select-clickable"
-                                style={{
-                                  height: '38px',
-                                  fontSize: '0.84rem'
-                                }}
-                              >
-                                {[72, 60, 48, 36].map((m) => (
-                                  <option key={m} value={m}>
-                                    {m}개월
-                                  </option>
-                                ))}
-                              </select>
+                              {(() => {
+                                const planProf = getSubProductServiceProfile(plan.productCategory || getCategoryFromCode(plan.serviceModelCode));
+                                const maxM = plan.isMobile ? 48 : (planProf.maxMonths || 72);
+                                const safeVal = Number(plan.months) > maxM ? maxM : plan.months;
+                                return (
+                                  <select
+                                    value={safeVal}
+                                    onChange={(e) => handleUpdatePlanMonths(plan.id, Number(e.target.value))}
+                                    className="calc-select-clickable"
+                                    style={{
+                                      height: '38px',
+                                      fontSize: '0.84rem'
+                                    }}
+                                  >
+                                    {[72, 60, 48, 36].map((m) => {
+                                      const isDisabled = m > maxM;
+                                      const reason = plan.isMobile ? '모바일 불가' : `최대 ${maxM}개월`;
+                                      return (
+                                        <option key={m} value={m} disabled={isDisabled}>
+                                          {m}개월{isDisabled ? ` (${reason})` : ''}
+                                        </option>
+                                      );
+                                    })}
+                                  </select>
+                                );
+                              })()}
                             </div>
                           </div>
 
-                          {/* 기본구독료 > 할인구독료 즉시할인 및 선납금 요약 배너 (선납금액 제외 순수 즉시할인 자동산출) */}
+                          {/* 기본구독료 > 할인구독료 즉시할인 및 선납금 요약 배너 (할인구독료 입력 시에만 즉시할인 산출) */}
                           {(() => {
                             const b = Number(plan.baseMonthlyFee) || Number(plan.monthlyFee) || 0;
-                            const d = Number(plan.discountMonthlyFee) || Number(plan.monthlyFee) || 0;
+                            const rawD = Number(plan.discountMonthlyFee) || 0;
+                            const d = rawD > 0 ? rawD : b;
                             const m = Number(plan.months) || 72;
                             const qty = plan.quantity === '' || plan.quantity === undefined ? 1 : Number(plan.quantity) || 1;
                             const prepayAmt = (Number(plan.prepay) || 0) * qty;
-                            const rawDiffTotal = b > d ? (b - d) * m * qty : 0;
+                            const rawDiffTotal = (rawD > 0 && b > d) ? (b - d) * m * qty : 0;
                             const pureDiscountTotal = Math.max(0, rawDiffTotal - prepayAmt);
                             const pureMonthlyDiff = m * qty > 0 ? Math.round(pureDiscountTotal / (m * qty)) : 0;
                             if (pureDiscountTotal <= 0 && prepayAmt <= 0) return null;
@@ -22443,465 +24584,20 @@ export default function BenefitCalculator({ onBack }) {
                             );
                           })()}
 
-                          {/* 3) 전용 서비스 혜택 (모바일 체크 + 무상수리 약정일치 + 케어서비스 행추가) */}
-                          <div
-                            style={{
-                              background: plan.isMobile ? 'rgba(56, 189, 248, 0.06)' : 'rgba(16, 185, 129, 0.05)',
-                              border: plan.isMobile ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid rgba(52, 211, 153, 0.25)',
-                              borderRadius: '10px',
-                              padding: '0.75rem 0.85rem',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '0.65rem'
-                            }}
-                          >
-                            {/* 상단 라벨 & 약정기간 자동 연동 배지 & 모바일 체크박스 */}
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                                <ShieldCheck size={14} style={{ color: plan.isMobile ? '#38bdf8' : '#34d399' }} />
-                                <span style={{ fontSize: '0.8rem', fontWeight: 800, color: plan.isMobile ? '#7dd3fc' : '#a7f3d0' }}>
-                                  {plan.isMobile ? '모바일 파손보험 + 무상수리' : '무상수리 연장 이용료'}
-                                </span>
-                                <span
-                                  style={{
-                                    fontSize: '0.66rem',
-                                    fontWeight: 800,
-                                    color: '#93c5fd',
-                                    background: 'rgba(59, 130, 246, 0.16)',
-                                    border: '1px solid rgba(59, 130, 246, 0.35)',
-                                    padding: '2px 7px',
-                                    borderRadius: '5px'
-                                  }}
-                                >
-                                  약정 {freeRepairMonths}개월 자동일치
-                                </span>
-                              </div>
-
-                              {/* 모바일 체크박스 */}
-                              <label
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.3rem',
-                                  fontSize: '0.72rem',
-                                  fontWeight: 700,
-                                  color: plan.isMobile ? '#38bdf8' : '#94a3b8',
-                                  background: plan.isMobile ? 'rgba(56, 189, 248, 0.18)' : 'rgba(255, 255, 255, 0.05)',
-                                  border: `1px solid ${plan.isMobile ? '#38bdf8' : 'rgba(255, 255, 255, 0.12)'}`,
-                                  borderRadius: '6px',
-                                  padding: '0.18rem 0.45rem',
-                                  cursor: 'pointer',
-                                  userSelect: 'none',
-                                  transition: 'all 0.15s ease'
-                                }}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(plan.isMobile)}
-                                  onChange={(e) => {
-                                    const isChecked = e.target.checked;
-                                    handleUpdateSubPlan(plan.id, {
-                                      isMobile: isChecked,
-                                      freeRepairMonths: Number(plan.months) || 72
-                                    });
-                                  }}
-                                  style={{ accentColor: '#38bdf8', cursor: 'pointer', width: '12px', height: '12px' }}
-                                />
-                                모바일
-                              </label>
-                            </div>
-
-                            {/* 무상수리 월 금액 및 대수 입력 (약정기간 자동 일치 계산) */}
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                              <div style={{ flex: '1 1 150px', minWidth: '120px' }}>
-                                <MoneyInput
-                                  value={plan.freeRepairFee}
-                                  onChange={(val) => handleUpdateSubPlan(plan.id, { freeRepairFee: val })}
-                                  placeholder={plan.isMobile ? "월 케어+(파손보험) 금액" : "월 무상수리 이용료 (원)"}
-                                  compact
-                                  accentColor={plan.isMobile ? '#38bdf8' : '#34d399'}
-                                />
-                              </div>
-
-                              {/* 무상수리 대수 입력 */}
-                              <div
-                                title="무상수리 보증 적용 대수 (미입력 시 품목 대수 연동)"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.25rem',
-                                  flexShrink: 0,
-                                  background: 'rgba(255, 255, 255, 0.05)',
-                                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                                  borderRadius: '6px',
-                                  padding: '0 0.45rem',
-                                  height: '32px'
-                                }}
-                              >
-                                <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600 }}>대수:</span>
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  value={plan.freeRepairQty !== undefined && plan.freeRepairQty !== '' ? plan.freeRepairQty : (plan.quantity || 1)}
-                                  onChange={(e) => {
-                                    const raw = e.target.value.replace(/[^0-9]/g, '');
-                                    handleUpdateSubPlan(plan.id, { freeRepairQty: raw === '' ? '' : parseInt(raw, 10) });
-                                  }}
-                                  placeholder="1"
-                                  className="calc-input-editable"
-                                  style={{
-                                    width: '38px',
-                                    height: '24px',
-                                    padding: '0 0.2rem',
-                                    textAlign: 'center',
-                                    background: '#0f172a',
-                                    border: '1px solid #3b82f6',
-                                    borderRadius: '4px',
-                                    color: '#60a5fa',
-                                    fontSize: '0.78rem',
-                                    fontWeight: 800,
-                                    outline: 'none'
-                                  }}
-                                />
-                                <span style={{ fontSize: '0.68rem', color: '#cbd5e1' }}>대</span>
-                              </div>
-
-                              <div style={{ flexShrink: 0, textAlign: 'right', marginLeft: 'auto' }}>
-                                {freeRepairTotal > 0 ? (
-                                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: plan.isMobile ? '#38bdf8' : '#6ee7b7' }}>
-                                      = {formatWon(freeRepairTotal)} <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#a7f3d0' }}>상당</span>
-                                    </div>
-                                    <div style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 500 }}>
-                                      월 {formatWon(plan.freeRepairFee || 0)} × {freeRepairMonths}개월{freeRepairQty > 1 ? ` × ${freeRepairQty}대` : ''}
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                                    보증 {freeRepairMonths}개월 연동
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* 케어서비스 행추가 섹션: 한 세트당 2줄 배치 최적화 & 타이포그래피 계층화 */}
-                            <div style={{ marginTop: '0.2rem', paddingTop: '0.55rem', borderTop: '1px dashed rgba(52, 211, 153, 0.25)' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem', flexWrap: 'wrap', gap: '0.35rem' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                                  <Wrench size={13} style={{ color: '#34d399' }} />
-                                  <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#a7f3d0' }}>
-                                    케어서비스 혜택
-                                  </span>
-                                  <label
-                                    title="이사·위치변경 시 무상 재설치 서비스 혜택 배지 및 케어서비스 항목을 적용합니다."
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '0.25rem',
-                                      fontSize: '0.70rem',
-                                      fontWeight: 800,
-                                      color: (plan.hasReinstall || planCareItems.some((c) => c.type === 'reinstall')) ? '#2dd4bf' : '#94a3b8',
-                                      background: (plan.hasReinstall || planCareItems.some((c) => c.type === 'reinstall')) ? 'rgba(20, 184, 166, 0.18)' : 'rgba(255, 255, 255, 0.05)',
-                                      border: `1px solid ${(plan.hasReinstall || planCareItems.some((c) => c.type === 'reinstall')) ? '#2dd4bf' : 'rgba(255, 255, 255, 0.15)'}`,
-                                      borderRadius: '5px',
-                                      padding: '0.15rem 0.45rem',
-                                      cursor: 'pointer',
-                                      userSelect: 'none'
-                                    }}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={Boolean(plan.hasReinstall) || planCareItems.some((c) => c.type === 'reinstall')}
-                                      onChange={(e) => {
-                                        const checked = e.target.checked;
-                                        if (checked) {
-                                          const hasRow = planCareItems.some((c) => c.type === 'reinstall');
-                                          const nextId = planCareItems.reduce((m, it) => Math.max(m, it.id || 0), 0) + 1;
-                                          handleUpdateSubPlan(plan.id, {
-                                            hasReinstall: true,
-                                            careItems: hasRow
-                                              ? planCareItems
-                                              : [...planCareItems, { id: nextId, type: 'reinstall', cycle: 0, count: 1, amount: 0, customName: '' }]
-                                          });
-                                        } else {
-                                          handleUpdateSubPlan(plan.id, {
-                                            hasReinstall: false,
-                                            careItems: planCareItems.filter((c) => c.type !== 'reinstall')
-                                          });
-                                        }
-                                      }}
-                                      style={{ accentColor: '#14b8a6', cursor: 'pointer', width: '12px', height: '12px' }}
-                                    />
-                                    <RefreshCw size={11} /> 재설치 혜택
-                                  </label>
-                                </div>
-                                {planCareTotal > 0 && (
-                                  <span style={{ fontSize: '0.82rem', color: '#6ee7b7', fontWeight: 800 }}>
-                                    소계: {formatWon(planCareTotal)} 상당
-                                  </span>
-                                )}
-                              </div>
-
-                              {/* 케어서비스 행 목록: 기본 1칸 노출 (한 세트당 2줄 배치 최적화) */}
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.45rem' }}>
-                                {planCareItems.map((care, cIdx) => {
-                                  const careCount = care.count !== undefined && care.count !== '' ? Number(care.count) : 1;
-                                  const careAmt = Number(care.amount) || 0;
-                                  const careSubtotal = careCount * careAmt;
-
-                                  return (
-                                    <div
-                                      key={care.id || cIdx}
-                                      style={{
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        gap: '0.45rem',
-                                        background: 'rgba(15, 23, 42, 0.75)',
-                                        border: '1px solid rgba(52, 211, 153, 0.35)',
-                                        borderRadius: '8px',
-                                        padding: '0.55rem 0.65rem'
-                                      }}
-                                    >
-                                      {/* 1번째 줄: 종류 (방문케어) + 점검주기 (6,12,36개월) + 삭제 버튼 (글자 크기 축소 및 콤팩트 최적화) */}
-                                      <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.35rem' }}>
-                                        {/* 번호 배지 */}
-                                        <div style={{ paddingBottom: '0.3rem', flexShrink: 0 }}>
-                                          <span
-                                            style={{
-                                              fontSize: '0.67rem',
-                                              fontWeight: 800,
-                                              color: '#6ee7b7',
-                                              background: 'rgba(52, 211, 153, 0.18)',
-                                              padding: '0.15rem 0.35rem',
-                                              borderRadius: '4px'
-                                            }}
-                                          >
-                                            #{cIdx + 1}
-                                          </span>
-                                        </div>
-
-                                        {/* 종류 */}
-                                        <div style={{ flex: '1.2 1 85px', minWidth: '78px' }}>
-                                          <label style={{ display: 'block', fontSize: '0.65rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.18rem' }}>
-                                            종류
-                                          </label>
-                                          <select
-                                            value={care.type || 'visit'}
-                                            onChange={(e) => handleUpdatePlanCareItem(plan.id, care.id, { type: e.target.value })}
-                                            className="calc-select-clickable"
-                                            style={{
-                                              width: '100%',
-                                              height: '32px',
-                                              borderRadius: '6px',
-                                              background: '#0f172a',
-                                              border: '1px solid rgba(52, 211, 153, 0.45)',
-                                              color: '#f8fafc',
-                                              fontSize: '0.74rem',
-                                              fontWeight: 700,
-                                              padding: '0 1.6rem 0 0.45rem',
-                                              cursor: 'pointer'
-                                            }}
-                                          >
-                                            <option value="visit">방문케어</option>
-                                            <option value="self">셀프케어</option>
-                                            <option value="consumable">소모품</option>
-                                            <option value="reinstall">재설치 혜택</option>
-                                            <option value="custom">직접입력</option>
-                                          </select>
-                                        </div>
-
-                                        {/* 점검주기 */}
-                                        <div style={{ width: '78px', flexShrink: 0 }}>
-                                          <label style={{ display: 'block', fontSize: '0.65rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.18rem', textAlign: 'center' }}>
-                                            점검주기
-                                          </label>
-                                          <select
-                                            value={care.cycle === 0 ? 0 : (care.cycle || (care.type === 'reinstall' ? 0 : 12))}
-                                            onChange={(e) => handleUpdatePlanCareItem(plan.id, care.id, { cycle: Number(e.target.value) })}
-                                            className="calc-select-clickable"
-                                            style={{
-                                              width: '100%',
-                                              height: '32px',
-                                              borderRadius: '6px',
-                                              background: '#0f172a',
-                                              border: '1px solid rgba(52, 211, 153, 0.45)',
-                                              color: '#a7f3d0',
-                                              fontSize: '0.74rem',
-                                              fontWeight: 700,
-                                              padding: '0 1.4rem 0 0.35rem',
-                                              cursor: 'pointer'
-                                            }}
-                                          >
-                                            <option value={0}>약정내 무상</option>
-                                            <option value={6}>6개월</option>
-                                            <option value={12}>12개월</option>
-                                            <option value={24}>24개월</option>
-                                            <option value={36}>36개월</option>
-                                            <option value={48}>48개월</option>
-                                            <option value={60}>60개월</option>
-                                            <option value={72}>72개월</option>
-                                            {![0, 6, 12, 24, 36, 48, 60, 72].includes(Number(care.cycle)) && Boolean(care.cycle) && (
-                                              <option value={care.cycle}>{care.cycle}개월</option>
-                                            )}
-                                          </select>
-                                        </div>
-
-                                        {/* 삭제 버튼 (슬림 콤팩트 최적화) */}
-                                        <div style={{ flexShrink: 0 }}>
-                                          <button
-                                            type="button"
-                                            onClick={() => handleRemovePlanCareItem(plan.id, care.id)}
-                                            title="이 케어서비스 항목 삭제"
-                                            style={{
-                                              width: '28px',
-                                              height: '30px',
-                                              padding: 0,
-                                              borderRadius: '6px',
-                                              border: '1px solid rgba(239, 68, 68, 0.4)',
-                                              background: 'rgba(239, 68, 68, 0.12)',
-                                              color: '#fca5a5',
-                                              cursor: 'pointer',
-                                              display: 'inline-flex',
-                                              alignItems: 'center',
-                                              justifyContent: 'center',
-                                              transition: 'all 0.15s ease'
-                                            }}
-                                          >
-                                            <Trash2 size={12} />
-                                          </button>
-                                        </div>
-                                      </div>
-
-                                      {/* 직접입력 명칭 필드 (custom 선택 시) */}
-                                      {care.type === 'custom' && (
-                                        <div style={{ width: '100%' }}>
-                                          <label style={{ display: 'block', fontSize: '0.67rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.2rem' }}>
-                                            직접입력 서비스 명칭
-                                          </label>
-                                          <input
-                                            type="text"
-                                            value={care.customName || ''}
-                                            onChange={(e) => handleUpdatePlanCareItem(plan.id, care.id, { customName: e.target.value })}
-                                            placeholder="예: 필터 교체 서비스, 안심 점검 케어"
-                                            className="calc-input-editable"
-                                            style={{
-                                              ...textInputStyle,
-                                              padding: '0.35rem 0.55rem',
-                                              fontSize: '0.8rem'
-                                            }}
-                                          />
-                                        </div>
-                                      )}
-
-                                      {/* 2번째 줄: 횟수 (축소 최적화) + 회당금액 (공간 확장 최적화) */}
-                                      <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.45rem' }}>
-                                        {/* 횟수 (1~2자리 숫자에 맞춰 58px로 축소) */}
-                                        <div style={{ width: '58px', flexShrink: 0 }}>
-                                          <label style={{ display: 'block', fontSize: '0.67rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.2rem', textAlign: 'center' }}>
-                                            횟수
-                                          </label>
-                                          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                                            <input
-                                              type="text"
-                                              inputMode="numeric"
-                                              value={care.count !== undefined ? care.count : 1}
-                                              onChange={(e) => {
-                                                const raw = e.target.value.replace(/[^0-9]/g, '');
-                                                handleUpdatePlanCareItem(plan.id, care.id, { count: raw === '' ? '' : parseInt(raw, 10) });
-                                              }}
-                                              placeholder="1"
-                                              title="이용 횟수"
-                                              className="calc-input-editable"
-                                              style={{
-                                                width: '100%',
-                                                height: '38px',
-                                                borderRadius: '6px',
-                                                background: '#0f172a',
-                                                border: '1px solid rgba(52, 211, 153, 0.45)',
-                                                color: '#ffffff',
-                                                fontSize: '0.86rem',
-                                                fontWeight: 800,
-                                                padding: '0 1.25rem 0 0.35rem',
-                                                textAlign: 'right',
-                                                outline: 'none',
-                                                boxSizing: 'border-box'
-                                              }}
-                                            />
-                                            <span style={{ position: 'absolute', right: '0.35rem', fontSize: '0.72rem', color: '#94a3b8', pointerEvents: 'none', fontWeight: 600 }}>
-                                              회
-                                            </span>
-                                          </div>
-                                        </div>
-
-                                        {/* 곱하기 기호 */}
-                                        <div style={{ paddingBottom: '0.45rem', fontSize: '0.85rem', color: '#64748b', fontWeight: 700, flexShrink: 0 }}>
-                                          ×
-                                        </div>
-
-                                        {/* 회당금액 (남은 전체 폭을 넉넉하게 사용하도록 확장) */}
-                                        <div style={{ flex: 1, minWidth: '130px' }}>
-                                          <label style={{ display: 'block', fontSize: '0.67rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.2rem' }}>
-                                            회당금액
-                                          </label>
-                                          <MoneyInput
-                                            value={care.amount}
-                                            onChange={(val) => handleUpdatePlanCareItem(plan.id, care.id, { amount: val })}
-                                            placeholder="회당 금액 (원)"
-                                            compact
-                                            accentColor="#34d399"
-                                          />
-                                        </div>
-                                      </div>
-
-                                      {/* 합계는 칸없이 아래에 보여주기만 하면 될 것 같다 */}
-                                      {careSubtotal > 0 && (
-                                        <div
-                                          style={{
-                                            display: 'flex',
-                                            justifyContent: 'flex-end',
-                                            alignItems: 'baseline',
-                                            gap: '0.3rem',
-                                            paddingTop: '0.2rem'
-                                          }}
-                                        >
-                                          <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 600 }}>
-                                            합계:
-                                          </span>
-                                          <span style={{ fontSize: '0.92rem', fontWeight: 900, color: '#34d399' }}>
-                                            {formatWon(careSubtotal)}
-                                          </span>
-                                          <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#a7f3d0' }}>
-                                            상당
-                                          </span>
-                                          {careCount > 1 && (
-                                            <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 500, marginLeft: '0.25rem' }}>
-                                              ({careCount}회 × {formatWon(careAmt)})
-                                            </span>
-                                          )}
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-
-                              {/* + 케어서비스 추가 버튼 */}
-                              <button
-                                type="button"
-                                onClick={() => handleAddPlanCareItem(plan.id)}
-                                className="calc-btn-hologram"
-                                style={{
-                                  width: '100%',
-                                  height: '34px',
-                                  fontSize: '0.8rem',
-                                  letterSpacing: '-0.01em'
-                                }}
-                              >
-                                <Plus size={14} strokeWidth={2.5} />
-                                <span>케어서비스 추가</span>
-                              </button>
-                            </div>
-                          </div>
+                          {/* 3) 1번·2번 완전 통합 구독서비스 입력엔진 */}
+                          {renderUnifiedSubServiceEngine({
+                            item: plan,
+                            months: freeRepairMonths,
+                            qty: plan.quantity === '' || plan.quantity === undefined ? 1 : Number(plan.quantity) || 1,
+                            careItems: planCareItems,
+                            showRepairQty: true,
+                            onPatch: (patch) => handleUpdateSubPlan(plan.id, patch),
+                            onAddCare: (presetType) => handleAddPlanCareItem(plan.id, presetType),
+                            onUpdateCare: (careId, patch) => handleUpdatePlanCareItem(plan.id, careId, patch),
+                            onRemoveCare: (careId) => handleRemovePlanCareItem(plan.id, careId)
+                          })}
+                            </>
+                          )}
                         </div>
                       );
                     })}
@@ -24871,7 +26567,7 @@ export default function BenefitCalculator({ onBack }) {
                 )}
                 {mixedSubPrepayTotal > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.28rem', color: '#cbd5e1' }}>
-                    <span>3. 선납금 합계 (초기 일시불)</span>
+                    <span>3. 선납금 합계 (계약 시 일부 결제)</span>
                     <strong style={{ color: '#fde68a' }}>{formatWon(mixedSubPrepayTotal)}</strong>
                   </div>
                 )}
@@ -25041,7 +26737,7 @@ export default function BenefitCalculator({ onBack }) {
                 {/* 캐시백 항목 리스트 */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   {mixedCashbackItems.map((cb, idx) => {
-                    const defaultName = mixedEventType === 'normal' ? '통합 캐시백' : `${eventPrefix}캐시백`;
+                    const defaultName = mixedEventType === 'normal' ? '통합캐시백' : `${eventPrefix}캐시백`;
                     const currentTitle = (cb.name || '').trim() || defaultName;
                     return (
                       <div
@@ -25172,7 +26868,7 @@ export default function BenefitCalculator({ onBack }) {
                 {/* 상품권 항목 리스트 */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   {mixedVoucherItems.map((vc, idx) => {
-                    const defaultName = mixedEventType === 'normal' ? '모바일/지류 상품권' : `${eventPrefix} 상품권`;
+                    const defaultName = mixedEventType === 'normal' ? '모바일/지류 상품권' : `${eventPrefix}사은품`;
                     const currentTitle = (vc.name || '').trim() || defaultName;
                     return (
                       <div
