@@ -7560,6 +7560,47 @@ export default function BenefitCalculator({ onBack }) {
     );
   };
 
+  const handleSelectDeptStrategy = (nextStrategy) => {
+    setDeptStrategy(nextStrategy);
+    if (nextStrategy === 'reward') {
+      setMixedDeptVoucherMode('reward');
+      if (deptEnginePlan.effectiveGross > 0) {
+        setMixedChannelType('dept');
+        const cDisc = deptEnginePlan.rewardPlan?.totalCardDiscount ?? deptEnginePlan.rewardCardDiscount ?? 0;
+        setMixedDeptCardDiscount(cDisc);
+        setMixedDeptDiscount(cDisc);
+        setMixedDeptVoucherDiscount(deptEnginePlan.rewardPlan?.safeReward ?? deptEnginePlan.totalGcash ?? 0);
+        setMixedDeptVoucherReward(0);
+      }
+      return;
+    }
+    if (nextStrategy === 'partial' || nextStrategy === 'instant') {
+      setMixedDeptVoucherMode('partial');
+      if (deptEnginePlan.effectiveGross > 0) {
+        setMixedChannelType('dept');
+        const cDisc = deptEnginePlan.partialPlan?.totalCardDiscount ?? deptEnginePlan.instantCardDiscount ?? 0;
+        setMixedDeptCardDiscount(cDisc);
+        setMixedDeptDiscount(cDisc);
+        const deductAmt = deptEnginePlan.partialPlan?.safeDeduct ?? deptEnginePlan.instantSafeDeduct ?? 0;
+        const rewardAmt = deptEnginePlan.partialPlan?.safeReward ?? deptEnginePlan.instantSafeReward ?? 0;
+        setMixedDeptVoucherDiscount(deductAmt > 0 ? deductAmt : (deptEnginePlan.totalGcash ?? 0));
+        setMixedDeptVoucherReward(deductAmt > 0 ? rewardAmt : 0);
+      }
+      return;
+    }
+    if (nextStrategy === 'full') {
+      setMixedDeptVoucherMode('full');
+      if (deptEnginePlan.effectiveGross > 0) {
+        setMixedChannelType('dept');
+        const cDisc = deptEnginePlan.fullPlan?.totalCardDiscount ?? 0;
+        setMixedDeptCardDiscount(cDisc);
+        setMixedDeptDiscount(cDisc);
+        setMixedDeptVoucherDiscount(deptEnginePlan.fullPlan?.safeDeduct ?? deptEnginePlan.totalGcash ?? 0);
+        setMixedDeptVoucherReward(0);
+      }
+    }
+  };
+
   // 행사 접두사 (혼수 / 입주 / 이사 / 일반)
   const eventPrefix =
     mixedEventType === 'wedding'
@@ -9685,7 +9726,7 @@ export default function BenefitCalculator({ onBack }) {
               <div className="no-print" style={{ display: 'flex', gap: '0.35rem' }}>
                 <button
                   type="button"
-                  onClick={() => setDeptStrategy('reward')}
+                  onClick={() => handleSelectDeptStrategy('reward')}
                   style={{
                     padding: '3px 8px',
                     borderRadius: '4px',
@@ -9701,7 +9742,7 @@ export default function BenefitCalculator({ onBack }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDeptStrategy('partial')}
+                  onClick={() => handleSelectDeptStrategy('partial')}
                   style={{
                     padding: '3px 8px',
                     borderRadius: '4px',
@@ -9717,7 +9758,7 @@ export default function BenefitCalculator({ onBack }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDeptStrategy('full')}
+                  onClick={() => handleSelectDeptStrategy('full')}
                   style={{
                     padding: '3px 8px',
                     borderRadius: '4px',
@@ -17992,8 +18033,6 @@ export default function BenefitCalculator({ onBack }) {
                       계약 기간 무상수리 보증 및 정기 케어
                     </div>
                   </div>
-                  {/* 58일차 장기 미배송 재심사 필수 안내문 */}
-                  {renderSubReReviewNotice({ marginTop: '0.35rem' })}
                 </div>
               );
             }
@@ -18033,8 +18072,6 @@ export default function BenefitCalculator({ onBack }) {
                     </div>
                   ))}
                 </div>
-                {/* 58일차 장기 미배송 재심사 필수 안내문 */}
-                {renderSubReReviewNotice({ marginTop: '0.35rem' })}
               </div>
             );
           };
@@ -22358,7 +22395,7 @@ export default function BenefitCalculator({ onBack }) {
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '0.45rem' }}>
                             <button
                               type="button"
-                              onClick={() => setDeptStrategy('reward')}
+                              onClick={() => handleSelectDeptStrategy('reward')}
                               style={{
                                 padding: '0.5rem 0.4rem',
                                 minHeight: '44px',
@@ -22380,7 +22417,7 @@ export default function BenefitCalculator({ onBack }) {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDeptStrategy('partial')}
+                              onClick={() => handleSelectDeptStrategy('partial')}
                               style={{
                                 padding: '0.5rem 0.4rem',
                                 minHeight: '44px',
@@ -22402,7 +22439,7 @@ export default function BenefitCalculator({ onBack }) {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDeptStrategy('full')}
+                              onClick={() => handleSelectDeptStrategy('full')}
                               style={{
                                 padding: '0.5rem 0.4rem',
                                 minHeight: '44px',
