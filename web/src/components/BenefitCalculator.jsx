@@ -15518,22 +15518,6 @@ export default function BenefitCalculator({ onBack }) {
                   </footer>
                 );
               })()}
-
-              {showManager && (
-                <p
-                  className="a4-disclaimer"
-                  style={{
-                    margin: 0,
-                    fontSize: '0.66rem',
-                    color: '#475569',
-                    fontWeight: 600,
-                    textAlign: 'center',
-                    lineHeight: 1.3
-                  }}
-                >
-                  ※ 구독료는 제품 설치 후 청구되며, 첫 달은 일할 계산되어 안내된 청구료 및 청구할인 내용과 다를 수 있습니다.
-                </p>
-              )}
             </div>
           );
 
@@ -16580,6 +16564,18 @@ export default function BenefitCalculator({ onBack }) {
                         )}
                       </div>
                     </div>
+                    <div
+                      style={{
+                        marginTop: '0.35rem',
+                        fontSize: '0.66rem',
+                        color: '#475569',
+                        fontWeight: 600,
+                        lineHeight: 1.3,
+                        wordBreak: 'keep-all'
+                      }}
+                    >
+                      ※ 구독료는 제품 설치 후 청구되며, 첫 달은 일할 계산되어 안내된 청구료 및 청구할인 내용과 다를 수 있습니다.
+                    </div>
                   </div>
                 </div>
 
@@ -17556,6 +17552,18 @@ export default function BenefitCalculator({ onBack }) {
                         <strong className="sub-strong-blue" style={{ fontSize: '1.02rem', fontWeight: 900 }}>월 {formatWon(subMonthlyAfterCard)}</strong>
                       </div>
                     )}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: '0.32rem',
+                      fontSize: '0.63rem',
+                      color: '#475569',
+                      fontWeight: 600,
+                      lineHeight: 1.3,
+                      wordBreak: 'keep-all'
+                    }}
+                  >
+                    ※ 구독료는 제품 설치 후 청구되며, 첫 달은 일할 계산되어 안내된 청구료 및 청구할인 내용과 다를 수 있습니다.
                   </div>
                 </div>
               </div>
