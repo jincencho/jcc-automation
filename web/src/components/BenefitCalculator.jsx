@@ -1494,14 +1494,26 @@ const getFreeRepairItemByProductAndPrice = (productCategory, rawPrice) => {
     };
   }
 
-  // 식기세척기 전용 무상수리 단가 고정 (월 2,900원)
-  if (productCategory === '식기세척기') {
+  // 전 구간 월 2,900원 고정 품목 (식기세척기·오븐·공기청정기·모니터·제습기·인덕션·후드)
+  const FIXED_2900_CATEGORIES = {
+    '식기세척기': 'P-DW-4NSX000H',
+    '오븐': 'P-EOV-4NSX29H',
+    '공기청정기': 'P-AX-4NSX000H',
+    '공기청정기 (S필터)': 'P-AX-4NSX000H',
+    '공기청정기 (리유저블)': 'P-AX-4NSX000H',
+    '모니터': 'P-LD-2MXX029H',
+    '제습기': 'P-DH-4NSX00H',
+    '전기레인지': 'P-ECT-4NSX29H',
+    '후드일체형 인덕션': 'P-ECT-4NSX29H',
+    '후드': 'P-HOD-4NSX29H'
+  };
+  if (FIXED_2900_CATEGORIES[productCategory]) {
     return {
-      product: '식기세척기',
-      months: 60,
+      product: productCategory,
+      months: productCategory === '모니터' ? 36 : 60,
       priceRange: '전 구간 고정',
-      code: 'P-DW-4NSX000H',
-      name: '식기세척기 무상수리 서비스',
+      code: FIXED_2900_CATEGORIES[productCategory],
+      name: `${productCategory} 무상수리 서비스`,
       fee: 2900
     };
   }
