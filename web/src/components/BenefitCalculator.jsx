@@ -1234,13 +1234,13 @@ const getSubProductServiceProfile = (category) => {
           if (m >= 72 && Number(cycle) === 36) {
             return [
               { id: 1, type: 'custom', customName: '종합점검/케어 (3,6년차)', cycle: 36, count: 2, amount: 50000 },
-              { id: 2, type: 'custom', customName: '상판교체 (3년차)', cycle: 0, count: 1, amount: 250000 }
+              { id: 2, type: 'custom', customName: '상판교체 (3년차)', cycle: 0, count: 1, amount: 490000 }
             ];
           }
           const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
           return [
             { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 50000 },
-            { id: 2, type: 'custom', customName: '상판교체 (3년차)', cycle: 0, count: 1, amount: 250000 }
+            { id: 2, type: 'custom', customName: '상판교체 (3년차)', cycle: 0, count: 1, amount: 490000 }
           ];
         }
         if (planKey === 'lite') {
@@ -1423,7 +1423,7 @@ const getSubProductServiceProfile = (category) => {
         }
         if (planKey === 'lite') {
           return [
-            { id: 1, type: 'consumable', customName: `소모품 배송 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 20000 }
+            { id: 1, type: 'consumable', customName: `소모품 배송 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 48900 }
           ];
         }
         return [];
