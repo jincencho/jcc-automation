@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import * as htmlToImage from 'html-to-image';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
@@ -244,6 +245,174 @@ const EVENT_TYPE_INFO = {
     title: '일반',
     desc: '별도 서류 증빙 불필요 (기본 프로모션 적용)',
     badge: '🛍️ 맞춤가전 프로모션'
+  }
+};
+
+// ★ 통신 3사 유선상품 공식 홈페이지 요금제 카탈로그 (3년 약정 · VAT 포함 · 결합할인 별도 · 상품권 금액 미노출)
+const TELECOM_OFFICIAL_PLANS = {
+  kt: {
+    carrierLabel: 'KT',
+    contractTerm: '3년 약정 · KT 공식 요금 기준 (결합할인 별도)',
+    happyCallPhone: '031-387-9337',
+    senderPhone: '1588-6474',
+    plans: [
+      {
+        id: 'kt_500_allg',
+        title: '인터넷 베이직(500M) + 지니TV 모든G↑',
+        planType: '인터넷 500M + IPTV',
+        internetFee: 33000,
+        iptvFee: 19800,
+        settopFee: 4400,
+        monthlyTotal: 57200,
+        rateNote: '인터넷 33,000 + 지니TV모든G 19,800 + 셋톱 4,400'
+      },
+      {
+        id: 'kt_500_basic',
+        title: '인터넷 베이직(500M) + 지니TV 베이직↑',
+        planType: '인터넷 500M + IPTV',
+        internetFee: 33000,
+        iptvFee: 12100,
+        settopFee: 4400,
+        monthlyTotal: 49500,
+        rateNote: '인터넷 33,000 + 지니TV베이직 12,100 + 셋톱 4,400'
+      },
+      {
+        id: 'kt_100_basic',
+        title: '인터넷 슬림(100M) + 지니TV 베이직↑',
+        planType: '인터넷 100M + IPTV',
+        internetFee: 22000,
+        iptvFee: 12100,
+        settopFee: 4400,
+        monthlyTotal: 38500,
+        rateNote: '인터넷 22,000 + 지니TV베이직 12,100 + 셋톱 4,400'
+      },
+      {
+        id: 'kt_500_only',
+        title: '인터넷 베이직(500M) 단독',
+        planType: '인터넷 500M 단독',
+        internetFee: 33000,
+        iptvFee: 0,
+        settopFee: 0,
+        monthlyTotal: 33000,
+        rateNote: '3년 약정 · 인터넷 단독'
+      },
+      {
+        id: 'kt_100_only',
+        title: '인터넷 슬림(100M) 단독',
+        planType: '인터넷 100M 단독',
+        internetFee: 22000,
+        iptvFee: 0,
+        settopFee: 0,
+        monthlyTotal: 22000,
+        rateNote: '3년 약정 · 인터넷 단독'
+      }
+    ]
+  },
+  skb: {
+    carrierLabel: 'SK브로드밴드',
+    contractTerm: '3년 약정 · B world 공식 요금 기준 (와이파이+Smart3 셋톱 포함 · 결합할인 별도)',
+    happyCallPhone: '02-3667-5134',
+    senderPhone: '1566-8995 / 1588-6474',
+    plans: [
+      {
+        id: 'skb_500_std',
+        title: '기가라이트(500M) + B tv 스탠다드↑',
+        planType: '인터넷 500M + IPTV',
+        internetFee: 33000,
+        iptvFee: 9900,
+        settopFee: 4400,
+        monthlyTotal: 47300,
+        rateNote: 'B world 결합 42,900 + Smart3 셋톱 4,400'
+      },
+      {
+        id: 'skb_100_std',
+        title: '광랜(100M) + B tv 스탠다드↑',
+        planType: '인터넷 100M + IPTV',
+        internetFee: 22000,
+        iptvFee: 14300,
+        settopFee: 4400,
+        monthlyTotal: 40700,
+        rateNote: 'B world 결합 36,300 + Smart3 셋톱 4,400'
+      },
+      {
+        id: 'skb_500_only',
+        title: '기가라이트(500M) 인터넷 단독',
+        planType: '인터넷 500M 단독',
+        internetFee: 33000,
+        iptvFee: 0,
+        settopFee: 0,
+        monthlyTotal: 33000,
+        rateNote: '3년 약정 · 인터넷 단독'
+      },
+      {
+        id: 'skb_100_only',
+        title: '광랜(100M) 인터넷 단독',
+        planType: '인터넷 100M 단독',
+        internetFee: 22000,
+        iptvFee: 0,
+        settopFee: 0,
+        monthlyTotal: 22000,
+        rateNote: '3년 약정 · 인터넷 단독'
+      }
+    ]
+  },
+  lgu: {
+    carrierLabel: 'LG유플러스',
+    contractTerm: '3년 약정 · U+ 공식 요금 기준 (와이파이 무상 · UHD4 셋톱 포함 · 결합할인 별도)',
+    happyCallPhone: '031-476-1732',
+    senderPhone: '',
+    plans: [
+      {
+        id: 'lgu_1g_basic',
+        title: '인터넷 1기가 + U+tv 베이직(기본형)↑',
+        planType: '인터넷 1G + IPTV',
+        internetFee: 38500,
+        iptvFee: 7700,
+        settopFee: 4400,
+        monthlyTotal: 50600,
+        rateNote: 'U+ 공식 결합가 (와이파이 무상 + UHD4 셋톱 포함)'
+      },
+      {
+        id: 'lgu_500_basic',
+        title: '인터넷 500M(기가슬림) + U+tv 베이직↑',
+        planType: '인터넷 500M + IPTV',
+        internetFee: 33000,
+        iptvFee: 7700,
+        settopFee: 4400,
+        monthlyTotal: 45100,
+        rateNote: 'U+ 공식 결합가 (와이파이 무상 + UHD4 셋톱 포함)'
+      },
+      {
+        id: 'lgu_100_basic',
+        title: '인터넷 100/200M + U+tv 베이직↑',
+        planType: '인터넷 100M + IPTV',
+        internetFee: 22000,
+        iptvFee: 13200,
+        settopFee: 4400,
+        monthlyTotal: 39600,
+        rateNote: 'U+ 공식 결합가 (와이파이 무상 + UHD4 셋톱 포함)'
+      },
+      {
+        id: 'lgu_500_only',
+        title: '인터넷 500M 단독 / 소호(사업자)',
+        planType: '인터넷 500M 단독',
+        internetFee: 33000,
+        iptvFee: 0,
+        settopFee: 0,
+        monthlyTotal: 33000,
+        rateNote: '와이파이 무상 · 3년 약정'
+      },
+      {
+        id: 'lgu_100_only',
+        title: '인터넷 100M 단독',
+        planType: '인터넷 100M 단독',
+        internetFee: 22000,
+        iptvFee: 0,
+        settopFee: 0,
+        monthlyTotal: 22000,
+        rateNote: '와이파이 무상 · 3년 약정'
+      }
+    ]
   }
 };
 
@@ -3675,24 +3844,44 @@ export default function BenefitCalculator({ onBack }) {
 
   // ✨ 제휴 연계 추가 혜택 (상조 제휴 / 통신사 IPTV)
   const [showExtraAffiliateSection, setShowExtraAffiliateSection] = useState(false);
+  const getSangjoDefaultNote = (provider, count = 1) => {
+    const cnt = Math.max(1, Number(count) || 1);
+    const refundLabel = cnt === 2 ? '1,188만원' : cnt === 1 ? '594만원' : formatWon(5940000 * cnt);
+    if (provider === 'boram') {
+      return `월 ${formatWon(60000 * cnt)} × 99회 납입 후 61개월 거치 시 만기 ${refundLabel} 100% 환급`;
+    }
+    if (provider === 'sono') {
+      return `월 ${formatWon(59400 * cnt)} × 100회 납입 후 60개월 거치 시 만기 ${refundLabel} 100% 환급`;
+    }
+    return `만기 ${refundLabel} 100% 환급 조건`;
+  };
   const [extraSangjo, setExtraSangjo] = useState({
     enabled: false,
-    provider: 'boram', // 'boram' (보람상조) | 'sono' (소노아임레디) | 'custom' (직접입력)
+    provider: 'boram', // 하위 호환용
     customName: '',
-    count: 1, // 구좌수
-    amountPerCount: 1000000, // 1구좌당 지원금 (기본 100만)
-    totalAmount: 1000000,
-    note: '만기 납입 완료 시 100% 환급 조건'
+    count: 1,
+    amountPerCount: 1450000,
+    totalAmount: 1450000,
+    note: '월 60,000원 × 99회 납입 후 61개월 거치 시 만기 594만원 100% 환급',
+    boram: { enabled: true, count: 1, amountPerCount: 1450000 },
+    sono: { enabled: false, count: 1, amountPerCount: 1350000 }
   });
   const [extraTelecom, setExtraTelecom] = useState({
     enabled: false,
     carrier: 'kt', // 'kt' | 'skb' | 'lgu' | 'custom'
     customCarrier: '',
-    planType: '인터넷+IPTV',
+    saleType: 'bundle', // 'bundle': 모바일/가전 동시판매 | 'solo': 유선 단독 정책
+    presetId: 'kt_500_allg',
+    planType: '인터넷 500M + IPTV',
     customPlan: '',
-    amount: 450000, // 통신 지원금 (기본 45만)
-    note: '인터넷+IPTV 신규 결합 약정 개통 혜택'
+    amount: 430000, // ① 통신사 기본 지급 상품권 (직원 참고)
+    companyExtraAmount: 570000, // ② 당사 별도 추가 지급 상품권 (직원 참고)
+    happyCallPhone: '031-387-9337',
+    senderPhone: '1588-6474',
+    note: '설치후 2~3일내 모바일상품권 발송',
+    companyExtraNote: '당사 별도 추가 지급 (차월 15일 문자 발송 · 1588-6474)'
   });
+  const [telecomModalCarrier, setTelecomModalCarrier] = useState(null); // null | 'kt' | 'skb' | 'lgu'
   const [applyExtraToFinal, setApplyExtraToFinal] = useState(true); // 실체감가 차감 반영 여부
   // 무상 A/S 연장 이용료 (복수 품목 지원: 1번 금액 x 대수 x 개월수, 2번 ...)
   const [subFreeServiceItems, setSubFreeServiceItems] = useState([
@@ -6638,10 +6827,60 @@ export default function BenefitCalculator({ onBack }) {
   );
   const hasCareService = subCareServiceAmount > 0 || hasAnyPlanReinstall;
   const subServiceTotal = (Number(subFreeServiceAmount) || 0) + (Number(subCareServiceAmount) || 0);
-  // 제휴 연계 추가 혜택 (상조 / 통신사 IPTV) 계산
-  const extraSangjoTotalDiscount = extraSangjo.enabled ? Math.max(0, Number(extraSangjo.totalAmount) || 0) : 0;
-  const extraTelecomTotalDiscount = extraTelecom.enabled ? Math.max(0, Number(extraTelecom.amount) || 0) : 0;
-  const totalExtraAffiliateDiscount = extraSangjoTotalDiscount + extraTelecomTotalDiscount;
+  // 제휴 연계 추가 혜택 (보람상조·소노아임레디 동시 신청 지원 + 통신사 유선 제휴)
+  const activeSangjoEntries = (() => {
+    if (!extraSangjo.enabled) return [];
+    const hasMulti = Boolean(extraSangjo.boram || extraSangjo.sono);
+    if (hasMulti) {
+      const list = [];
+      if (extraSangjo.boram?.enabled) {
+        const cnt = Math.min(2, Math.max(1, Number(extraSangjo.boram.count) || 1));
+        const per = Number(extraSangjo.boram.amountPerCount) || 1450000;
+        list.push({
+          key: 'boram',
+          label: '보람상조',
+          count: cnt,
+          amountPerCount: per,
+          total: cnt * per,
+          note: getSangjoDefaultNote('boram', cnt)
+        });
+      }
+      if (extraSangjo.sono?.enabled) {
+        const cnt = Math.min(2, Math.max(1, Number(extraSangjo.sono.count) || 1));
+        const per = Number(extraSangjo.sono.amountPerCount) || 1350000;
+        list.push({
+          key: 'sono',
+          label: '소노아임레디',
+          count: cnt,
+          amountPerCount: per,
+          total: cnt * per,
+          note: getSangjoDefaultNote('sono', cnt)
+        });
+      }
+      return list;
+    }
+    const cnt = Math.max(1, Number(extraSangjo.count) || 1);
+    const total = Math.max(0, Number(extraSangjo.totalAmount) || 0);
+    if (total <= 0) return [];
+    return [{
+      key: extraSangjo.provider || 'boram',
+      label: extraSangjo.provider === 'boram' ? '보람상조' : extraSangjo.provider === 'sono' ? '소노아임레디' : (extraSangjo.customName || '상조 제휴'),
+      count: cnt,
+      amountPerCount: Number(extraSangjo.amountPerCount) || Math.round(total / cnt),
+      total,
+      note: extraSangjo.note || getSangjoDefaultNote(extraSangjo.provider, cnt)
+    }];
+  })();
+  const extraSangjoTotalDiscount = activeSangjoEntries.reduce((s, it) => s + it.total, 0);
+  const activeTelecomCarrierCfg = TELECOM_OFFICIAL_PLANS[extraTelecom.carrier] || null;
+  const activeTelecomPreset = activeTelecomCarrierCfg?.plans?.find((pl) => pl.id === extraTelecom.presetId) || null;
+  const extraTelecomBaseDiscount = extraTelecom.enabled ? Math.max(0, Number(extraTelecom.amount) || 0) : 0;
+  const extraTelecomCompanyExtra = extraTelecom.enabled ? Math.max(0, Number(extraTelecom.companyExtraAmount) || 0) : 0;
+  const extraTelecomTotalDiscount = extraTelecomBaseDiscount + extraTelecomCompanyExtra;
+  const extraTelecomCustomerNote = (extraTelecom.note || '').trim() || '설치후 2~3일내 모바일상품권 발송';
+  const extraTelecomCompanyExtraNote = (extraTelecom.companyExtraNote || '').trim() || '당사 별도 추가 지급 (차월 15일 문자 발송 · 1588-6474)';
+  // 상조·통신사 유선 제휴 혜택은 가전/구독 견적 금액에서 차감하지 않고 하단 "가전 구매 고객 전용 제휴 특별 혜택 안내"에만 별도 표기
+  const totalExtraAffiliateDiscount = 0;
 
   const subCashBenefitTotal =
     (subFeeDiscountTotal || 0) +
@@ -8311,14 +8550,26 @@ export default function BenefitCalculator({ onBack }) {
           ]
     );
     if (d.extraSangjo) {
+      const legacyProvider = d.extraSangjo.provider || 'boram';
+      const legacyCount = Math.min(2, Math.max(1, Number(d.extraSangjo.count) || 1));
       setExtraSangjo({
         enabled: Boolean(d.extraSangjo.enabled),
-        provider: d.extraSangjo.provider || 'boram',
+        provider: legacyProvider,
         customName: d.extraSangjo.customName || '',
-        count: Number(d.extraSangjo.count) || 1,
-        amountPerCount: Number(d.extraSangjo.amountPerCount) || 1000000,
-        totalAmount: Number(d.extraSangjo.totalAmount) || (Number(d.extraSangjo.count) || 1) * (Number(d.extraSangjo.amountPerCount) || 1000000),
-        note: d.extraSangjo.note || '만기 납입 완료 시 100% 환급 조건'
+        count: legacyCount,
+        amountPerCount: Number(d.extraSangjo.amountPerCount) || (legacyProvider === 'sono' ? 1350000 : 1450000),
+        totalAmount: Number(d.extraSangjo.totalAmount) || legacyCount * (legacyProvider === 'sono' ? 1350000 : 1450000),
+        note: d.extraSangjo.note || getSangjoDefaultNote(legacyProvider, legacyCount),
+        boram: d.extraSangjo.boram || {
+          enabled: legacyProvider === 'boram',
+          count: legacyProvider === 'boram' ? legacyCount : 1,
+          amountPerCount: 1450000
+        },
+        sono: d.extraSangjo.sono || {
+          enabled: legacyProvider === 'sono',
+          count: legacyProvider === 'sono' ? legacyCount : 1,
+          amountPerCount: 1350000
+        }
       });
     }
     if (d.extraTelecom) {
@@ -8326,10 +8577,15 @@ export default function BenefitCalculator({ onBack }) {
         enabled: Boolean(d.extraTelecom.enabled),
         carrier: d.extraTelecom.carrier || 'kt',
         customCarrier: d.extraTelecom.customCarrier || '',
-        planType: d.extraTelecom.planType || '인터넷+IPTV',
+        presetId: d.extraTelecom.presetId || '',
+        planType: d.extraTelecom.planType || '인터넷 500M + IPTV',
         customPlan: d.extraTelecom.customPlan || '',
-        amount: Number(d.extraTelecom.amount) || 450000,
-        note: d.extraTelecom.note || '인터넷+IPTV 신규 결합 약정 개통 혜택'
+        amount: Number(d.extraTelecom.amount) || 430000,
+        companyExtraAmount: Number(d.extraTelecom.companyExtraAmount) || 0,
+        happyCallPhone: d.extraTelecom.happyCallPhone || TELECOM_OFFICIAL_PLANS[d.extraTelecom.carrier || 'kt']?.happyCallPhone || '',
+        senderPhone: d.extraTelecom.senderPhone || TELECOM_OFFICIAL_PLANS[d.extraTelecom.carrier || 'kt']?.senderPhone || '1588-6474',
+        note: d.extraTelecom.note || '설치후 2~3일내 모바일상품권 발송',
+        companyExtraNote: d.extraTelecom.companyExtraNote || '당사 별도 추가 지급 (차월 15일 문자 발송 · 1588-6474)'
       });
     }
     if (d.applyExtraToFinal !== undefined) {
@@ -17718,6 +17974,57 @@ export default function BenefitCalculator({ onBack }) {
                 </p>
               )}
 
+              {/* ★ 명함 바로 위 고정 노출: 가전 구매 고객 전용 제휴 추가혜택 상담 유도 배너 (상조·IPTV 중 1개라도 신청 시 자동 숨김으로 A4 여백 확보) */}
+              {showManager && !(extraSangjo.enabled || extraTelecom.enabled) && (
+                <div
+                  style={{
+                    background: 'linear-gradient(135deg, #fffbeb 0%, #eff6ff 100%)',
+                    border: '1.5px solid #f59e0b',
+                    borderRadius: '8px',
+                    padding: '0.42rem 0.72rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.22rem',
+                    boxShadow: '0 2px 6px rgba(245, 158, 11, 0.12)'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.3rem' }}>
+                    <span style={{ fontSize: '0.74rem', fontWeight: 900, color: '#92400e', letterSpacing: '-0.02em' }}>
+                      💡 혹시 인터넷·IPTV 바꿀 때가 되셨거나, 상조 가입을 고민 중이신가요?
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '0.62rem',
+                        fontWeight: 800,
+                        color: '#ffffff',
+                        background: 'linear-gradient(135deg, #d97706, #b45309)',
+                        padding: '1px 6px',
+                        borderRadius: '4px',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      가전 구매 고객 전용 추가 혜택
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem', fontSize: '0.70rem', color: '#1e293b', lineHeight: 1.35 }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem' }}>
+                      <span style={{ background: '#e0f2fe', border: '1px solid #7dd3fc', color: '#0369a1', fontWeight: 800, padding: '1px 6px', borderRadius: '4px' }}>
+                        IPTV·인터넷 최대 <strong style={{ color: '#0284c7' }}>100만원</strong>
+                      </span>
+                      <span style={{ background: '#f3e8ff', border: '1px solid #d8b4fe', color: '#6b21a8', fontWeight: 800, padding: '1px 6px', borderRadius: '4px' }}>
+                        소노 상조 <strong style={{ color: '#7e22ce' }}>270만원</strong>
+                      </span>
+                      <span style={{ background: '#fef3c7', border: '1px solid #fcd34d', color: '#92400e', fontWeight: 800, padding: '1px 6px', borderRadius: '4px' }}>
+                        보람 상조 <strong style={{ color: '#b45309' }}>290만원</strong>
+                      </span>
+                    </div>
+                    <strong style={{ fontSize: '0.70rem', color: '#1d4ed8', fontWeight: 800 }}>
+                      지금 가전 구매 시 추가 혜택을 놓치지 마세요! (담당 매니저 문의)
+                    </strong>
+                  </div>
+                </div>
+              )}
+
               {/* 5. 하단 명함 영역 (1페이지는 숨김, 마지막 페이지 노출) */}
               {showManager && (() => {
                 const isJojunseok = isAdminUser;
@@ -17955,22 +18262,58 @@ export default function BenefitCalculator({ onBack }) {
                       color: '#581c87'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 800, marginBottom: '0.2rem' }}>
-                      <span style={{ fontSize: '0.82rem' }}>✨</span>
-                      <strong style={{ color: '#6b21a8' }}>제휴 연계 추가 혜택 특별 안내</strong>
-                      <span style={{ fontSize: '0.66rem', color: '#7e22ce', fontWeight: 700 }}>(상담 시 특별 반영 혜택)</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', fontWeight: 800, marginBottom: '0.2rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.82rem' }}>✨</span>
+                        <strong style={{ color: '#6b21a8' }}>가전 구매 고객 전용 제휴 특별 혜택 안내</strong>
+                        <span style={{ fontSize: '0.66rem', color: '#7e22ce', fontWeight: 700 }}>
+                          ({extraSangjo.enabled && extraTelecom.enabled
+                            ? '상조·유선상품 제휴 신청에 동의하셨습니다'
+                            : extraTelecom.enabled
+                              ? '유선상품 신청에 동의하셨습니다'
+                              : '상조 제휴 신청에 동의하셨습니다'})
+                        </span>
+                      </div>
+                      {(extraSangjoTotalDiscount > 0 || extraTelecom.enabled) && (
+                        <strong
+                          style={{
+                            fontSize: '0.74rem',
+                            fontWeight: 900,
+                            color: '#6b21a8',
+                            background: '#ffffff',
+                            border: '1px solid #c084fc',
+                            padding: '1px 7px',
+                            borderRadius: '5px',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {extraSangjoTotalDiscount > 0
+                            ? `제휴 혜택 합계 ${formatWon(extraSangjoTotalDiscount)}${extraTelecom.enabled ? ' + 유선 별도' : ''}`
+                            : '유선 제휴 별도 혜택'}
+                        </strong>
+                      )}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', lineHeight: 1.35 }}>
-                      {extraSangjo.enabled && extraSangjoTotalDiscount > 0 && (
-                        <div>
-                          • <strong>{extraSangjo.provider === 'boram' ? '보람상조' : extraSangjo.provider === 'sono' ? '소노아임레디' : (extraSangjo.customName || '상조 제휴')}</strong>: 가전 지원금 <strong>{formatWon(extraSangjoTotalDiscount)}</strong> ({extraSangjo.count}구좌 지원, {extraSangjo.note || '만기 납입 완료 시 100% 환급'})
+                      {activeSangjoEntries.map((sj) => (
+                        <div key={sj.key}>
+                          • <strong>{sj.label} ({sj.count}구좌)</strong>: 가전 지원금 <strong>{formatWon(sj.total)}</strong> ({sj.note})
                         </div>
-                      )}
-                      {extraTelecom.enabled && extraTelecomTotalDiscount > 0 && (
-                        <div>
-                          • <strong>통신 제휴 ({(extraTelecom.carrier === 'custom' ? extraTelecom.customCarrier : extraTelecom.carrier.toUpperCase()) || 'KT'} {extraTelecom.planType || '인터넷+IPTV'})</strong>: 개통 지원금 <strong>{formatWon(extraTelecomTotalDiscount)}</strong> ({extraTelecom.note || '신규 결합 약정 개통 조건'})
-                        </div>
-                      )}
+                      ))}
+                      {extraTelecom.enabled && (() => {
+                        const cLabel = extraTelecom.carrier === 'custom'
+                          ? (extraTelecom.customCarrier || '통신사')
+                          : (TELECOM_OFFICIAL_PLANS[extraTelecom.carrier]?.carrierLabel || extraTelecom.carrier.toUpperCase());
+                        const hcPhone = (extraTelecom.happyCallPhone || TELECOM_OFFICIAL_PLANS[extraTelecom.carrier]?.happyCallPhone || '담당 상담센터').trim();
+                        const rawSender = extraTelecom.senderPhone !== undefined
+                          ? extraTelecom.senderPhone
+                          : (TELECOM_OFFICIAL_PLANS[extraTelecom.carrier]?.senderPhone || '');
+                        const smsSender = String(rawSender || '').trim();
+                        return (
+                          <div>
+                            • <strong>{cLabel}{extraTelecom.planType ? ` (${extraTelecom.planType})` : ''}</strong>: 최종 혜택은 고객센터(<strong>{hcPhone}</strong>)에서 연락 후 상품 선정 및 설치 완료 시 {smsSender ? (<>문자(<strong>{smsSender}</strong>)로</>) : '문자로'} 지급됩니다.
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 )}
@@ -18108,22 +18451,58 @@ export default function BenefitCalculator({ onBack }) {
                       color: '#581c87'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 800, marginBottom: '0.2rem' }}>
-                      <span style={{ fontSize: '0.82rem' }}>✨</span>
-                      <strong style={{ color: '#6b21a8' }}>제휴 연계 추가 혜택 특별 안내</strong>
-                      <span style={{ fontSize: '0.66rem', color: '#7e22ce', fontWeight: 700 }}>(상담 시 특별 반영 혜택)</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', fontWeight: 800, marginBottom: '0.2rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.82rem' }}>✨</span>
+                        <strong style={{ color: '#6b21a8' }}>가전 구매 고객 전용 제휴 특별 혜택 안내</strong>
+                        <span style={{ fontSize: '0.66rem', color: '#7e22ce', fontWeight: 700 }}>
+                          ({extraSangjo.enabled && extraTelecom.enabled
+                            ? '상조·유선상품 제휴 신청에 동의하셨습니다'
+                            : extraTelecom.enabled
+                              ? '유선상품 신청에 동의하셨습니다'
+                              : '상조 제휴 신청에 동의하셨습니다'})
+                        </span>
+                      </div>
+                      {(extraSangjoTotalDiscount > 0 || extraTelecom.enabled) && (
+                        <strong
+                          style={{
+                            fontSize: '0.74rem',
+                            fontWeight: 900,
+                            color: '#6b21a8',
+                            background: '#ffffff',
+                            border: '1px solid #c084fc',
+                            padding: '1px 7px',
+                            borderRadius: '5px',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {extraSangjoTotalDiscount > 0
+                            ? `제휴 혜택 합계 ${formatWon(extraSangjoTotalDiscount)}${extraTelecom.enabled ? ' + 유선 별도' : ''}`
+                            : '유선 제휴 별도 혜택'}
+                        </strong>
+                      )}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', lineHeight: 1.35 }}>
-                      {extraSangjo.enabled && extraSangjoTotalDiscount > 0 && (
-                        <div>
-                          • <strong>{extraSangjo.provider === 'boram' ? '보람상조' : extraSangjo.provider === 'sono' ? '소노아임레디' : (extraSangjo.customName || '상조 제휴')}</strong>: 가전 지원금 <strong>{formatWon(extraSangjoTotalDiscount)}</strong> ({extraSangjo.count}구좌 지원, {extraSangjo.note || '만기 납입 완료 시 100% 환급'})
+                      {activeSangjoEntries.map((sj) => (
+                        <div key={sj.key}>
+                          • <strong>{sj.label} ({sj.count}구좌)</strong>: 가전 지원금 <strong>{formatWon(sj.total)}</strong> ({sj.note})
                         </div>
-                      )}
-                      {extraTelecom.enabled && extraTelecomTotalDiscount > 0 && (
-                        <div>
-                          • <strong>통신 제휴 ({(extraTelecom.carrier === 'custom' ? extraTelecom.customCarrier : extraTelecom.carrier.toUpperCase()) || 'KT'} {extraTelecom.planType || '인터넷+IPTV'})</strong>: 개통 지원금 <strong>{formatWon(extraTelecomTotalDiscount)}</strong> ({extraTelecom.note || '신규 결합 약정 개통 조건'})
-                        </div>
-                      )}
+                      ))}
+                      {extraTelecom.enabled && (() => {
+                        const cLabel = extraTelecom.carrier === 'custom'
+                          ? (extraTelecom.customCarrier || '통신사')
+                          : (TELECOM_OFFICIAL_PLANS[extraTelecom.carrier]?.carrierLabel || extraTelecom.carrier.toUpperCase());
+                        const hcPhone = (extraTelecom.happyCallPhone || TELECOM_OFFICIAL_PLANS[extraTelecom.carrier]?.happyCallPhone || '담당 상담센터').trim();
+                        const rawSender = extraTelecom.senderPhone !== undefined
+                          ? extraTelecom.senderPhone
+                          : (TELECOM_OFFICIAL_PLANS[extraTelecom.carrier]?.senderPhone || '');
+                        const smsSender = String(rawSender || '').trim();
+                        return (
+                          <div>
+                            • <strong>{cLabel}{extraTelecom.planType ? ` (${extraTelecom.planType})` : ''}</strong>: 최종 혜택은 고객센터(<strong>{hcPhone}</strong>)에서 연락 후 상품 선정 및 설치 완료 시 {smsSender ? (<>문자(<strong>{smsSender}</strong>)로</>) : '문자로'} 지급됩니다.
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 )}
@@ -19126,51 +19505,6 @@ export default function BenefitCalculator({ onBack }) {
                           );
                         })}
 
-                        {/* 제휴 연계 추가 혜택: 상조 제휴 지원금 */}
-                        {extraSangjo.enabled && extraSangjoTotalDiscount > 0 && (
-                          <div className="a4-benefit-row" style={{ fontSize: '0.77rem', alignItems: 'center' }}>
-                            <span>
-                              <span style={{ color: '#7e22ce', marginRight: '4px', fontWeight: 800 }}>•</span>
-                              <span style={{ color: '#7e22ce', fontWeight: 700 }}>
-                                {extraSangjo.provider === 'boram'
-                                  ? '보람상조'
-                                  : extraSangjo.provider === 'sono'
-                                    ? '소노아임레디'
-                                    : (extraSangjo.customName || '상조 제휴')}{' '}
-                                가전 지원금 ({extraSangjo.count}구좌)
-                              </span>
-                              <span style={{ fontSize: '0.68rem', color: '#6b21a8', fontWeight: 600, marginLeft: '6px' }}>
-                                ({extraSangjo.note || '만기 납입 완료 시 전액 환급 조건'})
-                              </span>
-                            </span>
-                            <span className="a4-minus-blue" style={{ fontSize: '0.82rem', fontWeight: 800, color: '#7e22ce' }}>
-                              - {formatWon(extraSangjoTotalDiscount)}
-                            </span>
-                          </div>
-                        )}
-
-                        {/* 제휴 연계 추가 혜택: 통신사 IPTV 지원금 */}
-                        {extraTelecom.enabled && extraTelecomTotalDiscount > 0 && (
-                          <div className="a4-benefit-row" style={{ fontSize: '0.77rem', alignItems: 'center' }}>
-                            <span>
-                              <span style={{ color: '#0891b2', marginRight: '4px', fontWeight: 800 }}>•</span>
-                              <span style={{ color: '#0e7490', fontWeight: 700 }}>
-                                통신 제휴 지원금 (
-                                {(extraTelecom.carrier === 'custom'
-                                  ? extraTelecom.customCarrier
-                                  : extraTelecom.carrier.toUpperCase()) || 'KT'}{' '}
-                                {extraTelecom.planType || '인터넷+IPTV'})
-                              </span>
-                              <span style={{ fontSize: '0.68rem', color: '#0891b2', fontWeight: 600, marginLeft: '6px' }}>
-                                ({extraTelecom.note || '신규 결합 개통 혜택'})
-                              </span>
-                            </span>
-                            <span className="a4-minus-blue" style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0891b2' }}>
-                              - {formatWon(extraTelecomTotalDiscount)}
-                            </span>
-                          </div>
-                        )}
-
                       </div>
 
                       {/* 최종 정산 요약 박스 */}
@@ -19695,63 +20029,6 @@ export default function BenefitCalculator({ onBack }) {
                       </div>
                     )}
 
-                    {/* ===== [여섯번째 혜택: 상조 제휴 지원금 (보람상조 / 소노아임레디)] ===== */}
-                    {extraSangjo.enabled && extraSangjoTotalDiscount > 0 && (
-                      <div className="a4-benefit-row" style={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                        <div style={{ flex: 1, minWidth: 0, paddingRight: '6px' }}>
-                          <span style={{ fontSize: '0.78rem' }}>
-                            <span style={{ color: '#7e22ce', marginRight: '4px', fontWeight: 800 }}>•</span>
-                            <strong style={{ fontWeight: 900, color: '#0f172a' }}>
-                              {extraSangjo.provider === 'boram'
-                                ? '보람상조'
-                                : extraSangjo.provider === 'sono'
-                                  ? '소노아임레디'
-                                  : (extraSangjo.customName || '상조 제휴')}{' '}
-                              가전 지원금
-                            </strong>
-                            <span style={{ fontSize: '0.68rem', color: '#7e22ce', fontWeight: 700, marginLeft: '5px' }}>
-                              ({extraSangjo.count}구좌 지원)
-                            </span>
-                          </span>
-                          <div style={{ fontSize: '0.63rem', color: '#6b21a8', fontWeight: 600, marginLeft: '9px', marginTop: '1px' }}>
-                            ※ {extraSangjo.note || '만기 납입 완료 시 전액 환급 조건'}
-                          </div>
-                        </div>
-                        <strong
-                          className="a4-minus-blue"
-                          style={{ fontSize: '0.84rem', fontWeight: 900, color: '#7e22ce', flexShrink: 0, whiteSpace: 'nowrap' }}
-                        >
-                          - {formatWon(extraSangjoTotalDiscount)}
-                        </strong>
-                      </div>
-                    )}
-
-                    {/* ===== [일곱번째 혜택: 통신사 IPTV/인터넷 제휴 지원금] ===== */}
-                    {extraTelecom.enabled && extraTelecomTotalDiscount > 0 && (
-                      <div className="a4-benefit-row" style={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                        <div style={{ flex: 1, minWidth: 0, paddingRight: '6px' }}>
-                          <span style={{ fontSize: '0.78rem' }}>
-                            <span style={{ color: '#0891b2', marginRight: '4px', fontWeight: 800 }}>•</span>
-                            <strong style={{ fontWeight: 900, color: '#0f172a' }}>
-                              통신 제휴 지원금 (
-                              {(extraTelecom.carrier === 'custom'
-                                ? extraTelecom.customCarrier
-                                : extraTelecom.carrier.toUpperCase()) || 'KT'}{' '}
-                              {extraTelecom.planType || '인터넷+IPTV'})
-                            </strong>
-                          </span>
-                          <div style={{ fontSize: '0.63rem', color: '#0e7490', fontWeight: 600, marginLeft: '9px', marginTop: '1px' }}>
-                            ※ {extraTelecom.note || '인터넷+IPTV 신규 결합 약정 개통 혜택'}
-                          </div>
-                        </div>
-                        <strong
-                          className="a4-minus-blue"
-                          style={{ fontSize: '0.84rem', fontWeight: 900, color: '#0891b2', flexShrink: 0, whiteSpace: 'nowrap' }}
-                        >
-                          - {formatWon(extraTelecomTotalDiscount)}
-                        </strong>
-                      </div>
-                    )}
                   </div>
 
                   <div className="a4-row a4-benefit-total-row">
@@ -25720,20 +25997,20 @@ export default function BenefitCalculator({ onBack }) {
                 </div>
               )}
 
-              {/* AI구독 특정 품목 케어서비스 영상 QR 모달 (매니저 전용) */}
-              {activeCareVideoModal && (
+              {/* AI구독 특정 품목 케어서비스 영상 QR 모달 (매니저 전용 · Portal로 현재 화면 정중앙 즉시 노출) */}
+              {activeCareVideoModal && createPortal(
                 <div
                   onClick={() => setActiveCareVideoModal(null)}
                   style={{
                     position: 'fixed',
                     inset: 0,
                     zIndex: 10000,
-                    background: 'rgba(2, 6, 23, 0.85)',
+                    background: 'rgba(2, 6, 23, 0.82)',
                     backdropFilter: 'blur(4px)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '1.2rem'
+                    padding: '1rem'
                   }}
                 >
                   <div
@@ -25823,18 +26100,19 @@ export default function BenefitCalculator({ onBack }) {
                       </button>
                     </div>
                   </div>
-                </div>
+                </div>,
+                document.body
               )}
 
-              {/* 전체 12종 품목 케어서비스 영상 QR 허브 모달 (매니저 전용) */}
-              {showAllCareVideosModal && (
+              {/* 전체 12종 품목 케어서비스 영상 QR 허브 모달 (매니저 전용 · Portal로 현재 화면 정중앙 즉시 노출) */}
+              {showAllCareVideosModal && createPortal(
                 <div
                   onClick={() => setShowAllCareVideosModal(false)}
                   style={{
                     position: 'fixed',
                     inset: 0,
                     zIndex: 10000,
-                    background: 'rgba(2, 6, 23, 0.88)',
+                    background: 'rgba(2, 6, 23, 0.84)',
                     backdropFilter: 'blur(5px)',
                     display: 'flex',
                     alignItems: 'center',
@@ -25848,11 +26126,11 @@ export default function BenefitCalculator({ onBack }) {
                     style={{
                       background: '#0f172a',
                       border: '2px solid #10b981',
-                      borderRadius: '20px',
-                      padding: '1.5rem',
-                      maxWidth: '860px',
+                      borderRadius: '18px',
+                      padding: '1.15rem 1.25rem',
+                      maxWidth: '720px',
                       width: '100%',
-                      maxHeight: '92vh',
+                      maxHeight: '82vh',
                       overflowY: 'auto',
                       boxShadow: '0 25px 60px rgba(0,0,0,0.8)'
                     }}
@@ -25953,7 +26231,8 @@ export default function BenefitCalculator({ onBack }) {
                       </button>
                     </div>
                   </div>
-                </div>
+                </div>,
+                document.body
               )}
             </div>
 
@@ -26106,9 +26385,11 @@ export default function BenefitCalculator({ onBack }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 {(extraSangjo.enabled || extraTelecom.enabled) && (
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.68rem', color: '#c084fc', fontWeight: 700 }}>적용 할인 총액</div>
-                    <strong style={{ fontSize: '1rem', fontWeight: 900, color: '#f5d0fe' }}>
-                      -{formatWon(totalExtraAffiliateDiscount)}
+                    <div style={{ fontSize: '0.68rem', color: '#c084fc', fontWeight: 700 }}>제휴 특별 혜택</div>
+                    <strong style={{ fontSize: '0.96rem', fontWeight: 900, color: '#f5d0fe' }}>
+                      {extraSangjoTotalDiscount > 0
+                        ? `+${formatWon(extraSangjoTotalDiscount)}${extraTelecom.enabled ? ' + 유선 별도' : ''}`
+                        : '유선 제휴 신청'}
                     </strong>
                   </div>
                 )}
@@ -26175,180 +26456,113 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
 
                   {extraSangjo.enabled && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.5rem', paddingLeft: '1.6rem' }}>
-                      {/* 제휴사 선택 */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.78rem', color: '#d8b4fe', fontWeight: 700, minWidth: '70px' }}>제휴사:</span>
-                        {[
-                          { key: 'boram', label: '보람상조' },
-                          { key: 'sono', label: '소노아임레디' },
-                          { key: 'custom', label: '직접입력' }
-                        ].map((item) => (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={() => setExtraSangjo((prev) => ({ ...prev, provider: item.key }))}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginTop: '0.5rem', paddingLeft: '1.6rem' }}>
+                      <div style={{ fontSize: '0.73rem', color: '#d8b4fe', fontWeight: 700 }}>
+                        ※ 보람상조 · 소노아임레디 <strong>동시 신청 가능</strong> (각 1인당 최대 2구좌 · A4 하단 별도 표기)
+                      </div>
+
+                      {/* 보람상조 / 소노아임레디 독립 선택 행 */}
+                      {[
+                        {
+                          key: 'boram',
+                          label: '보람상조',
+                          per: 1450000,
+                          monthlyPer: 60000,
+                          termText: '99회 납입 + 61개월 거치 만기환급',
+                          accent: '#c084fc'
+                        },
+                        {
+                          key: 'sono',
+                          label: '소노아임레디',
+                          per: 1350000,
+                          monthlyPer: 59400,
+                          termText: '100회 납입 + 60개월 거치 만기환급',
+                          accent: '#f472b6'
+                        }
+                      ].map((cfg) => {
+                        const stateObj = extraSangjo[cfg.key] || { enabled: false, count: 1, amountPerCount: cfg.per };
+                        const isChecked = Boolean(stateObj.enabled);
+                        const cnt = Math.min(2, Math.max(1, Number(stateObj.count) || 1));
+                        const totalAmt = cnt * (Number(stateObj.amountPerCount) || cfg.per);
+                        return (
+                          <div
+                            key={cfg.key}
                             style={{
-                              padding: '0.24rem 0.65rem',
-                              borderRadius: '6px',
-                              border: extraSangjo.provider === item.key ? '1.5px solid #c084fc' : '1px solid rgba(255, 255, 255, 0.18)',
-                              background: extraSangjo.provider === item.key ? '#9333ea' : 'rgba(255, 255, 255, 0.06)',
-                              color: extraSangjo.provider === item.key ? '#ffffff' : '#cbd5e1',
-                              fontSize: '0.76rem',
-                              fontWeight: 700,
-                              cursor: 'pointer'
+                              padding: '0.55rem 0.75rem',
+                              borderRadius: '8px',
+                              border: isChecked ? `1.5px solid ${cfg.accent}` : '1px solid rgba(255, 255, 255, 0.14)',
+                              background: isChecked ? 'rgba(147, 51, 234, 0.18)' : 'rgba(2, 6, 23, 0.55)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '0.35rem'
                             }}
                           >
-                            {item.label}
-                          </button>
-                        ))}
-                        {extraSangjo.provider === 'custom' && (
-                          <input
-                            type="text"
-                            value={extraSangjo.customName}
-                            onChange={(e) => setExtraSangjo((prev) => ({ ...prev, customName: e.target.value }))}
-                            placeholder="상조사명 입력"
-                            style={{
-                              padding: '0.2rem 0.5rem',
-                              borderRadius: '5px',
-                              background: '#0f172a',
-                              border: '1px solid #c084fc',
-                              color: '#f3e8ff',
-                              fontSize: '0.76rem',
-                              width: '120px'
-                            }}
-                          />
-                        )}
-                      </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem' }}>
+                              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', cursor: 'pointer' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={(e) => {
+                                    const checked = e.target.checked;
+                                    setExtraSangjo((prev) => ({
+                                      ...prev,
+                                      [cfg.key]: {
+                                        ...(prev[cfg.key] || { count: 1, amountPerCount: cfg.per }),
+                                        enabled: checked
+                                      }
+                                    }));
+                                  }}
+                                  style={{ width: '16px', height: '16px', accentColor: '#a855f7', cursor: 'pointer' }}
+                                />
+                                <strong style={{ fontSize: '0.84rem', color: isChecked ? '#f3e8ff' : '#94a3b8' }}>
+                                  {cfg.label}
+                                </strong>
+                                <span style={{ fontSize: '0.72rem', color: '#cbd5e1' }}>
+                                  (1구좌 {formatWon(cfg.per)})
+                                </span>
+                              </label>
 
-                      {/* 구좌수 & 1구좌당 지원금 */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <span style={{ fontSize: '0.78rem', color: '#d8b4fe', fontWeight: 700, minWidth: '70px' }}>가입 구좌수:</span>
-                          {[1, 2, 3].map((c) => (
-                            <button
-                              key={c}
-                              type="button"
-                              onClick={() =>
-                                setExtraSangjo((prev) => ({
-                                  ...prev,
-                                  count: c,
-                                  totalAmount: c * prev.amountPerCount
-                                }))
-                              }
-                              style={{
-                                padding: '0.24rem 0.55rem',
-                                borderRadius: '5px',
-                                border: extraSangjo.count === c ? '1.5px solid #c084fc' : '1px solid rgba(255, 255, 255, 0.15)',
-                                background: extraSangjo.count === c ? 'rgba(168, 85, 247, 0.35)' : 'rgba(255, 255, 255, 0.05)',
-                                color: extraSangjo.count === c ? '#f5d0fe' : '#cbd5e1',
-                                fontSize: '0.76rem',
-                                fontWeight: 700,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {c}구좌
-                            </button>
-                          ))}
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <span style={{ fontSize: '0.78rem', color: '#d8b4fe', fontWeight: 700 }}>구좌당 지원금:</span>
-                          <input
-                            type="number"
-                            step="100000"
-                            value={extraSangjo.amountPerCount}
-                            onChange={(e) => {
-                              const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                              setExtraSangjo((prev) => ({
-                                ...prev,
-                                amountPerCount: val,
-                                totalAmount: prev.count * val
-                              }));
-                            }}
-                            style={{
-                              width: '100px',
-                              padding: '0.24rem 0.45rem',
-                              borderRadius: '5px',
-                              background: '#0f172a',
-                              border: '1px solid rgba(255, 255, 255, 0.25)',
-                              color: '#f5d0fe',
-                              fontSize: '0.78rem',
-                              fontWeight: 700,
-                              textAlign: 'right'
-                            }}
-                          />
-                          <span style={{ fontSize: '0.74rem', color: '#cbd5e1' }}>원</span>
-                          {[1000000, 1500000, 2000000].map((amt) => (
-                            <button
-                              key={amt}
-                              type="button"
-                              onClick={() =>
-                                setExtraSangjo((prev) => ({
-                                  ...prev,
-                                  amountPerCount: amt,
-                                  totalAmount: prev.count * amt
-                                }))
-                              }
-                              style={{
-                                padding: '0.18rem 0.45rem',
-                                borderRadius: '4px',
-                                border: '1px solid rgba(168, 85, 247, 0.4)',
-                                background: extraSangjo.amountPerCount === amt ? 'rgba(168, 85, 247, 0.4)' : 'rgba(255, 255, 255, 0.05)',
-                                color: extraSangjo.amountPerCount === amt ? '#f5d0fe' : '#cbd5e1',
-                                fontSize: '0.72rem',
-                                fontWeight: 600,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {amt / 10000}만
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* 총 지원금 직접 수정 및 안내 메모 */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.78rem', color: '#d8b4fe', fontWeight: 700, minWidth: '70px' }}>총 지원금:</span>
-                        <input
-                          type="number"
-                          step="100000"
-                          value={extraSangjo.totalAmount}
-                          onChange={(e) => {
-                            const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                            setExtraSangjo((prev) => ({ ...prev, totalAmount: val }));
-                          }}
-                          style={{
-                            width: '120px',
-                            padding: '0.24rem 0.5rem',
-                            borderRadius: '5px',
-                            background: '#0f172a',
-                            border: '1.5px solid #a855f7',
-                            color: '#f5d0fe',
-                            fontSize: '0.84rem',
-                            fontWeight: 800,
-                            textAlign: 'right'
-                          }}
-                        />
-                        <span style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>원 ({formatWon(extraSangjo.totalAmount)})</span>
-
-                        <input
-                          type="text"
-                          value={extraSangjo.note}
-                          onChange={(e) => setExtraSangjo((prev) => ({ ...prev, note: e.target.value }))}
-                          placeholder="견적서 표기 조건 (예: 만기 납입 완료 시 100% 환급 조건)"
-                          style={{
-                            flex: 1,
-                            minWidth: '200px',
-                            padding: '0.24rem 0.5rem',
-                            borderRadius: '5px',
-                            background: '#0f172a',
-                            border: '1px solid rgba(255, 255, 255, 0.2)',
-                            color: '#cbd5e1',
-                            fontSize: '0.74rem'
-                          }}
-                        />
-                      </div>
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                {[1, 2].map((c) => (
+                                  <button
+                                    key={c}
+                                    type="button"
+                                    onClick={() =>
+                                      setExtraSangjo((prev) => ({
+                                        ...prev,
+                                        [cfg.key]: {
+                                          ...(prev[cfg.key] || { amountPerCount: cfg.per }),
+                                          enabled: true,
+                                          count: c,
+                                          amountPerCount: cfg.per
+                                        }
+                                      }))
+                                    }
+                                    style={{
+                                      padding: '0.2rem 0.55rem',
+                                      borderRadius: '5px',
+                                      border: isChecked && cnt === c ? `1.5px solid ${cfg.accent}` : '1px solid rgba(255, 255, 255, 0.16)',
+                                      background: isChecked && cnt === c ? 'rgba(168, 85, 247, 0.38)' : '#020617',
+                                      color: isChecked && cnt === c ? '#ffffff' : '#94a3b8',
+                                      fontSize: '0.73rem',
+                                      fontWeight: 800,
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    {c === 2 ? '2구좌 (최대)' : '1구좌'}
+                                  </button>
+                                ))}
+                                <strong style={{ fontSize: '0.84rem', color: isChecked ? '#fde68a' : '#64748b', minWidth: '88px', textAlign: 'right' }}>
+                                  {isChecked ? formatWon(totalAmt) : '미선택'}
+                                </strong>
+                              </div>
+                            </div>
+                            <div style={{ fontSize: '0.70rem', color: isChecked ? '#e9d5ff' : '#64748b', paddingLeft: '1.45rem' }}>
+                              • 월 {formatWon(cfg.monthlyPer * cnt)} × {cfg.termText} (<strong style={{ color: isChecked ? '#6ee7b7' : '#64748b' }}>만기 {cnt === 2 ? '1,188만원' : '594만원'} 100% 환급</strong>)
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -26376,19 +26590,19 @@ export default function BenefitCalculator({ onBack }) {
                     </label>
 
                     {extraTelecom.enabled && (
-                      <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#a5f3fc' }}>
-                        통신 지원금: <strong>-{formatWon(extraTelecomTotalDiscount)}</strong>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#a5f3fc' }}>
+                        신청: <strong>{activeTelecomCarrierCfg?.carrierLabel || extraTelecom.customCarrier || '통신사'}</strong> ({extraTelecom.planType || '유선상품'})
                       </span>
                     )}
                   </div>
 
                   {extraTelecom.enabled && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.5rem', paddingLeft: '1.6rem' }}>
-                      {/* 통신사 선택 */}
+                      {/* 통신사 선택 (KT / SKB / LGU 클릭 시 상품 선택 팝업 오픈) */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <span style={{ fontSize: '0.78rem', color: '#a5f3fc', fontWeight: 700, minWidth: '70px' }}>통신사:</span>
                         {[
-                          { key: 'kt', label: 'KT' },
+                          { key: 'kt', label: 'KT (상품선택)' },
                           { key: 'skb', label: 'SK브로드밴드' },
                           { key: 'lgu', label: 'LG유플러스' },
                           { key: 'custom', label: '직접입력' }
@@ -26396,15 +26610,22 @@ export default function BenefitCalculator({ onBack }) {
                           <button
                             key={item.key}
                             type="button"
-                            onClick={() => setExtraTelecom((prev) => ({ ...prev, carrier: item.key }))}
+                            onClick={() => {
+                              if (item.key === 'custom') {
+                                setExtraTelecom((prev) => ({ ...prev, carrier: 'custom', presetId: '' }));
+                                return;
+                              }
+                              setExtraTelecom((prev) => ({ ...prev, carrier: item.key }));
+                              setTelecomModalCarrier(item.key);
+                            }}
                             style={{
-                              padding: '0.24rem 0.65rem',
+                              padding: '0.26rem 0.7rem',
                               borderRadius: '6px',
                               border: extraTelecom.carrier === item.key ? '1.5px solid #22d3ee' : '1px solid rgba(255, 255, 255, 0.18)',
-                              background: extraTelecom.carrier === item.key ? '#0891b2' : 'rgba(255, 255, 255, 0.06)',
+                              background: extraTelecom.carrier === item.key ? '#0891b2' : '#020617',
                               color: extraTelecom.carrier === item.key ? '#ffffff' : '#cbd5e1',
                               fontSize: '0.76rem',
-                              fontWeight: 700,
+                              fontWeight: 800,
                               cursor: 'pointer'
                             }}
                           >
@@ -26430,93 +26651,242 @@ export default function BenefitCalculator({ onBack }) {
                         )}
                       </div>
 
-                      {/* 상품 구분 & 지원금액 */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <span style={{ fontSize: '0.78rem', color: '#a5f3fc', fontWeight: 700, minWidth: '70px' }}>상품 구분:</span>
-                          {['인터넷+IPTV', '인터넷 단독', 'IPTV 단독'].map((p) => (
-                            <button
-                              key={p}
-                              type="button"
-                              onClick={() => setExtraTelecom((prev) => ({ ...prev, planType: p }))}
-                              style={{
-                                padding: '0.24rem 0.55rem',
-                                borderRadius: '5px',
-                                border: extraTelecom.planType === p ? '1.5px solid #22d3ee' : '1px solid rgba(255, 255, 255, 0.15)',
-                                background: extraTelecom.planType === p ? 'rgba(6, 182, 212, 0.35)' : 'rgba(255, 255, 255, 0.05)',
-                                color: extraTelecom.planType === p ? '#cffafe' : '#cbd5e1',
-                                fontSize: '0.76rem',
-                                fontWeight: 700,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {p}
-                            </button>
-                          ))}
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <span style={{ fontSize: '0.78rem', color: '#a5f3fc', fontWeight: 700 }}>지원금액:</span>
-                          <input
-                            type="number"
-                            step="50000"
-                            value={extraTelecom.amount}
-                            onChange={(e) => {
-                              const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                              setExtraTelecom((prev) => ({ ...prev, amount: val }));
-                            }}
+                      {/* ★ 선택된 상품 1개만 컴팩트하게 노출 (상세 정책표는 팝업 전용 · 고객 출력물 미노출) */}
+                      {activeTelecomPreset && (
+                        <div
+                          style={{
+                            background: '#020617',
+                            border: '1.5px solid rgba(52, 211, 153, 0.5)',
+                            borderRadius: '8px',
+                            padding: '0.5rem 0.75rem',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '0.45rem'
+                          }}
+                        >
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                              <span style={{ fontSize: '0.67rem', fontWeight: 900, color: '#020617', background: '#34d399', padding: '1px 6px', borderRadius: '4px' }}>
+                                ✓ 선택됨
+                              </span>
+                              <strong style={{ fontSize: '0.79rem', color: '#f8fafc' }}>
+                                [{activeTelecomCarrierCfg?.carrierLabel}] {activeTelecomPreset.title}
+                              </strong>
+                              <span style={{ fontSize: '0.72rem', color: '#fde68a', fontWeight: 800 }}>
+                                월 {formatWon(activeTelecomPreset.monthlyTotal)}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.69rem', color: '#94a3b8' }}>
+                              {activeTelecomPreset.rateNote} · 3년 약정 (결합할인 별도)
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setTelecomModalCarrier(extraTelecom.carrier === 'custom' ? 'kt' : extraTelecom.carrier)}
                             style={{
-                              width: '110px',
-                              padding: '0.24rem 0.45rem',
-                              borderRadius: '5px',
-                              background: '#0f172a',
-                              border: '1.5px solid #06b6d4',
-                              color: '#cffafe',
-                              fontSize: '0.82rem',
+                              padding: '0.24rem 0.65rem',
+                              borderRadius: '6px',
+                              border: '1px solid #22d3ee',
+                              background: 'rgba(8, 145, 178, 0.25)',
+                              color: '#67e8f9',
+                              fontSize: '0.72rem',
                               fontWeight: 800,
-                              textAlign: 'right'
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap'
                             }}
-                          />
-                          <span style={{ fontSize: '0.74rem', color: '#cbd5e1' }}>원</span>
-                          {[400000, 450000, 500000].map((amt) => (
-                            <button
-                              key={amt}
-                              type="button"
-                              onClick={() => setExtraTelecom((prev) => ({ ...prev, amount: amt }))}
+                          >
+                            상품 변경
+                          </button>
+                        </div>
+                      )}
+
+                      {/* ★ 통신사 유선상품 선택 팝업 모달 (공식 홈페이지 요금제만 표기 · 상품권 금액 미노출 · 클릭 시 즉시 닫힘) */}
+                      {telecomModalCarrier && createPortal((() => {
+                        const modalCfg = TELECOM_OFFICIAL_PLANS[telecomModalCarrier] || TELECOM_OFFICIAL_PLANS.kt;
+                        const visiblePlans = modalCfg?.plans || [];
+                        return (
+                          <div
+                            onClick={() => setTelecomModalCarrier(null)}
+                            style={{
+                              position: 'fixed',
+                              inset: 0,
+                              zIndex: 10001,
+                              background: 'rgba(2, 6, 23, 0.78)',
+                              backdropFilter: 'blur(4px)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              padding: '0.85rem'
+                            }}
+                          >
+                            <div
+                              onClick={(e) => e.stopPropagation()}
                               style={{
-                                padding: '0.18rem 0.45rem',
-                                borderRadius: '4px',
-                                border: '1px solid rgba(6, 182, 212, 0.4)',
-                                background: extraTelecom.amount === amt ? 'rgba(6, 182, 212, 0.4)' : 'rgba(255, 255, 255, 0.05)',
-                                color: extraTelecom.amount === amt ? '#cffafe' : '#cbd5e1',
-                                fontSize: '0.72rem',
-                                fontWeight: 600,
-                                cursor: 'pointer'
+                                width: '100%',
+                                maxWidth: '520px',
+                                maxHeight: '78vh',
+                                overflowY: 'auto',
+                                background: '#0b1220',
+                                border: '1.5px solid #22d3ee',
+                                borderRadius: '14px',
+                                padding: '0.85rem 1rem',
+                                boxShadow: '0 24px 60px rgba(0, 0, 0, 0.75)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '0.6rem'
                               }}
                             >
-                              {amt / 10000}만
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem' }}>
+                                  <strong style={{ fontSize: '0.94rem', color: '#67e8f9' }}>
+                                    📡 통신 3사 공식 유선상품 선택
+                                  </strong>
+                                  <span style={{ fontSize: '0.70rem', color: '#94a3b8' }}>
+                                    공식 홈페이지 3년 약정 요금 기준 (결합할인 별도) · 상품 클릭 시 즉시 적용 후 닫힘
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setTelecomModalCarrier(null)}
+                                  style={{
+                                    padding: '0.26rem 0.6rem',
+                                    borderRadius: '6px',
+                                    border: '1px solid rgba(148, 163, 184, 0.35)',
+                                    background: 'rgba(30, 41, 59, 0.9)',
+                                    color: '#e2e8f0',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 800,
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  닫기 ✕
+                                </button>
+                              </div>
 
-                      {/* 안내 메모 */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.78rem', color: '#a5f3fc', fontWeight: 700, minWidth: '70px' }}>안내 메모:</span>
+                              {/* 팝업 내 통신사 탭 */}
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem', paddingBottom: '0.45rem', borderBottom: '1px solid rgba(148, 163, 184, 0.2)' }}>
+                                <div style={{ display: 'inline-flex', gap: '0.35rem' }}>
+                                  {(['kt', 'skb', 'lgu']).map((cKey) => {
+                                    const cfg = TELECOM_OFFICIAL_PLANS[cKey];
+                                    const isCur = telecomModalCarrier === cKey;
+                                    return (
+                                      <button
+                                        key={cKey}
+                                        type="button"
+                                        onClick={() => setTelecomModalCarrier(cKey)}
+                                        style={{
+                                          padding: '0.28rem 0.72rem',
+                                          borderRadius: '6px',
+                                          border: isCur ? '1.5px solid #22d3ee' : '1px solid rgba(148, 163, 184, 0.28)',
+                                          background: isCur ? '#0891b2' : '#020617',
+                                          color: isCur ? '#ffffff' : '#94a3b8',
+                                          fontSize: '0.77rem',
+                                          fontWeight: 800,
+                                          cursor: 'pointer'
+                                        }}
+                                      >
+                                        {cfg.carrierLabel}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                                <span style={{ fontSize: '0.68rem', color: '#fde68a', fontWeight: 700 }}>
+                                  해피콜: {modalCfg.happyCallPhone}
+                                </span>
+                              </div>
+
+                              {/* 공식 상품 리스트 (상품권 금액 미노출) */}
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
+                                {visiblePlans.map((pl) => {
+                                  const isSel = extraTelecom.carrier === telecomModalCarrier && extraTelecom.presetId === pl.id;
+                                  return (
+                                    <button
+                                      key={pl.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setExtraTelecom((prev) => ({
+                                          ...prev,
+                                          carrier: telecomModalCarrier,
+                                          presetId: pl.id,
+                                          planType: pl.planType,
+                                          happyCallPhone: modalCfg.happyCallPhone || '',
+                                          senderPhone: modalCfg.senderPhone || ''
+                                        }));
+                                        setTelecomModalCarrier(null);
+                                      }}
+                                      style={{
+                                        textAlign: 'left',
+                                        padding: '0.55rem 0.75rem',
+                                        borderRadius: '9px',
+                                        border: isSel ? '2px solid #34d399' : '1px solid rgba(148, 163, 184, 0.25)',
+                                        background: isSel ? 'rgba(16, 185, 129, 0.22)' : '#020617',
+                                        color: '#f8fafc',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        flexWrap: 'wrap',
+                                        gap: '0.4rem'
+                                      }}
+                                    >
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.14rem' }}>
+                                        <strong style={{ fontSize: '0.82rem', color: isSel ? '#6ee7b7' : '#f8fafc' }}>
+                                          {isSel ? '✓ ' : ''}{pl.title}
+                                        </strong>
+                                        <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>
+                                          {pl.rateNote}
+                                        </span>
+                                      </div>
+                                      <strong style={{ fontSize: '0.84rem', fontWeight: 900, color: '#fde68a', whiteSpace: 'nowrap' }}>
+                                        월 {formatWon(pl.monthlyTotal)}
+                                      </strong>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              <div style={{ fontSize: '0.68rem', color: '#94a3b8', textAlign: 'right' }}>
+                                ※ {modalCfg.contractTerm}{modalCfg.senderPhone ? ` · 문자발송 ${modalCfg.senderPhone}` : ''}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })(), document.body)}
+
+                      {/* 고객 출력물 노출용 해피콜 번호 & 상품권 발송번호 (간소화 · 출력물에는 이 정보만 최소 노출) */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.76rem', color: '#a5f3fc', fontWeight: 700, minWidth: '70px' }}>해피콜 번호:</span>
                         <input
                           type="text"
-                          value={extraTelecom.note}
-                          onChange={(e) => setExtraTelecom((prev) => ({ ...prev, note: e.target.value }))}
-                          placeholder="견적서 표기 조건 (예: 인터넷+IPTV 신규 결합 약정 개통 혜택)"
+                          value={extraTelecom.happyCallPhone || ''}
+                          onChange={(e) => setExtraTelecom((prev) => ({ ...prev, happyCallPhone: e.target.value }))}
+                          placeholder="예: 031-387-9337"
                           style={{
-                            flex: 1,
-                            minWidth: '240px',
+                            flex: '1 1 160px',
                             padding: '0.24rem 0.5rem',
                             borderRadius: '5px',
                             background: '#0f172a',
-                            border: '1px solid rgba(255, 255, 255, 0.2)',
-                            color: '#cbd5e1',
-                            fontSize: '0.74rem'
+                            border: '1px solid rgba(34, 211, 238, 0.45)',
+                            color: '#cffafe',
+                            fontSize: '0.75rem'
+                          }}
+                        />
+                        <span style={{ fontSize: '0.76rem', color: '#6ee7b7', fontWeight: 700 }}>상품권 발송번호:</span>
+                        <input
+                          type="text"
+                          value={extraTelecom.senderPhone || ''}
+                          onChange={(e) => setExtraTelecom((prev) => ({ ...prev, senderPhone: e.target.value }))}
+                          placeholder="예: 1588-6474 (없으면 비움)"
+                          style={{
+                            flex: '1 1 140px',
+                            padding: '0.24rem 0.5rem',
+                            borderRadius: '5px',
+                            background: '#0f172a',
+                            border: '1px solid rgba(52, 211, 153, 0.45)',
+                            color: '#a7f3d0',
+                            fontSize: '0.75rem'
                           }}
                         />
                       </div>
@@ -26524,7 +26894,7 @@ export default function BenefitCalculator({ onBack }) {
                   )}
                 </div>
 
-                {/* 3. 하단 실체감가 차감 옵션 및 요약 */}
+                {/* 3. 하단 안내 및 초기화 버튼 */}
                 <div
                   style={{
                     display: 'flex',
@@ -26532,21 +26902,13 @@ export default function BenefitCalculator({ onBack }) {
                     alignItems: 'center',
                     flexWrap: 'wrap',
                     gap: '0.6rem',
-                    paddingTop: '0.6rem',
+                    paddingTop: '0.5rem',
                     borderTop: '1px dashed rgba(255, 255, 255, 0.15)'
                   }}
                 >
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={applyExtraToFinal}
-                      onChange={(e) => setApplyExtraToFinal(e.target.checked)}
-                      style={{ width: '16px', height: '16px', accentColor: '#a855f7', cursor: 'pointer' }}
-                    />
-                    <span style={{ fontSize: '0.8rem', color: applyExtraToFinal ? '#e9d5ff' : '#94a3b8', fontWeight: 700 }}>
-                      고객 최종 실체감가에 즉시 차감 반영 (체감가에서 -{formatWon(totalExtraAffiliateDiscount)} 차감)
-                    </span>
-                  </label>
+                  <span style={{ fontSize: '0.75rem', color: '#d8b4fe', fontWeight: 600 }}>
+                    ※ 제휴 혜택은 상단 가전·구독 견적 금액에 미포함되며, A4 하단 특별 혜택 안내에 별도 표기됩니다.
+                  </span>
 
                   <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
                     {(extraSangjo.enabled || extraTelecom.enabled) && (
