@@ -1291,19 +1291,19 @@ const getSubProductServiceProfile = (category) => {
           if (m >= 72 && Number(cycle) === 36) {
             return [
               { id: 1, type: 'custom', customName: '종합점검/케어 (3,6년차)', cycle: 36, count: 2, amount: 70000 },
-              { id: 2, type: 'consumable', customName: '필터 교체 (3,6년차)', cycle: 36, count: 2, amount: 20000 }
+              { id: 2, type: 'consumable', customName: '필터 교체 (아로마시트 포함 · 3,6년차)', cycle: 36, count: 2, amount: 30000 }
             ];
           }
           const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
           return [
             { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 70000 },
-            { id: 2, type: 'consumable', customName: `필터 교체 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 20000 }
+            { id: 2, type: 'consumable', customName: `필터 교체 (아로마시트 포함 · 연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 30000 }
           ];
         }
         if (planKey === 'lite') {
           const cnt = m >= 72 ? 6 : (m >= 60 ? 5 : (m >= 48 ? 4 : 3));
           return [
-            { id: 1, type: 'consumable', customName: `소모품 배송 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 25000 }
+            { id: 1, type: 'consumable', customName: `소모품 배송 (필터+아로마시트 · 연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 35000 }
           ];
         }
         return [];
