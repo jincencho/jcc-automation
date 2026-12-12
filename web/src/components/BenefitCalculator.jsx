@@ -1023,7 +1023,7 @@ const getSubProductServiceProfile = (category) => {
       allowMobileToggle: false,
       allowReinstall: true,
       defaultReinstallFee: 120000,
-      allowedCareTypes: ['reinstall', 'custom'],
+      allowedCareTypes: ['reinstall', 'consumable', 'custom'],
       subPlans: [
         { id: 'repair_only', label: '무상수리만' },
         { id: 'moving_visit', label: '방문케어' }
@@ -1050,7 +1050,8 @@ const getSubProductServiceProfile = (category) => {
           const yr = m >= 72 ? '4년차' : '3년차';
           const cyc = m >= 72 ? 48 : 36;
           return [
-            { id: 1, type: 'custom', customName: `종합점검/케어 (${yr} 1회)`, cycle: cyc, count: 1, amount: 50000 }
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${yr} 1회)`, cycle: cyc, count: 1, amount: 50000 },
+            { id: 2, type: 'consumable', customName: `소모품 교체 (배터리·전원코드 · ${yr} 1회)`, cycle: cyc, count: 1, amount: 140000 }
           ];
         }
         return [];

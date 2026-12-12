@@ -1,4 +1,4 @@
-window.__JCC_LATEST_OTA_META__ = {"version":"2026.12.12-145248","builtAt":"2026-12-12 14:52:48","chunkCount":5,"jsLength":2422060,"cssLength":122890};
+window.__JCC_LATEST_OTA_META__ = {"version":"2026.12.12-150732","builtAt":"2026-12-12 15:07:32","chunkCount":5,"jsLength":2422238,"cssLength":122890};
 if (typeof window.__JCC_HANDLE_REMOTE_META__ === 'function') {
   window.__JCC_HANDLE_REMOTE_META__(window.__JCC_LATEST_OTA_META__);
 }
