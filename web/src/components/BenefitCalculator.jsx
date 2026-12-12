@@ -248,13 +248,25 @@ const EVENT_TYPE_INFO = {
   }
 };
 
-// ★ 통신 3사 유선상품 공식 홈페이지 요금제 카탈로그 (3년 약정 · VAT 포함 · 결합할인 별도 · 상품권 금액 미노출)
+// ★ 통신 3사 유선상품 + 유무선 결합할인 공식 홈페이지 기준 카탈로그 (직원 상담 전용 · 고객 A4 미노출)
 const TELECOM_OFFICIAL_PLANS = {
   kt: {
     carrierLabel: 'KT',
-    contractTerm: '3년 약정 · KT 공식 요금 기준 (결합할인 별도)',
+    contractTerm: '3년 약정 · KT 공식 요금 기준 (VAT 포함)',
     happyCallPhone: '031-387-9337',
     senderPhone: '1588-6474',
+    wirelessBundle: {
+      title: 'KT 총액결합할인 (가족 모바일 월정액 합산 기준 · VAT 포함)',
+      internetRule: '인터넷 기본할인: 500M/1G 월 -5,500원 · 100M 월 -3,300원',
+      rows: [
+        { tier: '모바일 총액 2.2만~6.49만', wired: '-5,500원', mobile: '-', total: '월 -5,500원' },
+        { tier: '6.49만 ~ 10.89만 미만', wired: '-5,500원', mobile: '-5,500원', total: '월 -11,000원' },
+        { tier: '10.89만 ~ 14.19만 미만', wired: '-5,500원', mobile: '-16,610원', total: '월 -22,110원' },
+        { tier: '14.19만 ~ 17.49만 미만', wired: '-5,500원', mobile: '-22,110원', total: '월 -27,610원' },
+        { tier: '17.49만 이상 (최대)', wired: '-5,500원', mobile: '-27,610원', total: '월 -33,110원' }
+      ],
+      footnote: '※ 500M 기준 (100M는 인터넷 할인 3,300원 적용) · 선택약정 할인 전 순액 합산 기준'
+    },
     plans: [
       {
         id: 'kt_500_allg',
@@ -264,6 +276,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 19800,
         settopFee: 4400,
         monthlyTotal: 57200,
+        bundleWiredDiscount: 5500,
         rateNote: '인터넷 33,000 + 지니TV모든G 19,800 + 셋톱 4,400'
       },
       {
@@ -274,6 +287,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 12100,
         settopFee: 4400,
         monthlyTotal: 49500,
+        bundleWiredDiscount: 5500,
         rateNote: '인터넷 33,000 + 지니TV베이직 12,100 + 셋톱 4,400'
       },
       {
@@ -284,6 +298,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 12100,
         settopFee: 4400,
         monthlyTotal: 38500,
+        bundleWiredDiscount: 3300,
         rateNote: '인터넷 22,000 + 지니TV베이직 12,100 + 셋톱 4,400'
       },
       {
@@ -294,6 +309,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 0,
         settopFee: 0,
         monthlyTotal: 33000,
+        bundleWiredDiscount: 5500,
         rateNote: '3년 약정 · 인터넷 단독'
       },
       {
@@ -304,15 +320,27 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 0,
         settopFee: 0,
         monthlyTotal: 22000,
+        bundleWiredDiscount: 3300,
         rateNote: '3년 약정 · 인터넷 단독'
       }
     ]
   },
   skb: {
     carrierLabel: 'SK브로드밴드',
-    contractTerm: '3년 약정 · B world 공식 요금 기준 (와이파이+Smart3 셋톱 포함 · 결합할인 별도)',
+    contractTerm: '3년 약정 · B world 공식 요금 기준 (와이파이+Smart3 셋톱 포함 · VAT 포함)',
     happyCallPhone: '02-3667-5134',
     senderPhone: '1566-8995 / 1588-6474',
+    wirelessBundle: {
+      title: 'SKT 요즘가족결합 (결합 휴대폰 회선수 기준 · VAT 포함)',
+      internetRule: '유선할인: 500M -11,000원 / 100M -4,400원 / B tv 추가 -1,100원',
+      rows: [
+        { tier: '휴대폰 1회선 결합', wired: '-12,100원', mobile: '-3,500원', total: '월 -15,600원' },
+        { tier: '휴대폰 2회선 결합', wired: '-12,100원', mobile: '-7,000원', total: '월 -19,100원' },
+        { tier: '휴대폰 3회선 결합', wired: '-12,100원', mobile: '-18,000원', total: '월 -30,100원' },
+        { tier: '휴대폰 4~5회선 (최대)', wired: '-12,100원', mobile: '-24,000원', total: '월 -36,100원' }
+      ],
+      footnote: '※ 500M+B tv 기준 (100M 결합 시 휴대폰 할인 최대 18,000원 · 1G 인터넷은 -13,200원)'
+    },
     plans: [
       {
         id: 'skb_500_std',
@@ -322,6 +350,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 9900,
         settopFee: 4400,
         monthlyTotal: 47300,
+        bundleWiredDiscount: 12100,
         rateNote: 'B world 결합 42,900 + Smart3 셋톱 4,400'
       },
       {
@@ -332,6 +361,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 14300,
         settopFee: 4400,
         monthlyTotal: 40700,
+        bundleWiredDiscount: 5500,
         rateNote: 'B world 결합 36,300 + Smart3 셋톱 4,400'
       },
       {
@@ -342,6 +372,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 0,
         settopFee: 0,
         monthlyTotal: 33000,
+        bundleWiredDiscount: 11000,
         rateNote: '3년 약정 · 인터넷 단독'
       },
       {
@@ -352,15 +383,27 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 0,
         settopFee: 0,
         monthlyTotal: 22000,
+        bundleWiredDiscount: 4400,
         rateNote: '3년 약정 · 인터넷 단독'
       }
     ]
   },
   lgu: {
     carrierLabel: 'LG유플러스',
-    contractTerm: '3년 약정 · U+ 공식 요금 기준 (와이파이 무상 · UHD4 셋톱 포함 · 결합할인 별도)',
+    contractTerm: '3년 약정 · U+ 공식 요금 기준 (와이파이 무상 · UHD4 셋톱 포함 · VAT 포함)',
     happyCallPhone: '031-476-1732',
     senderPhone: '',
+    wirelessBundle: {
+      title: 'U+ 참쉬운가족결합 (인터넷 속도 + 휴대폰 대수·요금구간 기준)',
+      internetRule: '인터넷 고정할인: 1G -13,200원 / 500M -9,900원 / 100M -5,500원',
+      rows: [
+        { tier: 'U+ 휴대폰 1대 결합', wired: '속도별 고정', mobile: '없음', total: '인터넷만 할인' },
+        { tier: 'U+ 휴대폰 2대 (회선당)', wired: '속도별 고정', mobile: '2.2 / 3.3 / 4.4천', total: '6.9만↓/6.9~8.8/8.8↑' },
+        { tier: 'U+ 휴대폰 3대 (회선당)', wired: '속도별 고정', mobile: '3.3 / 5.5 / 6.6천', total: '6.9만↓/6.9~8.8/8.8↑' },
+        { tier: 'U+ 휴대폰 4~10대 (회선당)', wired: '속도별 고정', mobile: '4.4 / 6.6 / 8.8천', total: '6.9만↓/6.9~8.8/8.8↑' }
+      ],
+      footnote: '※ 휴대폰 2대 이상부터 각 회선별 할인 · U+망 알뜰폰 포함 시 대당 +440원 · 가족데이터 회선당 1GB'
+    },
     plans: [
       {
         id: 'lgu_1g_basic',
@@ -370,6 +413,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 7700,
         settopFee: 4400,
         monthlyTotal: 50600,
+        bundleWiredDiscount: 13200,
         rateNote: 'U+ 공식 결합가 (와이파이 무상 + UHD4 셋톱 포함)'
       },
       {
@@ -380,6 +424,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 7700,
         settopFee: 4400,
         monthlyTotal: 45100,
+        bundleWiredDiscount: 9900,
         rateNote: 'U+ 공식 결합가 (와이파이 무상 + UHD4 셋톱 포함)'
       },
       {
@@ -390,6 +435,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 13200,
         settopFee: 4400,
         monthlyTotal: 39600,
+        bundleWiredDiscount: 5500,
         rateNote: 'U+ 공식 결합가 (와이파이 무상 + UHD4 셋톱 포함)'
       },
       {
@@ -400,6 +446,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 0,
         settopFee: 0,
         monthlyTotal: 33000,
+        bundleWiredDiscount: 9900,
         rateNote: '와이파이 무상 · 3년 약정'
       },
       {
@@ -410,6 +457,7 @@ const TELECOM_OFFICIAL_PLANS = {
         iptvFee: 0,
         settopFee: 0,
         monthlyTotal: 22000,
+        bundleWiredDiscount: 5500,
         rateNote: '와이파이 무상 · 3년 약정'
       }
     ]
@@ -26839,13 +26887,67 @@ export default function BenefitCalculator({ onBack }) {
                                           {pl.rateNote}
                                         </span>
                                       </div>
-                                      <strong style={{ fontSize: '0.84rem', fontWeight: 900, color: '#fde68a', whiteSpace: 'nowrap' }}>
-                                        월 {formatWon(pl.monthlyTotal)}
-                                      </strong>
+                                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.1rem' }}>
+                                        <strong style={{ fontSize: '0.84rem', fontWeight: 900, color: '#fde68a', whiteSpace: 'nowrap' }}>
+                                          월 {formatWon(pl.monthlyTotal)}
+                                        </strong>
+                                        {(pl.bundleWiredDiscount || 0) > 0 && (
+                                          <span style={{ fontSize: '0.66rem', color: '#6ee7b7', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                                            무선결합 시 월 {formatWon(Math.max(0, pl.monthlyTotal - pl.bundleWiredDiscount))}~
+                                          </span>
+                                        )}
+                                      </div>
                                     </button>
                                   );
                                 })}
                               </div>
+
+                              {/* ★ 유무선 결합할인 공식 상담표 (해당 화면만 보고 바로 상담 가능) */}
+                              {modalCfg.wirelessBundle && (
+                                <div
+                                  style={{
+                                    background: '#020617',
+                                    border: '1px solid rgba(52, 211, 153, 0.35)',
+                                    borderRadius: '9px',
+                                    padding: '0.55rem 0.7rem',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '0.35rem'
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
+                                    <strong style={{ fontSize: '0.75rem', color: '#6ee7b7' }}>
+                                      📱 {modalCfg.wirelessBundle.title}
+                                    </strong>
+                                    <span style={{ fontSize: '0.67rem', color: '#93c5fd', fontWeight: 700 }}>
+                                      • {modalCfg.wirelessBundle.internetRule}
+                                    </span>
+                                  </div>
+                                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.67rem', color: '#e2e8f0' }}>
+                                    <thead>
+                                      <tr style={{ borderBottom: '1px solid rgba(148, 163, 184, 0.25)', color: '#94a3b8' }}>
+                                        <th style={{ textAlign: 'left', padding: '3px 4px', fontWeight: 700 }}>결합 구간</th>
+                                        <th style={{ textAlign: 'right', padding: '3px 4px', fontWeight: 700 }}>유선 할인</th>
+                                        <th style={{ textAlign: 'right', padding: '3px 4px', fontWeight: 700 }}>모바일 할인</th>
+                                        <th style={{ textAlign: 'right', padding: '3px 4px', fontWeight: 700 }}>합계 / 기준</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {modalCfg.wirelessBundle.rows.map((r, ri) => (
+                                        <tr key={ri} style={{ borderBottom: ri < modalCfg.wirelessBundle.rows.length - 1 ? '1px dashed rgba(148, 163, 184, 0.16)' : 'none' }}>
+                                          <td style={{ padding: '3px 4px', fontWeight: 700, color: '#f1f5f9' }}>{r.tier}</td>
+                                          <td style={{ textAlign: 'right', padding: '3px 4px', color: '#67e8f9', fontWeight: 700 }}>{r.wired}</td>
+                                          <td style={{ textAlign: 'right', padding: '3px 4px', color: '#a7f3d0', fontWeight: 700 }}>{r.mobile}</td>
+                                          <td style={{ textAlign: 'right', padding: '3px 4px', color: '#fde68a', fontWeight: 800 }}>{r.total}</td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                  <div style={{ fontSize: '0.63rem', color: '#94a3b8' }}>
+                                    {modalCfg.wirelessBundle.footnote}
+                                  </div>
+                                </div>
+                              )}
 
                               <div style={{ fontSize: '0.68rem', color: '#94a3b8', textAlign: 'right' }}>
                                 ※ {modalCfg.contractTerm}{modalCfg.senderPhone ? ` · 문자발송 ${modalCfg.senderPhone}` : ''}
