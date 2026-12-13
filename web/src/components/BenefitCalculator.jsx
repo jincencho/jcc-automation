@@ -13532,7 +13532,7 @@ export default function BenefitCalculator({ onBack }) {
       { short: '03-B 가치', badge: '03-B', title: '가전 선택 시 가장 중요하게 보시는 점', subtitle: '중요하게 생각하시는 기준을 모두 체크해 주세요 (다중선택)' },
       { short: '04 가전', badge: '04', title: '함께 채워갈 관심 가전 체크리스트', subtitle: '필요하시거나 고민 중인 품목을 모두 골라 주세요' },
       { short: '05 예산', badge: '05', title: '예산 & 결제 계획 · 카드 혜택', subtitle: '예상 예산과 결제 방식, 주로 쓰시는 카드를 알려주시면 최적 혜택을 비교해 드립니다' },
-      { short: '06 설치', badge: '06', title: '설치 관련 궁금한 점', subtitle: '매니저에게 확인하고 싶은 설치 질문을 모두 체크해 주세요' }
+      { short: '06 특이사항', badge: '06', title: '매니저 특이사항', subtitle: '상담 중 확인된 고객 특이사항·설치 환경·요청사항 등을 자유롭게 입력해 주세요' }
     ];
 
     const renderStepCheckbox = (checked, accent = '#b4833e') => (
@@ -13577,7 +13577,7 @@ export default function BenefitCalculator({ onBack }) {
         (customerSurvey.priorities || []).length > 0,
         (customerSurvey.appliances || []).length > 0,
         Boolean(customerSurvey.budget || (customerSurvey.purchasePlans || []).length > 0 || (customerSurvey.specificCardName || '').trim()),
-        (customerSurvey.installChecks || []).length > 0
+        Boolean((customerSurvey.memo || '').trim())
       ];
 
       return (
@@ -14428,40 +14428,38 @@ export default function BenefitCalculator({ onBack }) {
                 </div>
               )}
 
-              {/* STEP 8: 06. 설치 관련 궁금한 점 (4×2) */}
+              {/* STEP 8: 06. 매니저 특이사항 입력란 */}
               {surveyStepIndex === 8 && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '14px' }}>
-                  {SURVEY_INSTALL_OPTIONS.map((iOpt) => {
-                    const active = (customerSurvey.installChecks || []).includes(iOpt);
-                    return (
-                      <button
-                        key={iOpt}
-                        type="button"
-                        className="no-rainbow-border"
-                        onClick={() => toggleSurveyArrayItem('installChecks', iOpt)}
-                        style={{
-                          padding: '20px 16px',
-                          minHeight: '94px',
-                          borderRadius: '16px',
-                          border: active ? '2px solid #0284c7' : '1.5px solid #dbe2ec',
-                          background: active ? '#e0f2fe' : '#ffffff',
-                          color: active ? '#075985' : '#0f172a',
-                          fontSize: '15px',
-                          fontWeight: active ? 900 : 700,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '10px',
-                          textAlign: 'left',
-                          wordBreak: 'keep-all',
-                          lineHeight: 1.35
-                        }}
-                      >
-                        {renderStepCheckbox(active, '#0284c7')}
-                        <span>{iOpt}</span>
-                      </button>
-                    );
-                  })}
+                <div style={{ background: '#ffffff', border: '1.5px solid #dbe2ec', borderRadius: '16px', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                    <span style={{ fontSize: '14.5px', fontWeight: 900, color: '#1e3a8a' }}>
+                      📝 매니저 특이사항 · 상담 메모
+                    </span>
+                    <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#64748b' }}>
+                      A4 문진표 06번 항목에 그대로 출력됩니다
+                    </span>
+                  </div>
+                  <textarea
+                    value={customerSurvey.memo || ''}
+                    onChange={(e) => setCustomerSurvey((p) => ({ ...p, memo: e.target.value }))}
+                    placeholder="상담 중 확인된 특이사항, 설치 환경, 배송·시공 요청사항 등을 자유롭게 입력해 주세요."
+                    style={{
+                      width: '100%',
+                      minHeight: '220px',
+                      boxSizing: 'border-box',
+                      padding: '14px 16px',
+                      borderRadius: '12px',
+                      border: '1.5px solid #cbd5e1',
+                      background: '#f8fafc',
+                      color: '#0f172a',
+                      fontSize: '15.5px',
+                      fontWeight: 700,
+                      lineHeight: 1.55,
+                      outline: 'none',
+                      resize: 'vertical',
+                      fontFamily: 'inherit'
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -15974,46 +15972,40 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
                 </div>
 
-                {/* 06. 고객이 매니저에게 묻는 설치 체크 */}
+                {/* 06. 매니저 특이사항 입력란 */}
                 <div style={{ flexShrink: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '5px' }}>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
                       <span data-survey-sec-num="06" style={sectionNumStyle}>06</span>
-                      <span style={{ fontSize: '12.4px', fontWeight: 900, color: '#0f172a' }}>설치 관련 궁금한 점</span>
+                      <span style={{ fontSize: '12.4px', fontWeight: 900, color: '#0f172a' }}>매니저 특이사항</span>
                     </div>
-                    <span style={{ fontSize: '9.8px', color: '#475569', fontWeight: 700 }}>매니저에게 확인하고 싶은 설치 질문을 모두 체크해 주세요</span>
+                    <span style={{ fontSize: '9.8px', color: '#475569', fontWeight: 700 }}>매니저 상담 메모 · 설치 환경 · 요청사항 기재란</span>
                   </div>
-                  <div data-survey-print-border="cool-wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '5px 5px' }}>
-                    {SURVEY_INSTALL_OPTIONS.map((iOpt) => {
-                      const active = (customerSurvey.installChecks || []).includes(iOpt);
-                      return (
-                        <button
-                          key={iOpt}
-                          type="button"
-                          onClick={() => toggleSurveyArrayItem('installChecks', iOpt)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '5px 5px',
-                            borderRadius: '6px',
-                            border: 'none',
-                            background: active ? '#e0f2fe' : '#f8fafc',
-                            color: active ? '#075985' : '#0f172a',
-                            fontSize: '9.3px',
-                            letterSpacing: '-0.03em',
-                            fontWeight: active ? 900 : 700,
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            whiteSpace: 'nowrap',
-                            minWidth: 0
-                          }}
-                        >
-                          {renderCheckboxMark(active, '#0284c7')}
-                          <span>{iOpt}</span>
-                        </button>
-                      );
-                    })}
+                  <div data-survey-print-border="cool-wrap" style={{ borderRadius: '7px', background: '#f8fafc' }}>
+                    <textarea
+                      data-survey-field="memo"
+                      value={customerSurvey.memo || ''}
+                      onChange={(e) => setCustomerSurvey((p) => ({ ...p, memo: e.target.value }))}
+                      placeholder="매니저 특이사항 및 상담 메모를 입력해 주세요."
+                      rows={3}
+                      style={{
+                        display: 'block',
+                        width: '100%',
+                        height: '62px',
+                        boxSizing: 'border-box',
+                        padding: '6px 8px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        background: '#f8fafc',
+                        color: '#0f172a',
+                        fontSize: '10.6px',
+                        fontWeight: 700,
+                        lineHeight: 1.45,
+                        outline: 'none',
+                        resize: 'none',
+                        fontFamily: 'inherit'
+                      }}
+                    />
                   </div>
                 </div>
                 </div>
