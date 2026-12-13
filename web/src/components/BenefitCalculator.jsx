@@ -66,6 +66,8 @@ import {
   saveCloudUserAccounts,
   fetchCloudFeatureRequests,
   saveCloudFeatureRequests,
+  fetchCloudCustomerSurveys,
+  saveCloudCustomerSurveys,
   isTestEnvironment,
   isQuoteTestContent
 } from '../utils/cloudQuoteService.js';
@@ -3132,12 +3134,36 @@ export default function BenefitCalculator({ onBack }) {
   const [showQuoteListModal, setShowQuoteListModal] = useState(false);
   const [quoteSearchQuery, setQuoteSearchQuery] = useState('');
 
-  // 고객 니즈 파악용 감성 문진표 모달 상태 & 로컬 저장 목록
+  // 고객 니즈 파악용 감성 문진표 모달 상태 & 접속 매니저 전용 보관 목록 (타 매니저 비공유 · 기기 간 개인 동기화)
   const [showCustomerSurveyModal, setShowCustomerSurveyModal] = useState(false);
+  const surveyUrlParams = React.useMemo(() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      return {
+        isStandalone: p.get('mode') === 'survey',
+        view: p.get('view') === 'step' ? 'step' : 'a4',
+        owner: p.get('owner') || '',
+        manager: p.get('manager') || '',
+        phone: p.get('phone') || '',
+        store: p.get('store') || ''
+      };
+    } catch {
+      return { isStandalone: false, view: 'a4', owner: '', manager: '', phone: '', store: '' };
+    }
+  }, []);
+  const surveyOwnerKey = String(currentUser?.id || surveyUrlParams.owner || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '_');
+  const activeSurveyDraftKey = surveyOwnerKey ? `${CUSTOMER_SURVEY_DRAFT_KEY}_${surveyOwnerKey}` : '';
+  const activeSurveyListKey = surveyOwnerKey ? `${CUSTOMER_SURVEY_LIST_KEY}_${surveyOwnerKey}` : '';
+  const surveyLoadedOwnerRef = React.useRef(surveyOwnerKey);
+
   const [customerSurvey, setCustomerSurvey] = useState(() => {
     const empty = createEmptyCustomerSurvey(getLocalTodayString());
+    if (!activeSurveyDraftKey) return empty;
     try {
-      const raw = localStorage.getItem(CUSTOMER_SURVEY_DRAFT_KEY);
+      const raw = localStorage.getItem(activeSurveyDraftKey);
       if (!raw) return empty;
       const parsed = JSON.parse(raw);
       return parsed && typeof parsed === 'object' ? { ...empty, ...parsed, consultDate: getLocalTodayString() } : empty;
@@ -3146,8 +3172,9 @@ export default function BenefitCalculator({ onBack }) {
     }
   });
   const [savedCustomerSurveys, setSavedCustomerSurveys] = useState(() => {
+    if (!activeSurveyListKey) return [];
     try {
-      const raw = localStorage.getItem(CUSTOMER_SURVEY_LIST_KEY);
+      const raw = localStorage.getItem(activeSurveyListKey);
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];
     } catch {
@@ -3157,20 +3184,6 @@ export default function BenefitCalculator({ onBack }) {
   const [isExportingSurvey, setIsExportingSurvey] = useState('');
   const [showSurveySigModal, setShowSurveySigModal] = useState(false);
   const [surveySigHasStroke, setSurveySigHasStroke] = useState(false);
-  const surveyUrlParams = React.useMemo(() => {
-    try {
-      const p = new URLSearchParams(window.location.search);
-      return {
-        isStandalone: p.get('mode') === 'survey',
-        view: p.get('view') === 'step' ? 'step' : 'a4',
-        manager: p.get('manager') || '',
-        phone: p.get('phone') || '',
-        store: p.get('store') || ''
-      };
-    } catch {
-      return { isStandalone: false, view: 'a4', manager: '', phone: '', store: '' };
-    }
-  }, []);
   const isStandaloneSurveyMode = surveyUrlParams.isStandalone;
   const [surveyViewMode, setSurveyViewMode] = useState(() => surveyUrlParams.view);
   const [surveyStepIndex, setSurveyStepIndex] = useState(0);
@@ -3263,6 +3276,7 @@ export default function BenefitCalculator({ onBack }) {
       try {
         const url = new URL(window.location.href);
         url.searchParams.set('mode', 'survey');
+        if (currentUser?.id) url.searchParams.set('owner', String(currentUser.id).trim());
         const mgrName = getDisplayUserName(currentUser) || '';
         if (mgrName) url.searchParams.set('manager', mgrName);
         if (managerPhone) url.searchParams.set('phone', managerPhone);
@@ -3797,17 +3811,90 @@ export default function BenefitCalculator({ onBack }) {
     localStorage.setItem('jcc_calc_card_rate', cardLowestRate);
   }, [cardLowestRate]);
 
+  // 접속 매니저 계정 변경(로그인·로그아웃·계정전환) 시 해당 매니저 전용 문진표·보관함으로 즉시 전환 및 클라우드 동기화
   useEffect(() => {
+    let cancelled = false;
+    surveyHistoryRef.current = [];
+    surveyLastSnapRef.current = null;
+    setSurveyUndoCount(0);
+
+    if (!surveyOwnerKey) {
+      surveyLoadedOwnerRef.current = '';
+      setCustomerSurvey(createEmptyCustomerSurvey(getLocalTodayString()));
+      setSavedCustomerSurveys([]);
+      return;
+    }
+
+    const empty = createEmptyCustomerSurvey(getLocalTodayString());
+    let localDraft = empty;
     try {
-      localStorage.setItem(CUSTOMER_SURVEY_DRAFT_KEY, JSON.stringify(customerSurvey));
+      const rawDraft = localStorage.getItem(activeSurveyDraftKey);
+      if (rawDraft) {
+        const parsed = JSON.parse(rawDraft);
+        if (parsed && typeof parsed === 'object') {
+          localDraft = { ...empty, ...parsed, consultDate: getLocalTodayString() };
+        }
+      }
     } catch {}
-  }, [customerSurvey]);
+
+    let localList = [];
+    try {
+      const rawList = localStorage.getItem(activeSurveyListKey);
+      const parsedList = rawList ? JSON.parse(rawList) : [];
+      if (Array.isArray(parsedList)) localList = parsedList;
+    } catch {}
+
+    surveySkipHistoryRef.current = true;
+    setCustomerSurvey(localDraft);
+    setSavedCustomerSurveys(localList);
+    surveyLoadedOwnerRef.current = surveyOwnerKey;
+
+    fetchCloudCustomerSurveys(surveyOwnerKey).then((res) => {
+      if (cancelled || !res?.success) return;
+      if (res.updatedAt !== null) {
+        setSavedCustomerSurveys(res.surveys);
+        try {
+          localStorage.setItem(activeSurveyListKey, JSON.stringify(res.surveys));
+        } catch {}
+      } else if (localList.length > 0) {
+        saveCloudCustomerSurveys(surveyOwnerKey, localList);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [surveyOwnerKey, activeSurveyDraftKey, activeSurveyListKey]);
+
+  // 문진표 모달을 열 때마다 다른 기기에서 저장한 본인 문진 최신 목록을 클라우드에서 자동 동기화
+  useEffect(() => {
+    if (!showCustomerSurveyModal || !surveyOwnerKey) return;
+    let cancelled = false;
+    fetchCloudCustomerSurveys(surveyOwnerKey).then((res) => {
+      if (cancelled || !res?.success || res.updatedAt === null) return;
+      setSavedCustomerSurveys(res.surveys);
+      try {
+        localStorage.setItem(activeSurveyListKey, JSON.stringify(res.surveys));
+      } catch {}
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showCustomerSurveyModal, surveyOwnerKey, activeSurveyListKey]);
 
   useEffect(() => {
+    if (!activeSurveyDraftKey || surveyLoadedOwnerRef.current !== surveyOwnerKey) return;
     try {
-      localStorage.setItem(CUSTOMER_SURVEY_LIST_KEY, JSON.stringify(savedCustomerSurveys));
+      localStorage.setItem(activeSurveyDraftKey, JSON.stringify(customerSurvey));
     } catch {}
-  }, [savedCustomerSurveys]);
+  }, [customerSurvey, activeSurveyDraftKey, surveyOwnerKey]);
+
+  useEffect(() => {
+    if (!activeSurveyListKey || surveyLoadedOwnerRef.current !== surveyOwnerKey) return;
+    try {
+      localStorage.setItem(activeSurveyListKey, JSON.stringify(savedCustomerSurveys));
+    } catch {}
+  }, [savedCustomerSurveys, activeSurveyListKey, surveyOwnerKey]);
 
   // 반응형 화면 너비 감지 (모바일 화면 맞춤/스크롤 뷰 최적화)
   const [windowWidth, setWindowWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
@@ -9412,7 +9499,11 @@ export default function BenefitCalculator({ onBack }) {
     });
   };
 
-  const handleSaveSurveyToSlot = () => {
+  const handleSaveSurveyToSlot = async () => {
+    if (!surveyOwnerKey) {
+      showTempNotice('⚠️ 매니저 계정으로 로그인한 상태에서만 문진 보관이 가능합니다.');
+      return;
+    }
     const cleanName = (customerSurvey.customerName || '').trim() || '방문고객님';
     const firstJourneyId = (customerSurvey.journeys || [])[0];
     const firstJourneyObj = SURVEY_JOURNEY_TYPES.find((j) => j.id === firstJourneyId);
@@ -9422,12 +9513,22 @@ export default function BenefitCalculator({ onBack }) {
     const nowTime = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     const newEntry = {
       id: `survey_${Date.now()}`,
+      ownerId: surveyOwnerKey,
       title,
       savedAt: `${dateStr} ${nowTime}`,
       data: { ...customerSurvey }
     };
-    setSavedCustomerSurveys((prev) => [newEntry, ...prev].slice(0, 30));
-    showTempNotice(`💾 '${title}' 문진표가 저장되었습니다.`);
+    const nextList = [newEntry, ...savedCustomerSurveys].slice(0, 30);
+    setSavedCustomerSurveys(nextList);
+    try {
+      if (activeSurveyListKey) localStorage.setItem(activeSurveyListKey, JSON.stringify(nextList));
+    } catch {}
+    const cloudRes = await saveCloudCustomerSurveys(surveyOwnerKey, nextList);
+    if (cloudRes?.success) {
+      showTempNotice(`💾 '${title}' 문진표가 내 계정 전용 보관함에 저장·동기화되었습니다.`);
+    } else {
+      showTempNotice(`💾 '${title}' 문진표가 이 기기(내 계정)에 저장되었습니다.`);
+    }
   };
 
   const handleLoadSurveySlot = (slot) => {
@@ -9436,9 +9537,16 @@ export default function BenefitCalculator({ onBack }) {
     showTempNotice(`📋 '${slot.title}' 문진표를 불러왔습니다.`);
   };
 
-  const handleDeleteSurveySlot = (slotId) => {
+  const handleDeleteSurveySlot = async (slotId) => {
     if (!window.confirm('저장된 문진표를 삭제하시겠습니까?')) return;
-    setSavedCustomerSurveys((prev) => prev.filter((item) => item.id !== slotId));
+    const nextList = savedCustomerSurveys.filter((item) => item.id !== slotId);
+    setSavedCustomerSurveys(nextList);
+    try {
+      if (activeSurveyListKey) localStorage.setItem(activeSurveyListKey, JSON.stringify(nextList));
+    } catch {}
+    if (surveyOwnerKey) {
+      await saveCloudCustomerSurveys(surveyOwnerKey, nextList);
+    }
   };
 
   const handleExportSurveyJson = () => {
@@ -15005,8 +15113,11 @@ export default function BenefitCalculator({ onBack }) {
                 overflowX: 'auto'
               }}
             >
-              <span style={{ fontSize: '0.73rem', fontWeight: 800, color: '#fde68a', whiteSpace: 'nowrap' }}>
-                📁 보관된 문진 ({savedCustomerSurveys.length}):
+              <span
+                style={{ fontSize: '0.73rem', fontWeight: 800, color: '#fde68a', whiteSpace: 'nowrap' }}
+                title="접속 중인 매니저 계정 전용 보관함 (타 매니저 비공개 · 다른 기기 로그인 시 자동 동기화)"
+              >
+                🔒 내 보관 문진 ({savedCustomerSurveys.length}):
               </span>
               {savedCustomerSurveys.map((slot) => (
                 <div

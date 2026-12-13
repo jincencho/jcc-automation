@@ -418,3 +418,106 @@ export async function saveCloudFeatureRequests(requests) {
     return { success: false, error: err.message };
   }
 }
+
+function normalizeSurveyOwnerId(ownerId) {
+  return String(ownerId || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '_');
+}
+
+function getCustomerSurveysCloudDocId(ownerId) {
+  const safeId = normalizeSurveyOwnerId(ownerId);
+  if (!safeId) return null;
+  return `__jcc_customer_surveys_${safeId}_v1__`;
+}
+
+/**
+ * 클라우드(Supabase)에서 접속 매니저 개인 문진 보관함 불러오기 (타 매니저 비공유 · 기기 간 개인 동기화)
+ * @param {string} ownerId
+ */
+export async function fetchCloudCustomerSurveys(ownerId) {
+  const docId = getCustomerSurveysCloudDocId(ownerId);
+  if (!docId) {
+    return { success: false, surveys: [], updatedAt: null, error: '매니저 계정 정보 없음' };
+  }
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, surveys: [], updatedAt: null, error: 'Supabase 미설정' };
+  }
+  try {
+    const { data, error } = await supabase
+      .from('saved_quotes')
+      .select('*')
+      .eq('id', docId)
+      .maybeSingle();
+
+    if (error) {
+      console.error('[CloudSurveys] Fetch error:', error);
+      return { success: false, surveys: [], updatedAt: null, error: error.message };
+    }
+
+    if (data && data.data && Array.isArray(data.data.surveys)) {
+      return {
+        success: true,
+        surveys: data.data.surveys,
+        updatedAt: data.updated_at || data.data.updatedAt || null
+      };
+    }
+
+    return { success: true, surveys: [], updatedAt: null };
+  } catch (err) {
+    console.error('[CloudSurveys] Fetch exception:', err);
+    return { success: false, surveys: [], updatedAt: null, error: err.message };
+  }
+}
+
+/**
+ * 클라우드(Supabase)에 접속 매니저 개인 문진 보관함 저장 (타 매니저 비공유 · 기기 간 개인 동기화)
+ * @param {string} ownerId
+ * @param {Array} surveys
+ */
+export async function saveCloudCustomerSurveys(ownerId, surveys) {
+  const safeId = normalizeSurveyOwnerId(ownerId);
+  const docId = getCustomerSurveysCloudDocId(safeId);
+  if (!docId) {
+    return { success: false, error: '매니저 계정 정보 없음' };
+  }
+  if (isTestEnvironment()) {
+    console.log('[CloudSurveys] Test environment detected. Skipping cloud save.');
+    return { success: true, isTest: true, updatedAt: new Date().toISOString() };
+  }
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, error: 'Supabase 미설정' };
+  }
+  try {
+    const nowIso = new Date().toISOString();
+    const safeList = Array.isArray(surveys) ? surveys.slice(0, 30) : [];
+    const payload = {
+      id: docId,
+      mode: 'customer_survey_private',
+      title: `JCC 매니저 개인 문진 보관함 (${safeId})`,
+      customer_name: safeId,
+      saved_at: nowIso.slice(0, 16).replace('T', ' '),
+      data: {
+        ownerId: safeId,
+        surveys: safeList,
+        updatedAt: nowIso
+      },
+      updated_at: nowIso
+    };
+
+    const { error } = await supabase
+      .from('saved_quotes')
+      .upsert(payload, { onConflict: 'id' });
+
+    if (error) {
+      console.error('[CloudSurveys] Save error:', error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, updatedAt: nowIso };
+  } catch (err) {
+    console.error('[CloudSurveys] Save exception:', err);
+    return { success: false, error: err.message };
+  }
+}
