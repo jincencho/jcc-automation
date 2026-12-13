@@ -2685,6 +2685,13 @@ const getDisplayUserName = (user) => {
   return rawName || rawId;
 };
 
+const getManagerCardDisplayName = (user, isAdmin = false) => {
+  if (isAdmin) return '조준석 매니저';
+  const cleaned = String(user?.name || '').replace(/\(.*?\)/g, '').trim();
+  const base = cleaned || String(user?.id || '').trim() || '담당';
+  return base.endsWith('매니저') ? base : `${base} 매니저`;
+};
+
 // 최근 접속 일시 포맷 헬퍼 (MM/DD HH:mm)
 const formatLoginTime = (isoStr) => {
   if (!isoStr) return '';
@@ -3277,7 +3284,7 @@ export default function BenefitCalculator({ onBack }) {
         const url = new URL(window.location.href);
         url.searchParams.set('mode', 'survey');
         if (currentUser?.id) url.searchParams.set('owner', String(currentUser.id).trim());
-        const mgrName = getDisplayUserName(currentUser) || '';
+        const mgrName = currentUser ? getManagerCardDisplayName(currentUser, isAdminUser) : '';
         if (mgrName) url.searchParams.set('manager', mgrName);
         if (managerPhone) url.searchParams.set('phone', managerPhone);
         if (storeInfo) url.searchParams.set('store', storeInfo);
@@ -10104,7 +10111,7 @@ export default function BenefitCalculator({ onBack }) {
               <div style={{ fontSize: '0.82rem', color: '#64748b', display: 'flex', justifyContent: 'center', gap: '1.2rem', marginTop: '0.25rem' }}>
                 <span>일자: <strong style={{ color: '#0f172a' }}>{consultDate || getLocalTodayString()}</strong></span>
                 <span>고객: <strong>{customerName || '소중한고객님'}</strong></span>
-                <span>담당: <strong>조준석 매니저</strong></span>
+                <span>담당: <strong>{getManagerCardDisplayName(currentUser, isAdminUser)}</strong></span>
               </div>
             </div>
 
@@ -10870,7 +10877,7 @@ export default function BenefitCalculator({ onBack }) {
                           await navigator.share({
                             files: [posImageModalData.file],
                             title: `JCC POS 결제 지시서 (${posImageModalData.customer} 고객님)`,
-                            text: `[JCC 진센조] ${posImageModalData.customer} 고객님 POS 결제 지시서입니다.`
+                            text: `${isAdminUser ? '[JCC 진센조]' : '[삼성스토어 통합진주]'} ${posImageModalData.customer} 고객님 POS 결제 지시서입니다.`
                           });
                         } catch (_) {}
                       }}
@@ -14664,7 +14671,9 @@ export default function BenefitCalculator({ onBack }) {
     const sheetScale = isFullViewport
       ? Math.min(1.45, Math.max(0.38, previewAvailW / 794))
       : Math.min(1, Math.max(0.38, previewAvailW / 794));
-    const consultDisplayName = getDisplayUserName(currentUser) || surveyUrlParams.manager || '전문 매니저';
+    const consultDisplayName = currentUser
+      ? getManagerCardDisplayName(currentUser, isAdminUser)
+      : (surveyUrlParams.manager || '전문 매니저');
     const effectiveStoreInfo = storeInfo || surveyUrlParams.store || '경남 진주시 동부로 79 (진주 백화점 / 로드샵 통합매장)';
     const effectiveManagerPhone = managerPhone || surveyUrlParams.phone || '';
 
@@ -18180,11 +18189,7 @@ export default function BenefitCalculator({ onBack }) {
               {/* 5. 하단 명함 영역 (1페이지는 숨김, 마지막 페이지 노출) */}
               {showManager && (() => {
                 const isJojunseok = isAdminUser;
-                const activeManagerName = isJojunseok
-                  ? '조준석 매니저'
-                  : (currentUser?.name
-                      ? `${currentUser.name.replace(/\(.*?\)/g, '').trim()} 매니저`
-                      : `${currentUser?.id || '담당'} 매니저`);
+                const activeManagerName = getManagerCardDisplayName(currentUser, isJojunseok);
                 const activeContactPhone = (managerPhone || '').trim();
 
                 if (isJojunseok) {
