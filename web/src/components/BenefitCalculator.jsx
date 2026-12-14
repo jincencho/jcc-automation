@@ -2541,6 +2541,138 @@ function createEmptyCustomerSurvey(todayStr) {
   };
 }
 
+// 갤러리아 백화점 DP(동적계획법) 최적 분할 결제 엔진 (모듈 레벨 캐시)
+const GALLERIA_M = 1000000;
+const GALLERIA_TIERS = [1, 2, 3, 4, 5, 7, 10, 15, 20];
+const GALLERIA_LOW_RATE = 65; // 5백 미만 구간 6.5% (1/1000 단위)
+const GALLERIA_BONUS_UNIT = 1000000;
+const GALLERIA_BONUS_AMT = 65000; // G캐시 사용액 100만원당 65,000원 추가 적립
+
+const galleriaDiscPct = (p) => (p >= 5 * GALLERIA_M ? 5 : (p >= 3 * GALLERIA_M ? 3 : 0));
+
+const galleriaCalcOne = (p, ratePm, card = 'A', kind = 'main') => {
+  const d = galleriaDiscPct(p);
+  const disc = Math.floor((p * d) / 100);
+  const after = p - disc;
+  let tier = 0;
+  for (let i = 0; i < GALLERIA_TIERS.length; i++) {
+    if (after >= GALLERIA_TIERS[i] * GALLERIA_M) tier = GALLERIA_TIERS[i];
+  }
+  const saRate = tier >= 5 ? ratePm : GALLERIA_LOW_RATE;
+  const sa = Math.floor((tier * GALLERIA_M * saRate) / 1000);
+  return { p, d, disc, after, tier, saRate, sa, total: disc + sa, card, kind };
+};
+
+const galleriaNeedFor = (t) => {
+  let best = 0;
+  [0, 3, 5].forEach((d) => {
+    const p = Math.ceil((t * GALLERIA_M * 100) / (100 - d));
+    if (galleriaDiscPct(p) === d && (!best || p < best)) best = p;
+  });
+  return Math.ceil(best / 1000) * 1000;
+};
+
+let GALLERIA_SUB_ITEMS_CACHE = null;
+const GALLERIA_DP_CACHE = {};
+
+const getGalleriaSubItems = () => {
+  if (!GALLERIA_SUB_ITEMS_CACHE) {
+    GALLERIA_SUB_ITEMS_CACHE = [4, 3, 2, 1].map((t) => {
+      const p = galleriaNeedFor(t);
+      return { p, u: p / 1000, val: galleriaCalcOne(p, 0).total };
+    });
+  }
+  return GALLERIA_SUB_ITEMS_CACHE;
+};
+
+const getGalleriaDpTable = (v, cap) => {
+  const cached = GALLERIA_DP_CACHE[v];
+  if (cached && cached.n >= cap) return cached;
+  const n = Math.max(cap, 40000);
+  const g = new Float64Array(n + 1);
+  const ch = new Int8Array(n + 1);
+  const S = getGalleriaSubItems();
+  for (let c = 1; c <= n; c++) {
+    let bv = -1;
+    let bi = -1;
+    for (let i = 0; i < S.length; i++) {
+      if (S[i].u <= c) {
+        const x = g[c - S[i].u] + S[i].val;
+        if (x > bv) {
+          bv = x;
+          bi = i;
+        }
+      }
+    }
+    const xv = g[c - 1] + v;
+    if (xv > bv) {
+      bv = xv;
+      bi = -1;
+    }
+    g[c] = bv;
+    ch[c] = bi;
+  }
+  GALLERIA_DP_CACHE[v] = { n, g, ch };
+  return GALLERIA_DP_CACHE[v];
+};
+
+const galleriaFillSub = (v, cap) => {
+  const d = getGalleriaDpTable(v, cap);
+  const S = getGalleriaSubItems();
+  const out = [];
+  let c = cap;
+  while (c >= 1000) {
+    const i = d.ch[c];
+    if (i < 0) {
+      c--;
+      continue;
+    }
+    out.push(S[i].p);
+    c -= S[i].u;
+  }
+  return out.sort((a, b) => b - a);
+};
+
+const galleriaBestSplit = (P, ratePm, cards) => {
+  const T = [0, 5, 7, 10, 15, 20];
+  let pick = [galleriaCalcOne(P, ratePm, 'A', 'main')];
+  let top = pick[0].total;
+  const consider = (list) => {
+    if (list.filter((x) => x.tier >= 5).length > cards) return;
+    const total = list.reduce((a, x) => a + x.total, 0);
+    if (total > top || (total === top && list.length < pick.length)) {
+      top = total;
+      pick = list;
+    }
+  };
+  T.forEach((m1) => {
+    T.forEach((m2) => {
+      if (m2 > m1 || (m2 && cards === 1)) return;
+      const fixed = (m1 ? galleriaNeedFor(m1) : 0) + (m2 ? galleriaNeedFor(m2) : 0);
+      if (fixed > P) return;
+      const R = P - fixed;
+      (m1 ? [50] : [0, 30, 50]).forEach((v) => {
+        const sp = galleriaFillSub(v, Math.floor(R / 1000));
+        const left = R - sp.reduce((a, x) => a + x, 0);
+        const list = [];
+        if (m1) list.push(galleriaCalcOne(galleriaNeedFor(m1) + left, ratePm, 'A', 'main'));
+        else if (left > 0 || !sp.length) list.push(galleriaCalcOne(left, ratePm, 'A', 'rest'));
+        if (m2) list.push(galleriaCalcOne(galleriaNeedFor(m2), ratePm, 'B', 'main'));
+        sp.forEach((p) => list.push(galleriaCalcOne(p, ratePm, '', 'sub')));
+        consider(list);
+        if (!m1 && left > 0 && sp.length) {
+          const alt = [galleriaCalcOne(sp[0] + left, ratePm, 'A', 'rest')];
+          sp.slice(1).forEach((p) => alt.push(galleriaCalcOne(p, ratePm, '', 'sub')));
+          consider(alt);
+        }
+      });
+    });
+  });
+  return pick;
+};
+
+const galleriaBonusFor = (D, sa) => Math.floor(Math.min(D, sa) / GALLERIA_BONUS_UNIT) * GALLERIA_BONUS_AMT;
+
 const AUTH_ACCOUNTS_STORAGE_KEY = 'jcc_auth_accounts_v1';
 const AUTH_SESSION_USER_KEY = 'jcc_calc_auth_user';
 const AUTH_PW_SALT = 'JCC_AUTH_SECURE_SALT_2026_V2';
@@ -3427,11 +3559,13 @@ export default function BenefitCalculator({ onBack }) {
   const [deptCalcOpen, setDeptCalcOpen] = useState(true);
   const [deptCustomGross, setDeptCustomGross] = useState(null); // null이면 mixedLumpGross 연동
   const [deptRewardRate, setDeptRewardRate] = useState(10.0); // 제휴카드 우대 사은율 (기본 10.0%)
-  const [deptStrategy, setDeptStrategy] = useState('reward'); // 'reward': 전액 증정 | 'instant': 안전 선차감
-  const [deptCardCount, setDeptCardCount] = useState(1); // 1: 1인 카드 (3분할) | 2: 2인 2카드 (신랑+신부)
-  const [deptSplitSlider, setDeptSplitSlider] = useState(60.7); // 2인 분할 비율 (%)
+  const [deptStrategy, setDeptStrategy] = useState('reward'); // 'reward': 전액 적립 | 'partial': 부분 차감 | 'full': 전액 차감
+  const [deptCardCount, setDeptCardCount] = useState(1); // 1: 1인 카드 (DP 최적 분할) | 2: 2인 2카드 (DP 자동 최적 분할)
+  const [deptSplitSlider, setDeptSplitSlider] = useState(60.7); // (하위호환 유지)
   const [deptHasPhone, setDeptHasPhone] = useState(false);
   const [deptPhoneAmount, setDeptPhoneAmount] = useState(0);
+  const [deptPhoneRate, setDeptPhoneRate] = useState(5.0); // 자급제 적립율 (4.0~7.0%, 0.5% 단위, 기본 5.0%)
+  const [deptPartialUse, setDeptPartialUse] = useState(''); // 부분 차감 사용자 직접 입력 금액 (빈값이면 구간 맞춤 자동)
   const [showPosCashierModal, setShowPosCashierModal] = useState(false);
 
   const handleAddMixedLumpItem = () => {
@@ -7091,841 +7225,317 @@ export default function BenefitCalculator({ onBack }) {
   const mixedLumpNet = Math.max(0, mixedLumpGross - mixedLumpModelDiscountTotal);
   const mixedLumpQtyTotal = validMixedLumpItems.reduce((sum, it) => sum + getMixedLumpItemCalc(it).qty, 0);
 
-  // 갤러리아 백화점 스마트 계산 엔진 (가전 907 vs 자급제 606 수수료 분리 · 마지노선 역산 · 1인 3분할 · 2인 카드 슬라이더)
+  // 갤러리아 백화점 스마트 계산 엔진 v2 (DP 전역 최적 분할 · G캐시 사용 100만당 6.5만 추가적립 · 구간 붕괴 방지 재검증 · 자급제 4~7% 분리)
   const deptApplianceGross = deptCustomGross !== null ? Number(deptCustomGross) || 0 : mixedLumpNet;
   const deptPhoneGross = deptHasPhone && Number(deptPhoneAmount) > 0 ? Number(deptPhoneAmount) : 0;
   const deptEffectiveGross = deptApplianceGross + deptPhoneGross;
-  const deptPhoneGcash = Math.floor(deptPhoneGross / 1000000) * 40000;
-
-  const DEPT_TIERS = [
-    { label: '100만', minSpend: 1000000, targetReceipt: 1000000, cardDiscountRate: 0, normalGcash: 65000 },
-    { label: '200만', minSpend: 2000000, targetReceipt: 2000000, cardDiscountRate: 0, normalGcash: 130000 },
-    { label: '300만', minSpend: 3093000, targetReceipt: 3000000, cardDiscountRate: 0.03, normalGcash: 195000 },
-    { label: '400만', minSpend: 4124000, targetReceipt: 4000000, cardDiscountRate: 0.03, normalGcash: 260000 },
-    { label: '500만', minSpend: 5264000, targetReceipt: 5000000, cardDiscountRate: 0.05, normalGcash: 325000 },
-    { label: '700만', minSpend: 7369000, targetReceipt: 7000000, cardDiscountRate: 0.05, normalGcash: 455000 },
-    { label: '1000만', minSpend: 10527000, targetReceipt: 10000000, cardDiscountRate: 0.05, normalGcash: 650000 },
-    { label: '1500만', minSpend: 15790000, targetReceipt: 15000000, cardDiscountRate: 0.05, normalGcash: 975000 },
-    { label: '2000만', minSpend: 21053000, targetReceipt: 20000000, cardDiscountRate: 0.05, normalGcash: 1300000 }
-  ];
-
-  const getTierForAmount = (amt) => {
-    let matched = null;
-    let nextTier = DEPT_TIERS[0];
-    for (let i = DEPT_TIERS.length - 1; i >= 0; i--) {
-      if (amt >= DEPT_TIERS[i].minSpend) {
-        matched = DEPT_TIERS[i];
-        nextTier = DEPT_TIERS[i + 1] || null;
-        break;
-      }
-    }
-    if (!matched) nextTier = DEPT_TIERS[0];
-    return { matched, nextTier };
-  };
-
-  const getGcashForTier = (tier) => {
-    if (!tier) return 0;
-    if (tier.minSpend >= 5264000) {
-      return Math.round(tier.targetReceipt * (deptRewardRate / 100));
-    }
-    return tier.normalGcash;
-  };
+  const deptRatePermille = Math.max(0, Math.round((Number(deptRewardRate) || 9.5) * 10));
+  const deptPhoneRatePermille = Math.max(40, Math.min(70, Math.round((Number(deptPhoneRate) || 5.0) * 10)));
+  const deptPhoneGcash = Math.floor(deptPhoneGross / GALLERIA_M) * GALLERIA_M * (deptPhoneRatePermille / 1000);
 
   const deptEnginePlan = (() => {
-    if (deptCardCount === 1) {
-      const { matched: mainApplianceTier } = getTierForAmount(deptApplianceGross);
-      const canSplitSecondCard = Boolean(
-        mainApplianceTier &&
-        mainApplianceTier.minSpend >= 5264000 &&
-        (deptApplianceGross - mainApplianceTier.minSpend >= 1000000)
-      );
+    const A = Math.max(0, Math.round(deptApplianceGross));
+    const S = Math.max(0, Math.round(deptPhoneGross));
+    const P = A + S;
+    const cards = deptCardCount === 2 ? 2 : 1;
+    const ratePm = deptRatePermille;
+    const jben = deptPhoneGcash;
 
-      if (!canSplitSecondCard) {
-        const { matched: tier, nextTier } = getTierForAmount(deptEffectiveGross);
-        const tierGcash = getGcashForTier(tier);
-        const baseGcash = tierGcash + deptPhoneGcash;
-        const bonusGcash = 0;
-        const totalGcash = baseGcash;
+    const sumField = (list, key) => list.reduce((acc, item) => acc + (item[key] || 0), 0);
 
-        // 유효기간 분리 (사은으로 받은 G캐시 9.5% 이상은 전부 유효기간 60일, 400만 이하 기본 6.5% 및 자급제는 5년)
-        const is95OrAbove = tier && tier.minSpend >= 5264000 && deptRewardRate >= 9.5;
-        const gcash60Day = is95OrAbove ? (tierGcash + bonusGcash) : 0;
-        const gcash5Year = Math.max(0, totalGcash - gcash60Day);
-
-        // 1) 전부 적립 시뮬레이션
-        const rewardApplianceApproval = deptPhoneGross > 0 ? Math.max(0, deptEffectiveGross - deptPhoneGross) : deptEffectiveGross;
-        const rewardCardDiscount = tier ? Math.floor(rewardApplianceApproval * tier.cardDiscountRate) : 0;
-        const rewardFinalPerceived = deptEffectiveGross - rewardCardDiscount - totalGcash;
-
-        // 2) 부분 차감 시뮬레이션 (마지노선 방어)
-        let partialSafeDeduct = 0;
-        let partialSafeReward = totalGcash;
-        if (tier) {
-          if (deptEffectiveGross - totalGcash >= tier.minSpend) {
-            partialSafeDeduct = totalGcash;
-            partialSafeReward = 0;
-          } else if (deptEffectiveGross >= tier.minSpend) {
-            partialSafeDeduct = Math.max(0, deptEffectiveGross - tier.minSpend);
-            partialSafeReward = totalGcash - partialSafeDeduct;
-          }
-        }
-        const partialCardApproval = deptEffectiveGross - partialSafeDeduct;
-        const partialApplianceApproval = deptPhoneGross > 0 ? Math.max(0, partialCardApproval - deptPhoneGross) : partialCardApproval;
-        const partialCardDiscount = tier ? Math.floor(partialApplianceApproval * tier.cardDiscountRate) : 0;
-        const partialFinalPerceived = deptEffectiveGross - partialCardDiscount - totalGcash;
-
-        // 3) 전부 차감 시뮬레이션 (G캐시 0원 올인)
-        const fullSafeDeduct = totalGcash;
-        const fullSafeReward = 0;
-        const fullCardApproval = Math.max(0, deptEffectiveGross - fullSafeDeduct);
-        const fullApplianceApproval = deptPhoneGross > 0 ? Math.max(0, fullCardApproval - deptPhoneGross) : fullCardApproval;
-        const fullCardDiscount = tier ? Math.floor(fullApplianceApproval * tier.cardDiscountRate) : 0;
-        const fullFinalPerceived = deptEffectiveGross - fullCardDiscount - totalGcash;
-
-        // 현재 선택된 전략에 따른 active 값
-        let safeDeduct = 0;
-        let safeReward = totalGcash;
-        let safeMode = 'reward_only';
-        if (deptStrategy === 'full') {
-          safeDeduct = fullSafeDeduct;
-          safeReward = fullSafeReward;
-          safeMode = 'full_instant';
-        } else if (deptStrategy === 'partial' || deptStrategy === 'instant') {
-          safeDeduct = partialSafeDeduct;
-          safeReward = partialSafeReward;
-          safeMode = safeDeduct >= totalGcash ? 'full_instant' : (safeDeduct > 0 ? 'partial_instant' : 'reward_only');
-        }
-
-        const cardApproval = deptEffectiveGross - safeDeduct;
-        const applianceApproval = deptPhoneGross > 0 ? Math.max(0, cardApproval - deptPhoneGross) : cardApproval;
-        const cardDiscount = tier ? Math.floor(applianceApproval * tier.cardDiscountRate) : 0;
-        const finalPerceived = deptEffectiveGross - cardDiscount - totalGcash;
-
-        let jumpTip = null;
-        if (nextTier) {
-          const needMore = nextTier.minSpend - deptEffectiveGross;
-          if (needMore > 0 && needMore <= 1500000) {
-            const nextGcash = getGcashForTier(nextTier);
-            const extraBenefit = (nextGcash - baseGcash) + Math.floor(nextTier.minSpend * nextTier.cardDiscountRate) - cardDiscount;
-            jumpTip = {
-              nextLabel: nextTier.label,
-              needMore,
-              nextGcash,
-              extraBenefit
-            };
-          }
-        }
-
-        return {
-          mode: 'single',
-          applianceGross: deptApplianceGross,
-          phoneGross: deptPhoneGross,
-          effectiveGross: deptEffectiveGross,
-          tierLabel: tier ? tier.label : '구간 미달 (300만 미만)',
-          cardApproval,
-          cardDiscount,
-          baseGcash,
-          bonusGcash,
-          totalGcash,
-          gcash5Year,
-          gcash60Day,
-          safeDeduct,
-          safeReward,
-          safeMode,
-          rewardPlan: {
-            cardApproval: deptEffectiveGross,
-            safeDeduct: 0,
-            safeReward: totalGcash,
-            totalCardDiscount: rewardCardDiscount,
-            finalPerceived: rewardFinalPerceived
-          },
-          partialPlan: {
-            cardApproval: partialCardApproval,
-            safeDeduct: partialSafeDeduct,
-            safeReward: partialSafeReward,
-            totalCardDiscount: partialCardDiscount,
-            finalPerceived: partialFinalPerceived
-          },
-          fullPlan: {
-            cardApproval: fullCardApproval,
-            safeDeduct: fullSafeDeduct,
-            safeReward: fullSafeReward,
-            totalCardDiscount: fullCardDiscount,
-            finalPerceived: fullFinalPerceived
-          },
-          rewardCardApproval: deptEffectiveGross,
-          rewardCardDiscount,
-          rewardFinalPerceived,
-          instantSafeDeduct: partialSafeDeduct,
-          instantSafeReward: partialSafeReward,
-          instantCardApproval: partialCardApproval,
-          instantCardDiscount: partialCardDiscount,
-          instantFinalPerceived: partialFinalPerceived,
-          totalCardDiscount: cardDiscount,
-          finalPerceived,
-          posSteps: [
-            {
-              step: 1,
-              label: '1차 제휴카드 승인 (가전)',
-              amount: applianceApproval,
-              barcodeType: 'appliance',
-              barcodeTail: '907',
-              barcodeBadge: '가전 907',
-              discountRate: tier ? tier.cardDiscountRate : 0,
-              discountAmount: cardDiscount,
-              receiptAmount: Math.max(0, applianceApproval - cardDiscount),
-              rewardRateLabel: tier ? (tier.minSpend >= 5264000 ? `적립 (${Number(deptRewardRate)}%)` : '적립 (6.5%)') : '',
-              note: tier ? `${(tier.cardDiscountRate * 100).toFixed(0)}% 청구할인 [가전 수수료율]` : '청구할인 미적용'
-            },
-            deptPhoneGross > 0 ? {
-              step: '자급제',
-              label: '📱 자급제폰 결제 승인',
-              amount: deptPhoneGross,
-              barcodeType: 'phone',
-              barcodeTail: '606',
-              barcodeBadge: '자급제 606',
-              discountRate: 0,
-              discountAmount: 0,
-              receiptAmount: deptPhoneGross,
-              rewardRateLabel: deptPhoneGcash > 0 ? '적립 (4%)' : '',
-              note: '⚠️ 자급제 전용 수수료율 적용 (가전 바코드 스캔 절대 금지! 100만당 4만 G캐시)'
-            } : null,
-            safeDeduct > 0 ? {
-              step: '선차감',
-              label: 'G캐시 선차감 결제',
-              amount: safeDeduct,
-              barcodeBadge: 'G캐시',
-              discountRate: 0,
-              discountAmount: 0,
-              receiptAmount: safeDeduct,
-              note: '⚡ POS G캐시 현장 결제 차감 (1회 승인)'
-            } : null,
-            safeReward > 0 ? {
-              step: '증정',
-              label: '💰 고객 G캐시 순적립',
-              amount: safeReward,
-              barcodeBadge: '앱 적립',
-              discountRate: 0,
-              discountAmount: 0,
-              receiptAmount: safeReward,
-              note: `백화점 모바일 앱 지급 (${gcash60Day > 0 ? `9.5%이상 60일: ${formatWon(gcash60Day)}` : ''}${gcash60Day > 0 && gcash5Year > 0 ? ' / ' : ''}${gcash5Year > 0 ? `기본 5년: ${formatWon(gcash5Year)}` : ''})`
-            } : null
-          ].filter(Boolean),
-          jumpTip
-        };
-      }
-
-      // 500만 / 1000만 / 1500만 / 2000만 구간 초과 여유분 발생 시: 1인 최적 분할 비기 모드 (400만 / 300만 / 200만 / 100만 구간 지능형 매칭)
-      const step1Tier = mainApplianceTier || DEPT_TIERS[DEPT_TIERS.length - 1];
-      const step1MinSpend = step1Tier.minSpend;
-      const step1Label = step1Tier.label;
-      let step2Approval = 0;
-      let step2Gcash = 0;
-      let step2Label = '';
-      let step2DiscountRate = 0;
-
-      if (deptApplianceGross - step1MinSpend >= 4124000) {
-        // 400만 구간 우선 매칭 (마지노선 4,124,000원 / 3% 청구할인 / 6.5% G캐시 260,000원)
-        step2Approval = 4124000;
-        step2Gcash = 260000;
-        step2Label = '400만';
-        step2DiscountRate = 0.03;
-      } else if (deptApplianceGross - step1MinSpend >= 3093000) {
-        // 300만 구간 매칭 (마지노선 3,093,000원 / 3% 청구할인 / 6.5% G캐시 195,000원)
-        step2Approval = 3093000;
-        step2Gcash = 195000;
-        step2Label = '300만';
-        step2DiscountRate = 0.03;
-      } else if (deptApplianceGross - step1MinSpend >= 2000000) {
-        // 200만 구간 매칭 (2,000,000원 결제 / 청구할인 없음 / 6.5% G캐시 130,000원)
-        step2Approval = 2000000;
-        step2Gcash = 130000;
-        step2Label = '200만';
-        step2DiscountRate = 0;
-      } else if (deptApplianceGross - step1MinSpend >= 1000000) {
-        // 100만 구간 매칭 (1,000,000원 결제 / 청구할인 없음 / 6.5% G캐시 65,000원)
-        step2Approval = 1000000;
-        step2Gcash = 65000;
-        step2Label = '100만';
-        step2DiscountRate = 0;
-      }
-
-      const remainingForStep1And3 = deptApplianceGross - step2Approval;
-      // 1차 카드는 메인 구간 마지노선(step1MinSpend)을 안전하게 넘기며, 5% 청구할인을 받을 수 있도록 자투리 잔여금을 온전히 1차 카드에 배정!
-      let step1Approval = remainingForStep1And3;
-      const step1Gcash = Math.round(step1Tier.targetReceipt * (deptRewardRate / 100));
-
-      let step3Approval = 0;
-      let step3Gcash = 0;
-
-      const totalGcash = step1Gcash + step2Gcash + step3Gcash + deptPhoneGcash;
-
-      // 1) 전부 적립 시뮬레이션
-      const rewardStep1Approval = step1Approval;
-      const rewardStep2Approval = step2Approval;
-      const rewardCardApproval = deptEffectiveGross;
-      const rewardStep1Discount = Math.floor(rewardStep1Approval * 0.05);
-      const rewardStep2Discount = rewardStep2Approval > 0 ? Math.floor(rewardStep2Approval * step2DiscountRate) : 0;
-      const rewardCardDiscount = rewardStep1Discount + rewardStep2Discount;
-      const rewardFinalPerceived = deptEffectiveGross - rewardCardDiscount - totalGcash;
-
-      // 2) 부분 차감 시뮬레이션 (마지노선 방어)
-      const partDeduct3 = Math.min(step3Approval, totalGcash);
-      const partRem = totalGcash - partDeduct3;
-      const partMargin = Math.max(0, step1Approval - step1MinSpend);
-      const partDeduct1 = Math.min(partMargin, partRem);
-      const partialSafeDeduct = partDeduct3 + partDeduct1;
-      const partialSafeReward = totalGcash - partialSafeDeduct;
-      const partStep1Approval = step1Approval - partDeduct1;
-      const partStep2Approval = step2Approval;
-      const partialCardApproval = partStep1Approval + partStep2Approval + (step3Approval - partDeduct3) + deptPhoneGross;
-      const partialStep1Discount = Math.floor(partStep1Approval * 0.05);
-      const partialStep2Discount = partStep2Approval > 0 ? Math.floor(partStep2Approval * step2DiscountRate) : 0;
-      const partialCardDiscount = partialStep1Discount + partialStep2Discount;
-      const partialFinalPerceived = deptEffectiveGross - partialCardDiscount - totalGcash;
-
-      // 3) 전부 차감 시뮬레이션 (G캐시 최대 활용 선차감):
-      // 1차 카드 마지노선(step1MinSpend)과 1차 G캐시(step1Gcash)를 우선 반영한 뒤 남는 잔액으로 달성 가능한 최적 2차 구간(400만/300만/200만/100만)을 매칭하고,
-      // 1차+2차 마지노선을 침범하지 않는 한도 내에서 G캐시를 최대치까지 선차감! (딱 떨어지면 잔여 0원, 초과 시 자투리 G캐시는 앱 적립!)
-      let fullStep2Approval = 0;
-      let fullStep2Discount = 0;
-      let fullStep2Gcash = 0;
-      let fullStep2Label = '';
-      let fullStep2DiscountRate = 0;
-
-      const remainAfterStep1Gcash = (deptApplianceGross - step3Approval) - step1MinSpend - (step1Gcash + deptPhoneGcash);
-
-      if (remainAfterStep1Gcash >= 4124000) {
-        fullStep2Approval = 4124000;
-        fullStep2DiscountRate = 0.03;
-        fullStep2Discount = Math.floor(fullStep2Approval * 0.03);
-        fullStep2Gcash = 260000;
-        fullStep2Label = '400만';
-      } else if (remainAfterStep1Gcash >= 3093000) {
-        fullStep2Approval = 3093000;
-        fullStep2DiscountRate = 0.03;
-        fullStep2Discount = Math.floor(fullStep2Approval * 0.03);
-        fullStep2Gcash = 195000;
-        fullStep2Label = '300만';
-      } else if (remainAfterStep1Gcash >= 2000000) {
-        fullStep2Approval = 2000000;
-        fullStep2DiscountRate = 0;
-        fullStep2Discount = 0;
-        fullStep2Gcash = 130000;
-        fullStep2Label = '200만';
-      } else if (remainAfterStep1Gcash >= 1000000) {
-        fullStep2Approval = 1000000;
-        fullStep2DiscountRate = 0;
-        fullStep2Discount = 0;
-        fullStep2Gcash = 65000;
-        fullStep2Label = '100만';
-      } else {
-        fullStep2Approval = 0;
-        fullStep2DiscountRate = 0;
-        fullStep2Discount = 0;
-        fullStep2Gcash = 0;
-        fullStep2Label = '단독';
-      }
-
-      const fullTotalGcash = step1Gcash + fullStep2Gcash + deptPhoneGcash;
-      // 1차 마지노선(step1MinSpend)과 2차 구간 금액(fullStep2Approval)을 지키는 선에서 최대 차감 가능 한도 계산
-      const maxDeductibleForFull = Math.max(0, (deptApplianceGross - step3Approval) - step1MinSpend - fullStep2Approval);
-      const fullSafeDeduct = Math.min(fullTotalGcash, maxDeductibleForFull);
-      const fullSafeReward = Math.max(0, fullTotalGcash - fullSafeDeduct);
-
-      // 1차 카드 승인: 전체 가전 원금에서 2차 승인액과 실제 선차감된 G캐시(fullSafeDeduct)를 뺀 금액 (마지노선 이상 보장!)
-      const fullStep1Approval = Math.max(0, (deptApplianceGross - fullStep2Approval) - fullSafeDeduct);
-      const fullStep1Discount = Math.floor(fullStep1Approval * 0.05);
-      const fullTotalCardDiscount = fullStep1Discount + fullStep2Discount;
-      const fullCardApproval = fullStep1Approval + fullStep2Approval + deptPhoneGross;
-      const fullFinalPerceived = deptEffectiveGross - fullTotalCardDiscount - fullTotalGcash;
-      const fullDeduct1 = fullSafeDeduct;
-      const fullDeduct2 = 0;
-      const fullDeduct3 = 0;
-
-      // 현재 선택된 전략에 따른 active 값
-      let deduct1 = 0;
-      let deduct2 = 0;
-      let deduct3 = 0;
-      let safeDeduct = 0;
-      let safeReward = totalGcash;
-      let safeMode = 'reward_only';
-      let activeTotalGcash = totalGcash;
-      let activeStep2Gcash = step2Gcash;
-      let activeStep2Label = step2Label || '100만';
-      let activeStep2DiscountRate = step2DiscountRate;
-      let activeStep1Discount = 0;
-      let activeStep2Discount = 0;
-      let activeTotalCardDiscount = 0;
-      let activeFinalPerceived = 0;
-      let activeStep1ActualApproval = 0;
-      let activeStep2ActualApproval = 0;
-      let activeStep3ActualApproval = 0;
-      let activeCardApproval = 0;
-
-      if (deptStrategy === 'full') {
-        deduct1 = fullDeduct1;
-        deduct2 = fullDeduct2;
-        deduct3 = fullDeduct3;
-        safeDeduct = fullSafeDeduct;
-        safeReward = fullSafeReward;
-        safeMode = 'full_instant';
-        activeTotalGcash = fullTotalGcash;
-        activeStep2Gcash = fullStep2Gcash;
-        activeStep2Label = fullStep2Label;
-        activeStep2DiscountRate = fullStep2DiscountRate;
-        activeStep1ActualApproval = fullStep1Approval;
-        activeStep2ActualApproval = fullStep2Approval;
-        activeStep3ActualApproval = 0;
-        activeCardApproval = fullCardApproval;
-        activeStep1Discount = fullStep1Discount;
-        activeStep2Discount = fullStep2Discount;
-        activeTotalCardDiscount = fullTotalCardDiscount;
-        activeFinalPerceived = fullFinalPerceived;
-      } else if (deptStrategy === 'partial' || deptStrategy === 'instant') {
-        deduct1 = partDeduct1;
-        deduct2 = 0;
-        deduct3 = partDeduct3;
-        safeDeduct = partialSafeDeduct;
-        safeReward = partialSafeReward;
-        safeMode = safeDeduct >= totalGcash ? 'full_instant' : (safeDeduct > 0 ? 'partial_instant' : 'reward_only');
-        activeTotalGcash = totalGcash;
-        activeStep2Gcash = step2Gcash;
-        activeStep2Label = step2Label || '100만';
-        activeStep2DiscountRate = step2DiscountRate;
-        activeStep1ActualApproval = partStep1Approval;
-        activeStep2ActualApproval = partStep2Approval;
-        activeStep3ActualApproval = step3Approval - partDeduct3;
-        activeCardApproval = partialCardApproval;
-        activeStep1Discount = partialStep1Discount;
-        activeStep2Discount = partialStep2Discount;
-        activeTotalCardDiscount = partialCardDiscount;
-        activeFinalPerceived = partialFinalPerceived;
-      } else {
-        // reward (전액 적립)
-        deduct1 = 0;
-        deduct2 = 0;
-        deduct3 = 0;
-        safeDeduct = 0;
-        safeReward = totalGcash;
-        safeMode = 'reward_only';
-        activeTotalGcash = totalGcash;
-        activeStep2Gcash = step2Gcash;
-        activeStep2Label = step2Label || '100만';
-        activeStep2DiscountRate = step2DiscountRate;
-        activeStep1ActualApproval = rewardStep1Approval;
-        activeStep2ActualApproval = rewardStep2Approval;
-        activeStep3ActualApproval = step3Approval;
-        activeCardApproval = rewardCardApproval;
-        activeStep1Discount = rewardStep1Discount;
-        activeStep2Discount = rewardStep2Discount;
-        activeTotalCardDiscount = rewardCardDiscount;
-        activeFinalPerceived = rewardFinalPerceived;
-      }
-
-      const step1ActualApproval = activeStep1ActualApproval;
-      const step2ActualApproval = activeStep2ActualApproval;
-      const step3ActualApproval = activeStep3ActualApproval;
-      const cardApproval = activeCardApproval;
-      const step1Discount = activeStep1Discount;
-      const step2Discount = activeStep2Discount;
-      const totalCardDiscount = activeTotalCardDiscount;
-      const finalPerceived = activeFinalPerceived;
-      const currentGcash = activeTotalGcash;
-
-      // 유효기간 분리 (1인 분할: 1차 500만 이상 9.5% 이상 우대 사은은 전부 60일, 2차/3차 기본 6.5% 및 자급제는 5년)
-      const gcash60Day = deptRewardRate >= 9.5 ? step1Gcash : 0;
-      const gcash5Year = Math.max(0, currentGcash - gcash60Day);
-
-      let jumpTip = null;
-      const jumpTarget = step1MinSpend + 5264000;
-      if (deptEffectiveGross < jumpTarget && (jumpTarget - deptEffectiveGross) <= 1000000) {
-        jumpTip = {
-          needMore: jumpTarget - deptEffectiveGross,
-          message: `단 ${(jumpTarget - deptEffectiveGross).toLocaleString()}원만 추가 시 상위 우대 구간 동시 점프! G캐시 폭증!`
-        };
-      }
-
+    const buildScenario = (D) => {
+      const safeD = Math.max(0, Math.min(D, A));
+      const C = Math.max(0, A - safeD);
+      const plan = C > 0 ? galleriaBestSplit(C, ratePm, cards) : [];
+      const disc = sumField(plan, 'disc');
+      const sa = sumField(plan, 'sa');
+      const bonus = galleriaBonusFor(safeD, sa);
+      const totalGcash = sa + bonus + jben;
+      const gcash60Day = plan.reduce((acc, x) => acc + (x.tier >= 5 && x.saRate >= 95 ? x.sa : 0), 0);
+      const gcash5Year = Math.max(0, totalGcash - gcash60Day);
+      const applLeft = Math.max(0, sa + bonus - safeD);
+      const safeReward = applLeft + jben;
+      const cardApproval = C + S;
+      const out = cardApproval - disc;
+      const finalPerceived = P - disc - totalGcash;
+      const tierSummary = plan.length > 0
+        ? plan.filter((x) => x.tier > 0).map((x) => `${x.tier}백`).join(' + ') || '구간 미달'
+        : (S > 0 ? '자급제 단독' : '구간 미달');
       return {
-        mode: '1person_3split',
-        applianceGross: deptApplianceGross,
-        phoneGross: deptPhoneGross,
-        effectiveGross: deptEffectiveGross,
-        tierLabel: `${step1Label}${activeStep2Gcash > 0 ? ` + ${activeStep2Label}` : ''}`,
-        step1Label,
-        step1MinSpend,
-        step1Approval: step1ActualApproval,
-        step1BaseApproval: step1Approval,
-        step1Discount,
-        step1Gcash,
-        step2Approval: step2ActualApproval,
-        step2BaseApproval: step2Approval,
-        step2Discount,
-        step2Gcash: activeStep2Gcash,
-        step2Label: activeStep2Label,
-        step3Approval: step3ActualApproval,
-        step3BaseApproval: step3Approval,
-        step3Gcash,
-        totalCardDiscount,
-        totalGcash: currentGcash,
-        gcash5Year,
-        gcash60Day,
-        safeDeduct,
-        safeReward,
-        safeMode,
-        deduct1,
-        deduct2,
-        deduct3,
+        plan,
         cardApproval,
-        rewardPlan: {
-          cardApproval: rewardCardApproval,
-          safeDeduct: 0,
-          safeReward: totalGcash,
-          totalGcash: totalGcash,
-          step1Label,
-          step2Label: step2Label || '100만',
-          step2Gcash: step2Gcash,
-          totalCardDiscount: rewardCardDiscount,
-          finalPerceived: rewardFinalPerceived
-        },
-        partialPlan: {
-          cardApproval: partialCardApproval,
-          safeDeduct: partialSafeDeduct,
-          safeReward: partialSafeReward,
-          totalGcash: totalGcash,
-          step1Label,
-          step2Label: step2Label || '100만',
-          step2Gcash: step2Gcash,
-          totalCardDiscount: partialCardDiscount,
-          finalPerceived: partialFinalPerceived
-        },
-        fullPlan: {
-          cardApproval: fullCardApproval,
-          safeDeduct: fullSafeDeduct,
-          safeReward: fullSafeReward,
-          totalGcash: fullTotalGcash,
-          step1Label,
-          step2Label: fullStep2Label || '단독',
-          step2Gcash: fullStep2Gcash,
-          totalCardDiscount: fullTotalCardDiscount,
-          finalPerceived: fullFinalPerceived
-        },
-        rewardCardApproval,
-        rewardCardDiscount,
-        rewardFinalPerceived,
-        instantSafeDeduct: partialSafeDeduct,
-        instantSafeReward: partialSafeReward,
-        instantCardApproval: partialCardApproval,
-        instantCardDiscount: partialCardDiscount,
-        instantFinalPerceived: partialFinalPerceived,
+        totalCardDiscount: disc,
+        baseGcash: sa + jben,
+        sa,
+        bonus,
+        jben,
+        totalGcash,
+        gcash60Day,
+        gcash5Year,
+        safeDeduct: safeD,
+        applLeft,
+        safeReward,
+        out,
         finalPerceived,
-        posSteps: [
-          {
-            step: 1,
-            label: '1차 제휴카드 결제 (가전)',
-            amount: step1ActualApproval,
-            barcodeType: 'appliance',
-            barcodeTail: '907',
-            barcodeBadge: '가전 907',
-            discountRate: 0.05,
-            discountAmount: step1Discount,
-            receiptAmount: Math.max(0, step1ActualApproval - step1Discount),
-            rewardRateLabel: `적립 (${Number(deptRewardRate)}%)`,
-            note: `5% 청구할인 + ${deptRewardRate}% 우대 사은 (${step1Label} 구간 사수)${deduct1 > 0 ? ` [자투리 합산 및 G캐시 ${formatWon(deduct1)} 선차감 반영]` : ''}`
-          },
-          step2ActualApproval > 0 ? {
-            step: 2,
-            label: '2차 제휴카드 결제 (가전)',
-            amount: step2ActualApproval,
-            barcodeType: 'appliance',
-            barcodeTail: '907',
-            barcodeBadge: '가전 907',
-            discountRate: activeStep2DiscountRate,
-            discountAmount: step2Discount,
-            receiptAmount: Math.max(0, step2ActualApproval - step2Discount),
-            rewardRateLabel: activeStep2Gcash > 0 ? '적립 (6.5%)' : '',
-            note: activeStep2DiscountRate > 0
-              ? `3% 청구할인 + 6.5% 일반 사은 (${activeStep2Label} 구간: ${formatWon(activeStep2Gcash)})${deduct2 > 0 ? ` [G캐시 ${formatWon(deduct2)} 선차감]` : ''} [가전 수수료율]`
-              : `300만 미만 청구할인 미대상 (0원) + 6.5% 사은 (${activeStep2Label} ${formatWon(step2ActualApproval)} 결제: 사은 ${formatWon(activeStep2Gcash)} 챙김) [가전 수수료율]`
-          } : null,
-          step3ActualApproval > 0 ? {
-            step: 3,
-            label: '3차 일반/카드 결제 (가전)',
-            amount: step3ActualApproval,
-            barcodeType: 'appliance',
-            barcodeTail: '907',
-            barcodeBadge: '가전 907',
-            discountRate: 0,
-            discountAmount: 0,
-            receiptAmount: step3ActualApproval,
-            rewardRateLabel: step3Gcash > 0 ? '적립 (6.5%)' : '',
-            note: step3Gcash > 0 ? '6.5% 일반 사은 (100만 단위) [가전 수수료율]' : '가전 자투리 결제'
-          } : null,
-          deptPhoneGross > 0 ? {
-            step: '자급제',
-            label: '📱 자급제폰 단독 승인',
-            amount: deptPhoneGross,
-            barcodeType: 'phone',
-            barcodeTail: '606',
-            barcodeBadge: '자급제 606',
-            discountRate: 0,
-            discountAmount: 0,
-            receiptAmount: deptPhoneGross,
-            rewardRateLabel: deptPhoneGcash > 0 ? '적립 (4%)' : '',
-            note: '⚠️ 자급제 전용 수수료율 적용 (가전 바코드 스캔 절대 금지! 100만당 4만 G캐시)'
-          } : null,
-          safeDeduct > 0 ? {
-            step: '선차감',
-            label: deptStrategy === 'full' ? '⚡ G캐시 전액 올인 선차감' : '⚡ G캐시 안전 선차감 결제',
-            amount: safeDeduct,
-            barcodeBadge: 'G캐시',
-            discountRate: 0,
-            discountAmount: 0,
-            receiptAmount: safeDeduct,
-            note: `결제 시 G캐시 즉시 차감 (${deptStrategy === 'full' ? 'G캐시 0원 올인 차감: ' : '마지노선 사수: '}1차 ${formatWon(deduct1)}${deduct2 > 0 ? ` + 2차 ${formatWon(deduct2)}` : ''}${deduct3 > 0 ? ` + 3차 ${formatWon(deduct3)}` : ''})`
-          } : null,
-          safeReward > 0 ? {
-            step: '증정',
-            label: safeDeduct > 0 ? '💰 고객 잔여 순적립 G캐시' : '💰 고객 최종 순적립 G캐시',
-            amount: safeReward,
-            barcodeBadge: '앱 적립',
-            discountRate: 0,
-            discountAmount: 0,
-            receiptAmount: safeReward,
-            note: `백화점 모바일 앱 지급 (${gcash60Day > 0 ? `9.5%이상 60일: ${formatWon(gcash60Day)}` : ''}${gcash60Day > 0 && gcash5Year > 0 ? ' / ' : ''}${gcash5Year > 0 ? `기본 5년: ${formatWon(gcash5Year)}` : ''})`
-          } : null
-        ].filter(Boolean),
-        jumpTip
+        totalBenefit: P - finalPerceived,
+        tierSummary
       };
+    };
+
+    const okFor = (D) => {
+      if (D < 0 || D > A) return null;
+      const r = buildScenario(D);
+      return D <= r.sa + r.bonus ? r : null;
+    };
+
+    // 1) 전액 적립 (D = 0)
+    const rewardPlan = buildScenario(0);
+
+    // 구간 맞춤 추천 자투리: 큰 결제에서 구간 마지노선을 넘겨 남는 금액
+    const mainItem = rewardPlan.plan[0];
+    let fitValue = mainItem && mainItem.tier ? mainItem.p - galleriaNeedFor(mainItem.tier) : 0;
+    if (fitValue <= 0 || !okFor(fitValue)) fitValue = 0;
+
+    // 2) 부분 차감 (사용자 직접 입력값 우선, 미입력 시 구간 맞춤 추천 자투리 자동 적용 · 구간 붕괴 방지 재검증)
+    const rawPartialInput = deptPartialUse !== '' && deptPartialUse !== null && deptPartialUse !== undefined
+      ? Math.max(0, Number(String(deptPartialUse).replace(/[^\d]/g, '')) || 0)
+      : null;
+    const partialWant = rawPartialInput !== null ? Math.min(rawPartialInput, A) : fitValue;
+    let partialPlan = rewardPlan;
+    if (partialWant > 0) {
+      let found = okFor(partialWant);
+      if (!found) {
+        for (let d = Math.floor(partialWant / 1000) * 1000; !found && d > 0; d -= 1000) {
+          found = okFor(d);
+        }
+      }
+      partialPlan = found || rewardPlan;
+    }
+    const partialClamped = rawPartialInput !== null && rawPartialInput > partialPlan.safeDeduct;
+
+    // 3) 전액 차감 (가전 사은 + G캐시 사용 추가적립까지 최대 활용 · 구간 붕괴 방지 재검증)
+    let fullPlan = rewardPlan;
+    const fullWant = Math.min(A, rewardPlan.sa + galleriaBonusFor(rewardPlan.sa, rewardPlan.sa) + 300000);
+    if (fullWant > 0) {
+      let foundFull = null;
+      for (let d = Math.floor(fullWant / 1000) * 1000; !foundFull && d > 0; d -= 1000) {
+        foundFull = okFor(d);
+      }
+      fullPlan = foundFull || rewardPlan;
     }
 
-    // 2인 2카드 분할
-    const ratio = Math.max(10, Math.min(90, deptSplitSlider)) / 100;
-    const card1Amount = Math.round((deptApplianceGross * ratio) / 10000) * 10000;
-    const card2Amount = deptApplianceGross - card1Amount;
+    // 현재 선택 전략
+    const active = deptStrategy === 'full'
+      ? fullPlan
+      : (deptStrategy === 'partial' || deptStrategy === 'instant')
+        ? partialPlan
+        : rewardPlan;
 
-    const { matched: t1 } = getTierForAmount(card1Amount);
-    const { matched: t2, nextTier: t2Next } = getTierForAmount(card2Amount);
+    // 같은 금액의 5백 미만 구간 맞춤 결제는 한 줄로 묶기 (화면 표시용)
+    const groupedPlanItems = [];
+    active.plan.forEach((x) => {
+      const last = groupedPlanItems[groupedPlanItems.length - 1];
+      if (last && x.kind === 'sub' && last.kind === 'sub' && last.p === x.p) {
+        last.count += 1;
+        last.totalP += x.p;
+        last.totalDisc += x.disc;
+        last.totalSa += x.sa;
+      } else {
+        groupedPlanItems.push({ ...x, count: 1, totalP: x.p, totalDisc: x.disc, totalSa: x.sa });
+      }
+    });
 
-    const c1Gcash = getGcashForTier(t1);
-    const c2Gcash = getGcashForTier(t2);
-
-    const totalGcash = c1Gcash + c2Gcash + deptPhoneGcash;
-
-    // 유효기간 분리 (2인 2카드: 500만 이상 9.5% 이상 사은은 전부 60일, 400만 이하 기본 6.5% 및 자급제는 5년)
-    const c1_60Day = (t1 && t1.minSpend >= 5264000 && deptRewardRate >= 9.5) ? c1Gcash : 0;
-    const c2_60Day = (t2 && t2.minSpend >= 5264000 && deptRewardRate >= 9.5) ? c2Gcash : 0;
-    const gcash60Day = c1_60Day + c2_60Day;
-    const gcash5Year = Math.max(0, totalGcash - gcash60Day);
-
-    // 1) 전부 적립 시뮬레이션
-    const rewardCardApproval = deptEffectiveGross;
-    const rewardC1Discount = t1 ? Math.floor(card1Amount * t1.cardDiscountRate) : 0;
-    const rewardC2Discount = t2 ? Math.floor(card2Amount * t2.cardDiscountRate) : 0;
-    const rewardCardDiscount = rewardC1Discount + rewardC2Discount;
-    const rewardFinalPerceived = deptEffectiveGross - rewardCardDiscount - totalGcash;
-
-    // 2) 부분 차감 시뮬레이션 (마지노선 방어)
-    const compM2 = t2 ? Math.max(0, card2Amount - t2.minSpend) : card2Amount;
-    const compM1 = t1 ? Math.max(0, card1Amount - t1.minSpend) : card1Amount;
-    const compCd2 = Math.min(compM2, totalGcash);
-    const compCd1 = Math.min(compM1, totalGcash - compCd2);
-    const partialSafeDeduct = compCd2 + compCd1;
-    const partialSafeReward = totalGcash - partialSafeDeduct;
-    const partCard1Actual = card1Amount - compCd1;
-    const partCard2Actual = card2Amount - compCd2;
-    const partialCardApproval = partCard1Actual + partCard2Actual + deptPhoneGross;
-    const partialC1Discount = t1 ? Math.floor(partCard1Actual * t1.cardDiscountRate) : 0;
-    const partialC2Discount = t2 ? Math.floor(partCard2Actual * t2.cardDiscountRate) : 0;
-    const partialCardDiscount = partialC1Discount + partialC2Discount;
-    const partialFinalPerceived = deptEffectiveGross - partialCardDiscount - totalGcash;
-
-    // 3) 전부 차감 시뮬레이션 (G캐시 0원 올인)
-    let fullC2Deduct = compCd2;
-    let fullC1Deduct = compCd1;
-    let fullRem = totalGcash - (fullC2Deduct + fullC1Deduct);
-    if (fullRem > 0) {
-      const extra2 = Math.min(card2Amount - fullC2Deduct, fullRem);
-      fullC2Deduct += extra2;
-      fullRem -= extra2;
-    }
-    if (fullRem > 0) {
-      fullC1Deduct += fullRem;
-      fullRem = 0;
-    }
-    const fullSafeDeduct = totalGcash;
-    const fullSafeReward = 0;
-    const fullCard1Actual = card1Amount - fullC1Deduct;
-    const fullCard2Actual = card2Amount - fullC2Deduct;
-    const fullCardApproval = fullCard1Actual + fullCard2Actual + deptPhoneGross;
-    const fullC1Discount = t1 ? Math.floor(fullCard1Actual * t1.cardDiscountRate) : 0;
-    const fullC2Discount = t2 ? Math.floor(fullCard2Actual * t2.cardDiscountRate) : 0;
-    const fullCardDiscount = fullC1Discount + fullC2Discount;
-    const fullFinalPerceived = deptEffectiveGross - fullCardDiscount - totalGcash;
-
-    // 현재 선택된 전략에 따른 active 값
-    let c1Deduct = 0;
-    let c2Deduct = 0;
-    let safeDeduct = 0;
-    let safeReward = totalGcash;
-    let safeMode = 'reward_only';
-
-    if (deptStrategy === 'full') {
-      c1Deduct = fullC1Deduct;
-      c2Deduct = fullC2Deduct;
-      safeDeduct = fullSafeDeduct;
-      safeReward = fullSafeReward;
-      safeMode = 'full_instant';
-    } else if (deptStrategy === 'partial' || deptStrategy === 'instant') {
-      c1Deduct = compCd1;
-      c2Deduct = compCd2;
-      safeDeduct = partialSafeDeduct;
-      safeReward = partialSafeReward;
-      safeMode = safeDeduct >= totalGcash ? 'full_instant' : (safeDeduct > 0 ? 'partial_instant' : 'reward_only');
-    }
-
-    const card1Actual = card1Amount - c1Deduct;
-    const card2Actual = card2Amount - c2Deduct;
-    const cardApproval = card1Actual + card2Actual + deptPhoneGross;
-
-    // 실제 카드 승인액에 대한 카드사 청구할인 계산
-    const c1Discount = t1 ? Math.floor(card1Actual * t1.cardDiscountRate) : 0;
-    const c2Discount = t2 ? Math.floor(card2Actual * t2.cardDiscountRate) : 0;
-    const totalCardDiscount = c1Discount + c2Discount;
-    const finalPerceived = deptEffectiveGross - totalCardDiscount - totalGcash;
-
-    let jumpTip = null;
-    if (t2Next) {
-      const needMore = t2Next.minSpend - card2Amount;
-      if (needMore > 0 && needMore <= 1000000) {
-        const nextGcash = getGcashForTier(t2Next);
-        const extraGcash = nextGcash - c2Gcash;
-        jumpTip = {
-          card: '신부 카드',
-          nextLabel: t2Next.label,
-          needMore,
-          extraGcash
-        };
+    // 유리/불리 비교 배지 (전액 적립 대비 / 한 번에 결제 대비)
+    const oneShot = A > 0 ? galleriaCalcOne(A, ratePm, 'A', 'main') : { total: 0 };
+    let vsInfo = null;
+    if (active.safeDeduct > 0) {
+      const diff = active.finalPerceived - rewardPlan.finalPerceived;
+      if (diff < 0) {
+        vsInfo = { tone: 'good', label: `▲ 유리 +${formatWon(-diff)}`, sub: '전액 적립 대비' };
+      } else if (diff > 0) {
+        vsInfo = { tone: 'bad', label: `▼ 불리 -${formatWon(diff)}`, sub: '전액 적립 대비' };
+      } else {
+        vsInfo = { tone: 'flat', label: '전액 적립과 혜택 동일', sub: '' };
+      }
+    } else if (active.plan.length > 1) {
+      const gain = (active.totalBenefit - jben) - oneShot.total;
+      if (gain > 0) {
+        vsInfo = { tone: 'good', label: `▲ 유리 +${formatWon(gain)}`, sub: '한 번에 결제 대비' };
       }
     }
+
+    // 다음 사은구간 부족액 (자급제 제외 가전 금액 A 기준 · 추가 시 실제 늘어나는 혜택 총액)
+    let nextTierInfo = null;
+    let jumpTip = null;
+    if (A > 0) {
+      let nt = 0;
+      for (let i = 0; i < GALLERIA_TIERS.length; i++) {
+        if (galleriaNeedFor(GALLERIA_TIERS[i]) > A) {
+          nt = GALLERIA_TIERS[i];
+          break;
+        }
+      }
+      if (!nt) {
+        nextTierInfo = { isMax: true, label: '최고 사은구간(20백)을 쓸 수 있는 금액입니다.' };
+      } else {
+        const gap = galleriaNeedFor(nt) - A;
+        const bestTotalAt = (amt) => sumField(galleriaBestSplit(amt, ratePm, cards), 'total');
+        const extraBenefit = Math.max(0, bestTotalAt(A + gap) - bestTotalAt(A));
+        const nextRate = nt >= 5 ? (ratePm / 10) : 6.5;
+        nextTierInfo = {
+          isMax: false,
+          tier: nt,
+          nextLabel: `${nt}백`,
+          needMore: gap,
+          nextRate,
+          extraBenefit,
+          isNear: gap <= 1000000
+        };
+        if (gap <= 1500000) {
+          jumpTip = {
+            nextLabel: `${nt}백`,
+            needMore: gap,
+            extraBenefit,
+            message: `다음 사은구간 [${nt}백]까지 ${formatWon(gap)} 부족${S > 0 ? ' (자급제 제외 가전 금액 기준)' : ''} — 더 결제하면 혜택 +${formatWon(extraBenefit)} (사은 ${nextRate.toFixed(1)}%)`
+          };
+        }
+      }
+    }
+
+    // POS 단계별 결제 지시서 생성 (가전 → 자급제 → G캐시 선차감 ①/② → 잔여 앱 적립)
+    const many = active.plan.length > 1;
+    const posSteps = [];
+    active.plan.forEach((x, idx) => {
+      const cardTag = cards === 2 && x.kind !== 'sub' ? `카드 ${x.card} · ` : '';
+      let stepDesc = '';
+      if (!many) stepDesc = S > 0 ? '가전 결제' : '한 번에 결제';
+      else if (x.kind === 'sub') stepDesc = `${x.tier}백 구간 맞춤${cards === 2 ? ' (카드 A/B)' : ''}`;
+      else if (x.kind === 'main') stepDesc = `${cardTag}큰 구간 ${x.tier}백`;
+      else stepDesc = `${cardTag}나머지 결제`;
+      const saRateStr = (x.saRate / 10).toFixed(1);
+      posSteps.push({
+        step: idx + 1,
+        label: `${idx + 1}차 제휴카드 결제 (${stepDesc})`,
+        amount: x.p,
+        barcodeType: 'appliance',
+        barcodeTail: '907',
+        barcodeBadge: '가전 907',
+        discountRate: x.d / 100,
+        discountAmount: x.disc,
+        receiptAmount: x.after,
+        rewardRateLabel: x.tier ? `적립 (${saRateStr}%)` : '',
+        note: `${x.d > 0 ? `${x.d}% 청구할인` : '청구할인 미적용'} + ${x.tier ? `${x.tier}백 구간 (${saRateStr}% 사은 ${formatWon(x.sa)})` : '구간 미달'} [가전 수수료율]`
+      });
+    });
+
+    if (S > 0) {
+      const phoneRateStr = (deptPhoneRatePermille / 10).toFixed(1);
+      posSteps.push({
+        step: '자급제',
+        label: '📱 자급제폰 단독 승인',
+        amount: S,
+        barcodeType: 'phone',
+        barcodeTail: '606',
+        barcodeBadge: '자급제 606',
+        discountRate: 0,
+        discountAmount: 0,
+        receiptAmount: S,
+        rewardRateLabel: jben > 0 ? `적립 (${phoneRateStr}%)` : '',
+        note: `⚠️ 자급제 전용 수수료율 적용 (가전 바코드 스캔 금지! 100만당 ${phoneRateStr}% → ${formatWon(jben)})`
+      });
+    }
+
+    if (active.safeDeduct > 0) {
+      const d1 = Math.min(active.safeDeduct, active.sa);
+      const d2 = active.safeDeduct - d1;
+      posSteps.push({
+        step: d2 > 0 ? '선차감①' : '선차감',
+        label: d2 > 0 ? '⚡ G캐시 사용 결제 (마지막 ①)' : (deptStrategy === 'full' ? '⚡ G캐시 전액 선차감 결제' : '⚡ G캐시 부분 선차감 결제'),
+        amount: d1,
+        barcodeBadge: 'G캐시',
+        discountRate: 0,
+        discountAmount: 0,
+        receiptAmount: d1,
+        note: `적립된 G캐시 현장 차감 (카드 결제 없음)${active.bonus > 0 ? ` · 100만당 6.5만 → +${formatWon(active.bonus)} 추가 적립!` : ''}`
+      });
+      if (d2 > 0) {
+        posSteps.push({
+          step: '선차감②',
+          label: '⚡ G캐시 추가 적립분 사용 ②',
+          amount: d2,
+          barcodeBadge: 'G캐시 ②',
+          discountRate: 0,
+          discountAmount: 0,
+          receiptAmount: d2,
+          note: `방금 추가 적립된 G캐시 ${formatWon(active.bonus)} 중 ${formatWon(d2)} 이어서 차감 (카드 결제 없음)`
+        });
+      }
+    }
+
+    if (active.safeReward > 0) {
+      const noteParts = [];
+      if (active.gcash60Day > 0) noteParts.push(`9.5%↑ 60일: ${formatWon(active.gcash60Day)}`);
+      if (active.gcash5Year > 0) noteParts.push(`기본·추가·자급제 5년: ${formatWon(active.gcash5Year)}`);
+      if (active.bonus > 0) noteParts.push(`사용 추가적립 +${formatWon(active.bonus)} 포함`);
+      posSteps.push({
+        step: '증정',
+        label: active.safeDeduct > 0 ? '💰 고객 잔여 순적립 G캐시' : '💰 고객 최종 순적립 G캐시',
+        amount: active.safeReward,
+        barcodeBadge: '앱 적립',
+        discountRate: 0,
+        discountAmount: 0,
+        receiptAmount: active.safeReward,
+        note: `백화점 모바일 앱 지급 (${noteParts.join(' / ')})`
+      });
+    }
+
+    const safeMode = active.safeDeduct <= 0
+      ? 'reward_only'
+      : (active.applLeft <= 0 ? 'full_instant' : 'partial_instant');
 
     return {
-      mode: '2person_2cards',
-      applianceGross: deptApplianceGross,
-      phoneGross: deptPhoneGross,
-      effectiveGross: deptEffectiveGross,
-      card1Amount: card1Actual,
-      card1BaseAmount: card1Amount,
-      card1Tier: t1 ? t1.label : '미달',
-      card1Discount: c1Discount,
-      card1Gcash: c1Gcash,
-      card2Amount: card2Actual,
-      card2BaseAmount: card2Amount,
-      card2Tier: t2 ? t2.label : '미달',
-      card2Discount: c2Discount,
-      card2Gcash: c2Gcash,
-      totalCardDiscount,
-      totalGcash,
-      gcash5Year,
-      gcash60Day,
-      safeDeduct,
-      safeReward,
+      mode: cards === 2 ? '2person_dp' : (active.plan.length > 1 ? '1person_dp' : 'single'),
+      applianceGross: A,
+      phoneGross: S,
+      effectiveGross: P,
+      tierLabel: active.tierSummary,
+      planItems: active.plan,
+      groupedPlanItems,
+      fitValue,
+      partialRequestedUse: rawPartialInput,
+      partialClamped,
+      phoneGcash: jben,
+      phoneRate: deptPhoneRatePermille / 10,
+      cardApproval: active.cardApproval,
+      cardDiscount: active.totalCardDiscount,
+      totalCardDiscount: active.totalCardDiscount,
+      baseGcash: active.baseGcash,
+      bonusGcash: active.bonus,
+      totalGcash: active.totalGcash,
+      gcash60Day: active.gcash60Day,
+      gcash5Year: active.gcash5Year,
+      safeDeduct: active.safeDeduct,
+      applLeft: active.applLeft,
+      safeReward: active.safeReward,
       safeMode,
-      c1Deduct,
-      c2Deduct,
-      cardApproval,
-      rewardPlan: {
-        cardApproval: rewardCardApproval,
-        safeDeduct: 0,
-        safeReward: totalGcash,
-        totalCardDiscount: rewardCardDiscount,
-        finalPerceived: rewardFinalPerceived
-      },
-      partialPlan: {
-        cardApproval: partialCardApproval,
-        safeDeduct: partialSafeDeduct,
-        safeReward: partialSafeReward,
-        totalCardDiscount: partialCardDiscount,
-        finalPerceived: partialFinalPerceived
-      },
-      fullPlan: {
-        cardApproval: fullCardApproval,
-        safeDeduct: fullSafeDeduct,
-        safeReward: fullSafeReward,
-        totalCardDiscount: fullCardDiscount,
-        finalPerceived: fullFinalPerceived
-      },
-      rewardCardApproval,
-      rewardCardDiscount,
-      rewardFinalPerceived,
-      instantSafeDeduct: partialSafeDeduct,
-      instantSafeReward: partialSafeReward,
-      instantCardApproval: partialCardApproval,
-      instantCardDiscount: partialCardDiscount,
-      instantFinalPerceived: partialFinalPerceived,
-      finalPerceived,
-      posSteps: [
-        {
-          step: 1,
-          label: '1번 카드 승인 (신랑 - 가전)',
-          amount: card1Actual,
-          barcodeType: 'appliance',
-          barcodeTail: '907',
-          barcodeBadge: '가전 907',
-          discountRate: t1 ? t1.cardDiscountRate : 0,
-          discountAmount: c1Discount,
-          receiptAmount: Math.max(0, card1Actual - c1Discount),
-          rewardRateLabel: t1 ? (t1.minSpend >= 5264000 ? `적립 (${Number(deptRewardRate)}%)` : '적립 (6.5%)') : '',
-          note: t1 ? `${t1.label} 구간 (${(t1.cardDiscountRate * 100).toFixed(0)}% 청구할인 + 우대 G캐시)${c1Deduct > 0 ? ` [G캐시 ${formatWon(c1Deduct)} 선차감]` : ''} [가전 수수료율]` : '구간 미달'
-        },
-        {
-          step: 2,
-          label: '2번 카드 승인 (신부 - 가전)',
-          amount: card2Actual,
-          barcodeType: 'appliance',
-          barcodeTail: '907',
-          barcodeBadge: '가전 907',
-          discountRate: t2 ? t2.cardDiscountRate : 0,
-          discountAmount: c2Discount,
-          receiptAmount: Math.max(0, card2Actual - c2Discount),
-          rewardRateLabel: t2 ? (t2.minSpend >= 5264000 ? `적립 (${Number(deptRewardRate)}%)` : '적립 (6.5%)') : '',
-          note: t2 ? `${t2.label} 구간 (${(t2.cardDiscountRate * 100).toFixed(0)}% 청구할인 + 우대 G캐시)${c2Deduct > 0 ? ` [G캐시 ${formatWon(c2Deduct)} 선차감]` : ''} [가전 수수료율]` : '구간 미달'
-        },
-        deptPhoneGross > 0 ? {
-          step: '자급제',
-          label: '📱 자급제폰 단독 승인',
-          amount: deptPhoneGross,
-          barcodeType: 'phone',
-          barcodeTail: '606',
-          barcodeBadge: '자급제 606',
-          discountRate: 0,
-          discountAmount: 0,
-          receiptAmount: deptPhoneGross,
-          rewardRateLabel: deptPhoneGcash > 0 ? '적립 (4%)' : '',
-          note: '⚠️ 자급제 전용 수수료율 적용 (가전 바코드 스캔 절대 금지! 100만당 4만 G캐시)'
-        } : null,
-        safeDeduct > 0 ? {
-          step: '선차감',
-          label: '⚡ G캐시 즉시 선차감 결제',
-          amount: safeDeduct,
-          barcodeBadge: 'G캐시',
-          discountRate: 0,
-          discountAmount: 0,
-          receiptAmount: safeDeduct,
-          note: `결제 시 G캐시 즉시 차감 (마지노선 사수: 1번 ${formatWon(c1Deduct)} / 2번 ${formatWon(c2Deduct)})`
-        } : null,
-        safeReward > 0 ? {
-          step: '증정',
-          label: safeDeduct > 0 ? '💰 고객 잔여 순적립 G캐시' : '💰 고객 최종 순적립 G캐시',
-          amount: safeReward,
-          barcodeBadge: '앱 적립',
-          discountRate: 0,
-          discountAmount: 0,
-          receiptAmount: safeReward,
-          note: `백화점 모바일 앱 지급 (${gcash60Day > 0 ? `9.5%이상 60일: ${formatWon(gcash60Day)}` : ''}${gcash60Day > 0 && gcash5Year > 0 ? ' / ' : ''}${gcash5Year > 0 ? `기본 5년: ${formatWon(gcash5Year)}` : ''})`
-        } : null
-      ].filter(Boolean),
-      jumpTip
+      out: active.out,
+      finalPerceived: active.finalPerceived,
+      totalBenefit: active.totalBenefit,
+      vsInfo,
+      nextTierInfo,
+      jumpTip,
+      rewardPlan,
+      partialPlan,
+      fullPlan,
+      rewardCardApproval: rewardPlan.cardApproval,
+      rewardCardDiscount: rewardPlan.totalCardDiscount,
+      rewardFinalPerceived: rewardPlan.finalPerceived,
+      instantSafeDeduct: partialPlan.safeDeduct,
+      instantSafeReward: partialPlan.safeReward,
+      instantCardApproval: partialPlan.cardApproval,
+      instantCardDiscount: partialPlan.totalCardDiscount,
+      instantFinalPerceived: partialPlan.finalPerceived,
+      posSteps
     };
   })();
 
@@ -7934,22 +7544,21 @@ export default function BenefitCalculator({ onBack }) {
     setMixedDeptCardDiscount(deptEnginePlan.totalCardDiscount);
     setMixedDeptDiscount(deptEnginePlan.totalCardDiscount);
     const isDeduct = deptStrategy === 'partial' || deptStrategy === 'instant' || deptStrategy === 'full';
-    const isPartial = deptStrategy === 'partial' || deptStrategy === 'instant';
     const voucherAmt = isDeduct && deptEnginePlan.safeDeduct > 0
       ? deptEnginePlan.safeDeduct
       : deptEnginePlan.totalGcash;
-    const rewardAmt = isPartial && deptEnginePlan.safeDeduct > 0
+    const rewardAmt = isDeduct && deptEnginePlan.safeDeduct > 0
       ? (deptEnginePlan.safeReward || 0)
       : 0;
     setMixedDeptVoucherDiscount(voucherAmt);
     setMixedDeptVoucherReward(rewardAmt);
-    setMixedDeptVoucherMode(isPartial && rewardAmt > 0 ? 'partial' : deptStrategy);
+    setMixedDeptVoucherMode(isDeduct && rewardAmt > 0 ? 'partial' : (isDeduct ? deptStrategy : 'reward'));
     setMixedDeptDiscountProof(true);
     showTempNotice(
       deptStrategy === 'full'
-        ? `✓ 백화점 전액 선차감 혜택(G캐시 전액 차감 ${formatWon(voucherAmt)}, 청구할인 ${formatWon(deptEnginePlan.totalCardDiscount)})이 견적서에 자동 반영되었습니다.`
-        : isPartial
-          ? `✓ 백화점 부분 선차감 혜택(G캐시 사용분 ${formatWon(voucherAmt)}${rewardAmt > 0 ? ` + 잔여 적립 ${formatWon(rewardAmt)}` : ''}, 청구할인 ${formatWon(deptEnginePlan.totalCardDiscount)})이 견적서에 자동 반영되었습니다.`
+        ? `✓ 백화점 전액 선차감 혜택(G캐시 차감 ${formatWon(voucherAmt)}${rewardAmt > 0 ? ` + 구간방어 적립 ${formatWon(rewardAmt)}` : ''}, 청구할인 ${formatWon(deptEnginePlan.totalCardDiscount)})이 견적서에 자동 반영되었습니다.`
+        : (deptStrategy === 'partial' || deptStrategy === 'instant')
+          ? `✓ 백화점 부분 선차감 혜택(G캐시 차감 ${formatWon(voucherAmt)}${rewardAmt > 0 ? ` + 잔여 적립 ${formatWon(rewardAmt)}` : ''}, 청구할인 ${formatWon(deptEnginePlan.totalCardDiscount)})이 견적서에 자동 반영되었습니다.`
           : `✓ 백화점 전액 적립 혜택(청구할인 ${formatWon(deptEnginePlan.totalCardDiscount)}, G캐시 ${formatWon(deptEnginePlan.totalGcash)})이 견적서에 자동 반영되었습니다.`
     );
   };
@@ -7960,10 +7569,10 @@ export default function BenefitCalculator({ onBack }) {
       setMixedDeptVoucherMode('reward');
       if (deptEnginePlan.effectiveGross > 0) {
         setMixedChannelType('dept');
-        const cDisc = deptEnginePlan.rewardPlan?.totalCardDiscount ?? deptEnginePlan.rewardCardDiscount ?? 0;
+        const cDisc = deptEnginePlan.rewardPlan?.totalCardDiscount ?? 0;
         setMixedDeptCardDiscount(cDisc);
         setMixedDeptDiscount(cDisc);
-        setMixedDeptVoucherDiscount(deptEnginePlan.rewardPlan?.safeReward ?? deptEnginePlan.totalGcash ?? 0);
+        setMixedDeptVoucherDiscount(deptEnginePlan.rewardPlan?.totalGcash ?? 0);
         setMixedDeptVoucherReward(0);
       }
       return;
@@ -7972,25 +7581,27 @@ export default function BenefitCalculator({ onBack }) {
       setMixedDeptVoucherMode('partial');
       if (deptEnginePlan.effectiveGross > 0) {
         setMixedChannelType('dept');
-        const cDisc = deptEnginePlan.partialPlan?.totalCardDiscount ?? deptEnginePlan.instantCardDiscount ?? 0;
+        const cDisc = deptEnginePlan.partialPlan?.totalCardDiscount ?? 0;
         setMixedDeptCardDiscount(cDisc);
         setMixedDeptDiscount(cDisc);
-        const deductAmt = deptEnginePlan.partialPlan?.safeDeduct ?? deptEnginePlan.instantSafeDeduct ?? 0;
-        const rewardAmt = deptEnginePlan.partialPlan?.safeReward ?? deptEnginePlan.instantSafeReward ?? 0;
-        setMixedDeptVoucherDiscount(deductAmt > 0 ? deductAmt : (deptEnginePlan.totalGcash ?? 0));
+        const deductAmt = deptEnginePlan.partialPlan?.safeDeduct ?? 0;
+        const rewardAmt = deptEnginePlan.partialPlan?.safeReward ?? 0;
+        setMixedDeptVoucherDiscount(deductAmt > 0 ? deductAmt : (deptEnginePlan.partialPlan?.totalGcash ?? 0));
         setMixedDeptVoucherReward(deductAmt > 0 ? rewardAmt : 0);
       }
       return;
     }
     if (nextStrategy === 'full') {
-      setMixedDeptVoucherMode('full');
+      const deductAmt = deptEnginePlan.fullPlan?.safeDeduct ?? 0;
+      const rewardAmt = deptEnginePlan.fullPlan?.safeReward ?? 0;
+      setMixedDeptVoucherMode(deductAmt > 0 && rewardAmt > 0 ? 'partial' : 'full');
       if (deptEnginePlan.effectiveGross > 0) {
         setMixedChannelType('dept');
         const cDisc = deptEnginePlan.fullPlan?.totalCardDiscount ?? 0;
         setMixedDeptCardDiscount(cDisc);
         setMixedDeptDiscount(cDisc);
-        setMixedDeptVoucherDiscount(deptEnginePlan.fullPlan?.safeDeduct ?? deptEnginePlan.totalGcash ?? 0);
-        setMixedDeptVoucherReward(0);
+        setMixedDeptVoucherDiscount(deductAmt > 0 ? deductAmt : (deptEnginePlan.fullPlan?.totalGcash ?? 0));
+        setMixedDeptVoucherReward(deductAmt > 0 ? rewardAmt : 0);
       }
     }
   };
@@ -8012,7 +7623,7 @@ export default function BenefitCalculator({ onBack }) {
   const deptVoucherDiscount = mixedChannelType === 'dept'
     ? (Number(mixedDeptVoucherDiscount) || 0)
     : 0;
-  const deptVoucherReward = mixedChannelType === 'dept' && mixedDeptVoucherMode === 'partial'
+  const deptVoucherReward = mixedChannelType === 'dept' && (mixedDeptVoucherMode === 'partial' || mixedDeptVoucherMode === 'full')
     ? (Number(mixedDeptVoucherReward) || 0)
     : 0;
   const roadSpecificDiscount = mixedChannelType === 'road'
@@ -9984,9 +9595,12 @@ export default function BenefitCalculator({ onBack }) {
     const applianceSteps = (deptEnginePlan?.posSteps || []).filter(
       (s) => s && (s.barcodeTail === '907' || s.barcodeType === 'appliance')
     );
-    const hasGcashPayment = (deptEnginePlan?.safeDeduct || 0) > 0;
+    const gcashSteps = (deptEnginePlan?.posSteps || []).filter(
+      (s) => s && typeof s.barcodeBadge === 'string' && s.barcodeBadge.startsWith('G캐시')
+    );
+    const hasGcashPayment = gcashSteps.length > 0;
     const gcashDeductAmount = deptEnginePlan?.safeDeduct || 0;
-    const totalAppliancePayments = applianceSteps.length + (hasGcashPayment ? 1 : 0);
+    const totalAppliancePayments = applianceSteps.length + gcashSteps.length;
 
     const phoneSteps = (deptEnginePlan?.posSteps || []).filter(
       (s) => s && (s.barcodeTail === '606' || s.barcodeType === 'phone')
@@ -9995,7 +9609,7 @@ export default function BenefitCalculator({ onBack }) {
 
     const appliancePaymentBreakdown = [
       ...applianceSteps.map((s, idx) => `${idx + 1}차: ${formatWon(s.amount)}`),
-      ...(hasGcashPayment ? [`${applianceSteps.length + 1}차(G캐시): ${formatWon(gcashDeductAmount)}`] : [])
+      ...gcashSteps.map((s, idx) => `${applianceSteps.length + idx + 1}차(${s.barcodeBadge}): ${formatWon(s.amount)}`)
     ];
 
     return (
@@ -10276,7 +9890,7 @@ export default function BenefitCalculator({ onBack }) {
                         border: totalAppliancePayments > 1 ? '1px solid #fde68a' : '1px solid #bae6fd'
                       }}>
                         {totalAppliancePayments > 1
-                          ? `총 ${totalAppliancePayments}회 분할 결제${hasGcashPayment ? ` (카드 ${applianceSteps.length}회 + G캐시 1회)` : ''}`
+                          ? `총 ${totalAppliancePayments}회 분할 결제${hasGcashPayment ? ` (카드 ${applianceSteps.length}회 + G캐시 ${gcashSteps.length}회)` : ''}`
                           : totalAppliancePayments === 1
                             ? '단독 1회 결제'
                             : '0건 (결제 없음)'}
@@ -22677,29 +22291,77 @@ export default function BenefitCalculator({ onBack }) {
                           </div>
                         )}
 
-                        {/* 자급제폰 결제 체크박스 & 수수료 바코드 분리 안내 */}
-                        <div style={{ marginTop: '0.65rem', paddingTop: '0.65rem', borderTop: '1px dashed rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
-                            <input
-                              type="checkbox"
-                              checked={deptHasPhone}
-                              onChange={(e) => setDeptHasPhone(e.target.checked)}
-                              style={{ accentColor: '#10b981', width: '14px', height: '14px', cursor: 'pointer' }}
-                            />
-                            <span style={{ fontSize: '0.8rem', fontWeight: 800, color: deptHasPhone ? '#6ee7b7' : '#cbd5e1' }}>
-                              📱 자급제폰 결제 포함 (100만당 G캐시 40,000P 추가 적립)
-                            </span>
-                          </label>
+                        {/* 자급제폰 결제 체크박스 & 적립률(4~7%) + 수수료 바코드 분리 안내 */}
+                        <div style={{ marginTop: '0.65rem', paddingTop: '0.65rem', borderTop: '1px dashed rgba(255,255,255,0.1)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
+                              <input
+                                type="checkbox"
+                                checked={deptHasPhone}
+                                onChange={(e) => setDeptHasPhone(e.target.checked)}
+                                style={{ accentColor: '#10b981', width: '14px', height: '14px', cursor: 'pointer' }}
+                              />
+                              <span style={{ fontSize: '0.8rem', fontWeight: 800, color: deptHasPhone ? '#6ee7b7' : '#cbd5e1' }}>
+                                📱 자급제폰 결제 포함 (100만당 {Number(deptPhoneRate).toFixed(1)}% 적립 · 사은구간 제외)
+                              </span>
+                            </label>
+
+                            {deptHasPhone && (
+                              <div style={{ width: '220px' }}>
+                                <MoneyInput
+                                  value={deptPhoneAmount}
+                                  onChange={setDeptPhoneAmount}
+                                  placeholder="자급제폰 결제액"
+                                  compact
+                                  accentColor="#10b981"
+                                />
+                              </div>
+                            )}
+                          </div>
 
                           {deptHasPhone && (
-                            <div style={{ width: '220px' }}>
-                              <MoneyInput
-                                value={deptPhoneAmount}
-                                onChange={setDeptPhoneAmount}
-                                placeholder="자급제폰 결제액"
-                                compact
-                                accentColor="#10b981"
-                              />
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.45rem', background: 'rgba(16, 185, 129, 0.08)', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
+                              <span style={{ fontSize: '0.73rem', fontWeight: 800, color: '#6ee7b7' }}>
+                                자급제 적립률 (4~7% · 0.5% 조절): <strong style={{ color: '#ffffff', fontSize: '0.82rem' }}>{Number(deptPhoneRate).toFixed(1)}%</strong>
+                                {deptPhoneGcash > 0 ? ` (적립 ${formatWon(deptPhoneGcash)})` : ''}
+                              </span>
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeptPhoneRate((r) => Math.max(4.0, Number((r - 0.5).toFixed(1))))}
+                                  disabled={deptPhoneRate <= 4.0}
+                                  style={{ padding: '2px 8px', borderRadius: '5px', border: '1px solid rgba(16, 185, 129, 0.45)', background: 'rgba(0,0,0,0.3)', color: '#6ee7b7', fontWeight: 900, cursor: deptPhoneRate <= 4.0 ? 'not-allowed' : 'pointer', opacity: deptPhoneRate <= 4.0 ? 0.4 : 1 }}
+                                >
+                                  −
+                                </button>
+                                {[4.0, 5.0, 6.0, 7.0].map((jr) => (
+                                  <button
+                                    key={jr}
+                                    type="button"
+                                    onClick={() => setDeptPhoneRate(jr)}
+                                    style={{
+                                      padding: '2px 7px',
+                                      borderRadius: '5px',
+                                      border: Math.abs(deptPhoneRate - jr) < 0.01 ? '1.5px solid #10b981' : '1px solid rgba(255,255,255,0.12)',
+                                      background: Math.abs(deptPhoneRate - jr) < 0.01 ? '#10b981' : 'rgba(0,0,0,0.28)',
+                                      color: Math.abs(deptPhoneRate - jr) < 0.01 ? '#0f172a' : '#cbd5e1',
+                                      fontSize: '0.72rem',
+                                      fontWeight: 800,
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    {jr}%
+                                  </button>
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={() => setDeptPhoneRate((r) => Math.min(7.0, Number((r + 0.5).toFixed(1))))}
+                                  disabled={deptPhoneRate >= 7.0}
+                                  style={{ padding: '2px 8px', borderRadius: '5px', border: '1px solid rgba(16, 185, 129, 0.45)', background: 'rgba(0,0,0,0.3)', color: '#6ee7b7', fontWeight: 900, cursor: deptPhoneRate >= 7.0 ? 'not-allowed' : 'pointer', opacity: deptPhoneRate >= 7.0 ? 0.4 : 1 }}
+                                >
+                                  +
+                                </button>
+                              </div>
                             </div>
                           )}
                         </div>
@@ -22829,7 +22491,9 @@ export default function BenefitCalculator({ onBack }) {
                             </button>
                           </div>
                           <div style={{ fontSize: '0.67rem', color: '#94a3b8', marginTop: '0.35rem' }}>
-                            {deptCardCount === 1 ? '2,000만 상한 초과 시 2,000만(21,884,000원) + 400만(4,124,000원) 신규구간 지능형 자동 분할' : '부부 2명이 각각 카드를 발급하여 둘 다 5% 청구할인 극대화'}
+                            {deptCardCount === 1
+                              ? '큰 구간(9.5%↑) 월 1회 + 나머지 5백 미만 구간(4·3·2·1백) 자동 다중 분할로 최대 혜택 산출'
+                              : '카드 A·B 큰 구간 중복 적용 + 5백 미만 다중 분할까지 DP 엔진이 수동 슬라이더 없이 자동 최적화'}
                           </div>
                         </div>
 
@@ -22907,187 +22571,203 @@ export default function BenefitCalculator({ onBack }) {
                             </button>
                           </div>
                           <div style={{ fontSize: '0.67rem', color: '#94a3b8', marginTop: '0.35rem' }}>
-                            {deptStrategy === 'reward' && '💰 G캐시 100% 모바일 앱 적립 → 카드 원금 전체 청구할인 극대화로 실질 체감가 가장 저렴 (쇼핑 활용형)'}
-                            {(deptStrategy === 'partial' || deptStrategy === 'instant') && '🛡️ 청구할인 마지노선(2,000만 등)을 완벽 방어하면서 가능한 여유분만 선차감 (안전 추천형)'}
-                            {deptStrategy === 'full' && '⚡ G캐시를 1원도 남기지 않고(잔여 0원) 100% 현장에서 선차감하여 카드 승인금액 자체를 최소화 (카드값 절약형)'}
+                            {deptStrategy === 'reward' && '💰 G캐시 100% 모바일 앱 적립 → 카드 원금 전체 청구할인 극대화 (쇼핑 활용형)'}
+                            {(deptStrategy === 'partial' || deptStrategy === 'instant') && '🛡️ 원하는 차감액 직접 입력 또는 구간 맞춤(자투리) 원클릭 · G캐시 사용 100만당 +65,000원 추가 적립 반영'}
+                            {deptStrategy === 'full' && '⚡ 구간 붕괴 방지 재검증 + G캐시 사용 추가 적립분까지 2차 이어서 최대 선차감 (카드값 최소화형)'}
                           </div>
+
+                          {/* 부분 차감 선택 시: 차감 금액 직접 입력 + 구간 맞춤 원클릭 버튼 */}
+                          {(deptStrategy === 'partial' || deptStrategy === 'instant') && (
+                            <div style={{ marginTop: '0.5rem', padding: '0.55rem 0.65rem', borderRadius: '8px', background: 'rgba(14, 165, 233, 0.12)', border: '1px solid rgba(56, 189, 248, 0.35)', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                <div style={{ flex: '1 1 140px' }}>
+                                  <MoneyInput
+                                    value={deptPartialUse === '' ? 0 : Number(deptPartialUse) || 0}
+                                    onChange={(val) => setDeptPartialUse(val > 0 ? String(val) : '')}
+                                    placeholder={deptEnginePlan.fitValue > 0 ? `미입력 시 구간 맞춤 ${formatWon(deptEnginePlan.fitValue)}` : '차감할 금액 입력'}
+                                    compact
+                                    accentColor="#38bdf8"
+                                  />
+                                </div>
+                                {deptEnginePlan.fitValue > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeptPartialUse(String(deptEnginePlan.fitValue))}
+                                    style={{
+                                      padding: '0.42rem 0.65rem',
+                                      borderRadius: '7px',
+                                      border: '1.5px dashed #38bdf8',
+                                      background: 'rgba(56, 189, 248, 0.2)',
+                                      color: '#e0f2fe',
+                                      fontSize: '0.73rem',
+                                      fontWeight: 800,
+                                      cursor: 'pointer',
+                                      whiteSpace: 'nowrap'
+                                    }}
+                                  >
+                                    🎯 구간 맞춤 {formatWon(deptEnginePlan.fitValue)}
+                                  </button>
+                                )}
+                                {deptPartialUse !== '' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeptPartialUse('')}
+                                    style={{
+                                      padding: '0.42rem 0.55rem',
+                                      borderRadius: '7px',
+                                      border: '1px solid rgba(255,255,255,0.2)',
+                                      background: 'rgba(0,0,0,0.3)',
+                                      color: '#cbd5e1',
+                                      fontSize: '0.72rem',
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                      whiteSpace: 'nowrap'
+                                    }}
+                                  >
+                                    초기화
+                                  </button>
+                                )}
+                              </div>
+                              {deptEnginePlan.partialClamped && (
+                                <div style={{ fontSize: '0.68rem', color: '#fde68a', fontWeight: 700 }}>
+                                  ※ 입력하신 금액이 사은+추가적립 한도를 초과하여 구간 방어 한도인 {formatWon(deptEnginePlan.partialPlan.safeDeduct)}만 차감했습니다.
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
 
-                      {/* 3. 2인 분할 슬라이더 (2인 모드 선택 시 활성화) */}
-                      {deptCardCount === 2 && (
-                        <div style={{ background: 'rgba(236, 72, 153, 0.08)', padding: '0.9rem', borderRadius: '10px', border: '1px solid rgba(236, 72, 153, 0.3)' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                              <Sliders size={16} color="#f472b6" />
-                              <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#f472b6' }}>
-                                👥 2인 카드 금액 배분 슬라이더 (신랑 {deptSplitSlider}% : 신부 {100 - deptSplitSlider}%)
+                      {/* 3. 통합 DP 자동 최적 분할 결과 카드 (1인·2인 공용 · 유리/불리 배지 · G캐시 사용 추가적립 포함) */}
+                      {deptEnginePlan.effectiveGross > 0 && (
+                        <div style={{ background: deptCardCount === 2 ? 'rgba(236, 72, 153, 0.08)' : 'rgba(212, 175, 55, 0.08)', padding: '0.85rem', borderRadius: '10px', border: deptCardCount === 2 ? '1px solid rgba(236, 72, 153, 0.35)' : '1px solid rgba(212, 175, 55, 0.35)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem', flexWrap: 'wrap', gap: '0.45rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                              <span style={{ fontSize: '0.84rem', fontWeight: 900, color: deptCardCount === 2 ? '#f472b6' : '#fde68a' }}>
+                                ⚡ {deptCardCount === 2 ? '2인 2카드 DP 자동 최적 분할' : '1인 카드 DP 자동 최적 분할'} ({deptEnginePlan.tierLabel})
                               </span>
-                            </div>
-                            <div style={{ display: 'flex', gap: '0.3rem' }}>
-                              {[50, 60, 70, 80].map((preset) => (
-                                <button
-                                  key={preset}
-                                  type="button"
-                                  onClick={() => setDeptSplitSlider(preset)}
+                              {deptEnginePlan.vsInfo && (
+                                <span
                                   style={{
-                                    padding: '2px 7px',
-                                    borderRadius: '4px',
-                                    border: '1px solid rgba(244, 114, 182, 0.4)',
-                                    background: deptSplitSlider === preset ? '#ec4899' : 'rgba(0,0,0,0.3)',
-                                    color: '#fff',
-                                    fontSize: '0.7rem',
-                                    fontWeight: 700,
-                                    cursor: 'pointer'
+                                    fontSize: '0.72rem',
+                                    fontWeight: 900,
+                                    padding: '2px 8px',
+                                    borderRadius: '999px',
+                                    background: deptEnginePlan.vsInfo.tone === 'good' ? 'rgba(16, 185, 129, 0.22)' : deptEnginePlan.vsInfo.tone === 'bad' ? 'rgba(239, 68, 68, 0.22)' : 'rgba(148, 163, 184, 0.22)',
+                                    color: deptEnginePlan.vsInfo.tone === 'good' ? '#6ee7b7' : deptEnginePlan.vsInfo.tone === 'bad' ? '#fca5a5' : '#e2e8f0',
+                                    border: `1px solid ${deptEnginePlan.vsInfo.tone === 'good' ? '#10b981' : deptEnginePlan.vsInfo.tone === 'bad' ? '#ef4444' : '#94a3b8'}`
                                   }}
                                 >
-                                  {preset}:{100 - preset}
-                                </button>
-                              ))}
+                                  {deptEnginePlan.vsInfo.label}{deptEnginePlan.vsInfo.sub ? ` (${deptEnginePlan.vsInfo.sub})` : ''}
+                                </span>
+                              )}
                             </div>
-                          </div>
-
-                          <input
-                            type="range"
-                            min="10"
-                            max="90"
-                            step="5"
-                            value={deptSplitSlider}
-                            onChange={(e) => setDeptSplitSlider(Number(e.target.value))}
-                            style={{ width: '100%', accentColor: '#ec4899', cursor: 'pointer', height: '6px' }}
-                          />
-
-                          {/* 2인 카드 분할 결과 비교 카드 */}
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginTop: '0.65rem' }}>
-                            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '0.65rem', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#93c5fd', fontWeight: 800, marginBottom: '0.3rem' }}>
-                                <span>🤵 1번 카드 (신랑 - {deptSplitSlider}%)</span>
-                                <span style={{ background: 'rgba(56, 189, 248, 0.2)', padding: '1px 5px', borderRadius: '3px' }}>{deptEnginePlan.card1Tier}</span>
-                              </div>
-                              <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#f8fafc', marginBottom: '0.25rem' }}>
-                                {formatWon(deptEnginePlan.card1Amount)}
-                              </div>
-                              <div style={{ fontSize: '0.72rem', color: '#cbd5e1' }}>
-                                청구할인: <strong style={{ color: '#fca5a5' }}>-{formatWon(deptEnginePlan.card1Discount)}</strong> | G캐시: <strong style={{ color: '#fde68a' }}>+{formatWon(deptEnginePlan.card1Gcash)}</strong>
-                              </div>
-                            </div>
-
-                            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '0.65rem', borderRadius: '8px', border: '1px solid rgba(244, 114, 182, 0.3)' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#f472b6', fontWeight: 800, marginBottom: '0.3rem' }}>
-                                <span>👰 2번 카드 (신부 - {100 - deptSplitSlider}%)</span>
-                                <span style={{ background: 'rgba(244, 114, 182, 0.2)', padding: '1px 5px', borderRadius: '3px' }}>{deptEnginePlan.card2Tier}</span>
-                              </div>
-                              <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#f8fafc', marginBottom: '0.25rem' }}>
-                                {formatWon(deptEnginePlan.card2Amount)}
-                              </div>
-                              <div style={{ fontSize: '0.72rem', color: '#cbd5e1' }}>
-                                청구할인: <strong style={{ color: '#fca5a5' }}>-{formatWon(deptEnginePlan.card2Discount)}</strong> | G캐시: <strong style={{ color: '#fde68a' }}>+{formatWon(deptEnginePlan.card2Gcash)}</strong>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 4. 1인 최적 분할 비기 모드 안내 (500만/1,000만/1,500만/2,000만 구간 초과 여유분 발생 시) */}
-                      {deptCardCount === 1 && deptEnginePlan.mode === '1person_3split' && (
-                        <div style={{ background: 'rgba(212, 175, 55, 0.08)', padding: '0.85rem', borderRadius: '10px', border: '1px solid rgba(212, 175, 55, 0.35)' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem', flexWrap: 'wrap', gap: '0.4rem' }}>
-                            <span style={{ fontSize: '0.82rem', fontWeight: 900, color: '#fde68a' }}>
-                              {deptEnginePlan.step3BaseApproval > 0
-                                ? `⚡ 1인 카드 3분할 결제 비기 작동 중 (${deptEnginePlan.step1Label || '2000만'} 구간 초과 최적화)`
-                                : deptEnginePlan.step2Approval > 0
-                                  ? `⚡ 1인 카드 2단계 최적 분할 (1차 ${deptEnginePlan.step1Label || '1500만'} + 2차 ${deptEnginePlan.step2Label || '100만'} 구간 완벽 매칭)`
-                                  : `⚡ 1인 카드 최적 결제 (${deptEnginePlan.step1Label || '1500만'} 구간 마지노선 사수)`}
-                            </span>
-                            <span style={{ fontSize: '0.7rem', color: deptEnginePlan.safeDeduct > 0 ? '#67e8f9' : '#6ee7b7', fontWeight: 700 }}>
+                            <span style={{ fontSize: '0.72rem', color: deptEnginePlan.safeDeduct > 0 ? '#67e8f9' : '#6ee7b7', fontWeight: 800 }}>
                               {deptEnginePlan.safeDeduct > 0
-                                ? `✓ G캐시 ${formatWon(deptEnginePlan.safeDeduct)} 선차감${deptEnginePlan.safeReward > 0 ? ` + 잔여 ${formatWon(deptEnginePlan.safeReward)} 앱 적립` : ' (전액 차감)'}`
-                                : '✓ 사은행사 1차+2차 전액 수령'}
+                                ? `✓ G캐시 ${formatWon(deptEnginePlan.safeDeduct)} 차감${deptEnginePlan.bonusGcash > 0 ? ` (사용 추가적립 +${formatWon(deptEnginePlan.bonusGcash)})` : ''}${deptEnginePlan.safeReward > 0 ? ` · 잔여 적립 ${formatWon(deptEnginePlan.safeReward)}` : ''}`
+                                : `✓ 총 ${deptEnginePlan.planItems.length}건 분할 결제 · 사은 전액 적립`}
                             </span>
                           </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', fontSize: '0.76rem' }}>
-                            <div style={{ background: 'rgba(0,0,0,0.25)', padding: '0.5rem 0.65rem', borderRadius: '6px' }}>
-                              <div style={{ color: '#93c5fd', fontWeight: 700, fontSize: '0.85rem' }}>
-                                1차 제휴카드: {formatWon(deptEnginePlan.step1Approval)} ({deptEnginePlan.step1Label || '1500만'} 구간)
-                              </div>
-                              <div style={{ color: '#cbd5e1', fontSize: '0.72rem' }}>
-                                5% 청구할인 ({formatWon(deptEnginePlan.step1Discount)}) + {deptRewardRate}% 우대 G캐시 ({formatWon(deptEnginePlan.step1Gcash)})
-                                {deptEnginePlan.deduct1 > 0 && (
-                                  <div style={{ color: '#67e8f9', fontWeight: 700, marginTop: '2px' }}>
-                                    └ {deptEnginePlan.step1Label} 마지노선({formatWon(deptEnginePlan.step1MinSpend)}) 사수: G캐시 -{formatWon(deptEnginePlan.deduct1)} 선차감
+
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.5rem', fontSize: '0.76rem' }}>
+                            {deptEnginePlan.groupedPlanItems.map((grp, gIdx) => {
+                              const cardTag = deptCardCount === 2 && grp.kind === 'main' ? `카드 ${grp.card} · ` : '';
+                              const titleText = deptEnginePlan.planItems.length <= 1
+                                ? '한 번에 결제 (가전)'
+                                : grp.kind === 'sub'
+                                  ? `${grp.tier}백 구간 맞춤${grp.count > 1 ? ` × ${grp.count}건` : ''}`
+                                  : grp.kind === 'main'
+                                    ? `${cardTag}큰 구간 ${grp.tier}백`
+                                    : `${cardTag}나머지 결제`;
+                              return (
+                                <div key={`${grp.kind}_${grp.p}_${grp.card}_${gIdx}`} style={{ background: 'rgba(0,0,0,0.28)', padding: '0.55rem 0.7rem', borderRadius: '7px', border: grp.kind === 'main' ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid rgba(255,255,255,0.08)' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: grp.kind === 'main' ? '#93c5fd' : '#fde68a', fontWeight: 800, fontSize: '0.82rem', marginBottom: '2px' }}>
+                                    <span>{titleText}</span>
+                                    <span style={{ color: '#ffffff' }}>{grp.count > 1 ? `각 ${formatWon(grp.p)}` : formatWon(grp.p)}</span>
                                   </div>
-                                )}
-                              </div>
-                            </div>
-                            {deptEnginePlan.step2Approval > 0 && (
-                              <div style={{ background: 'rgba(0,0,0,0.25)', padding: '0.5rem 0.65rem', borderRadius: '6px' }}>
-                                <div style={{ color: '#fde68a', fontWeight: 700, fontSize: '0.85rem' }}>
-                                  2차 제휴카드: {formatWon(deptEnginePlan.step2Approval)} ({deptEnginePlan.step2Label || '100만'} 구간)
+                                  <div style={{ color: '#cbd5e1', fontSize: '0.71rem', lineHeight: 1.4 }}>
+                                    <div>
+                                      {grp.d > 0 ? `청구할인 ${grp.d}% (-${formatWon(grp.totalDisc)})` : '청구할인 미적용 (0원)'} · 청구 후 {formatWon(grp.after)}
+                                    </div>
+                                    <div style={{ color: '#fde68a', fontWeight: 700 }}>
+                                      사은 {grp.tier > 0 ? `${grp.tier}백 × ${(grp.saRate / 10).toFixed(1)}% = +${formatWon(grp.totalSa)}` : '구간 미달 (0원)'}
+                                    </div>
+                                  </div>
                                 </div>
-                                <div style={{ color: '#cbd5e1', fontSize: '0.72rem' }}>
-                                  {deptEnginePlan.step2Discount > 0
-                                    ? `3% 청구할인 (${formatWon(deptEnginePlan.step2Discount)})`
-                                    : '청구할인 미적용 (300만 미만)'} + 6.5% 일반 G캐시 ({formatWon(deptEnginePlan.step2Gcash)})
+                              );
+                            })}
+
+                            {deptEnginePlan.phoneGross > 0 && (
+                              <div style={{ background: 'rgba(16, 185, 129, 0.12)', padding: '0.55rem 0.7rem', borderRadius: '7px', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#6ee7b7', fontWeight: 800, fontSize: '0.82rem', marginBottom: '2px' }}>
+                                  <span>📱 자급제 휴대폰 (606)</span>
+                                  <span style={{ color: '#ffffff' }}>{formatWon(deptEnginePlan.phoneGross)}</span>
                                 </div>
-                              </div>
-                            )}
-                            {deptEnginePlan.step3BaseApproval > 0 && (
-                              <div style={{ background: 'rgba(0,0,0,0.25)', padding: '0.5rem 0.65rem', borderRadius: '6px' }}>
-                                <div style={{ color: deptEnginePlan.step3Approval === 0 ? '#94a3b8' : '#6ee7b7', fontWeight: 700, fontSize: '0.85rem' }}>
-                                  3차 일반/타카드: {formatWon(deptEnginePlan.step3Approval)}
-                                </div>
-                                <div style={{ color: '#cbd5e1', fontSize: '0.72rem' }}>
-                                  {deptEnginePlan.deduct3 > 0 ? (
-                                    <span style={{ color: '#67e8f9', fontWeight: 700 }}>
-                                      └ G캐시 {formatWon(deptEnginePlan.deduct3)} 선차감 결제로 카드승인 0원 대체 완료!
-                                    </span>
-                                  ) : (
-                                    `6.5% 일반 G캐시 (${formatWon(deptEnginePlan.step3Gcash)})`
-                                  )}
+                                <div style={{ color: '#cbd5e1', fontSize: '0.71rem', lineHeight: 1.4 }}>
+                                  <div>사은·청구할인 미적용 (자급제 전용 바코드)</div>
+                                  <div style={{ color: '#6ee7b7', fontWeight: 700 }}>
+                                    자급제 적립 100만당 {Number(deptPhoneRate).toFixed(1)}% = +{formatWon(deptEnginePlan.phoneGcash)}
+                                  </div>
                                 </div>
                               </div>
                             )}
                           </div>
 
-                          {/* 선차감 시 총 카드 결제 승인액 요약 */}
                           {deptEnginePlan.safeDeduct > 0 && (
-                            <div style={{ marginTop: '0.5rem', padding: '0.45rem 0.75rem', background: 'rgba(14, 165, 233, 0.15)', borderRadius: '6px', border: '1px solid rgba(14, 165, 233, 0.35)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', fontSize: '0.78rem' }}>
+                            <div style={{ marginTop: '0.5rem', padding: '0.45rem 0.75rem', background: 'rgba(14, 165, 233, 0.15)', borderRadius: '6px', border: '1px solid rgba(14, 165, 233, 0.35)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', fontSize: '0.77rem' }}>
                               <span style={{ color: '#e0f2fe' }}>
-                                ⚡ 총 선차감액: <strong style={{ color: '#38bdf8' }}>-{formatWon(deptEnginePlan.safeDeduct)}</strong> {deptEnginePlan.deduct3 > 0 ? `(1차 ${formatWon(deptEnginePlan.deduct1)} + 3차 ${formatWon(deptEnginePlan.deduct3)})` : `(1차 ${formatWon(deptEnginePlan.deduct1)})`}
+                                ⚡ G캐시 차감: <strong style={{ color: '#38bdf8' }}>-{formatWon(deptEnginePlan.safeDeduct)}</strong>
+                                {deptEnginePlan.bonusGcash > 0 && (
+                                  <span style={{ color: '#6ee7b7', fontWeight: 800, marginLeft: '6px' }}>
+                                    (사용 추가적립 +{formatWon(deptEnginePlan.bonusGcash)} 반영!)
+                                  </span>
+                                )}
                                 {deptEnginePlan.safeReward > 0 && (
-                                  <span style={{ color: '#fde68a', fontWeight: 800, marginLeft: '8px' }}>
-                                    | 💰 잔여 자투리 G캐시 적립: +{formatWon(deptEnginePlan.safeReward)}
+                                  <span style={{ color: '#fde68a', fontWeight: 800, marginLeft: '6px' }}>
+                                    | 💰 잔여 적립: +{formatWon(deptEnginePlan.safeReward)}
                                   </span>
                                 )}
                               </span>
                               <span style={{ color: '#fef08a' }}>
-                                실제 고객 카드 결제 총액: <strong style={{ color: '#ffffff', fontSize: '0.92rem' }}>{formatWon(deptEnginePlan.cardApproval)}</strong>
+                                실제 카드 결제 총액: <strong style={{ color: '#ffffff', fontSize: '0.9rem' }}>{formatWon(deptEnginePlan.cardApproval)}</strong>
                               </span>
                             </div>
                           )}
                         </div>
                       )}
 
-                      {/* 5. 실시간 업셀링 코칭 배너 (Jump Tip) */}
-                      {deptEnginePlan.jumpTip && (
+                      {/* 5. 다음 사은구간 부족액 & 업셀링 코칭 배너 (자급제 제외 가전 금액 기준) */}
+                      {deptEnginePlan.nextTierInfo && (
                         <div
                           style={{
-                            background: 'linear-gradient(90deg, rgba(234, 179, 8, 0.22), rgba(249, 115, 22, 0.22))',
-                            border: '1px solid rgba(234, 179, 8, 0.55)',
-                            padding: '0.7rem 0.95rem',
+                            background: deptEnginePlan.nextTierInfo.isMax
+                              ? 'rgba(16, 185, 129, 0.14)'
+                              : deptEnginePlan.nextTierInfo.isNear
+                                ? 'linear-gradient(90deg, rgba(234, 179, 8, 0.24), rgba(249, 115, 22, 0.22))'
+                                : 'rgba(56, 189, 248, 0.12)',
+                            border: deptEnginePlan.nextTierInfo.isMax
+                              ? '1px solid rgba(16, 185, 129, 0.45)'
+                              : deptEnginePlan.nextTierInfo.isNear
+                                ? '1px solid rgba(234, 179, 8, 0.6)'
+                                : '1px solid rgba(56, 189, 248, 0.35)',
+                            padding: '0.65rem 0.9rem',
                             borderRadius: '9px',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '0.65rem'
+                            gap: '0.6rem'
                           }}
                         >
-                          <span style={{ fontSize: '1.25rem' }}>💡</span>
-                          <div style={{ fontSize: '0.8rem', color: '#fef08a', lineHeight: 1.4 }}>
-                            <strong>[업셀링 골든 코칭]</strong>{' '}
-                            {deptEnginePlan.jumpTip.message || (
+                          <span style={{ fontSize: '1.15rem' }}>{deptEnginePlan.nextTierInfo.isMax ? '🏆' : '💡'}</span>
+                          <div style={{ fontSize: '0.79rem', color: deptEnginePlan.nextTierInfo.isMax ? '#6ee7b7' : '#fef08a', lineHeight: 1.4 }}>
+                            {deptEnginePlan.nextTierInfo.isMax ? (
+                              <strong>{deptEnginePlan.nextTierInfo.label}</strong>
+                            ) : (
                               <>
-                                고객님께 소형 가전이나 소모품 <strong>+{formatWon(deptEnginePlan.jumpTip.needMore)}</strong>만 추가 제안하시면{' '}
-                                <span style={{ textDecoration: 'underline', fontWeight: 800 }}>[{deptEnginePlan.jumpTip.nextLabel}]</span> 구간으로 동시 승급되어 사은행사 혜택이 폭증합니다!
+                                <strong>[{deptEnginePlan.nextTierInfo.isNear ? '구간 승급 임박' : '다음 사은구간 안내'}]</strong>{' '}
+                                다음 사은구간 <strong style={{ textDecoration: 'underline' }}>{deptEnginePlan.nextTierInfo.nextLabel}</strong>까지{' '}
+                                <strong style={{ color: '#ffffff', fontSize: '0.88rem' }}>{formatWon(deptEnginePlan.nextTierInfo.needMore)}</strong> 부족
+                                {deptEnginePlan.phoneGross > 0 ? ' (자급제 제외 가전 금액 기준)' : ''} —{' '}
+                                더 결제하면 혜택 <strong style={{ color: '#6ee7b7' }}>+{formatWon(deptEnginePlan.nextTierInfo.extraBenefit)}</strong> (사은 {deptEnginePlan.nextTierInfo.nextRate.toFixed(1)}%)
                               </>
                             )}
                           </div>
@@ -23122,18 +22802,7 @@ export default function BenefitCalculator({ onBack }) {
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.65rem' }}>
                           {/* 1) 💰 1. 전부 적립 플랜 */}
                           <div
-                            onClick={() => {
-                              setDeptStrategy('reward');
-                              setMixedDeptVoucherMode('reward');
-                              if (deptEnginePlan.effectiveGross > 0) {
-                                setMixedChannelType('dept');
-                                const cDisc = deptEnginePlan.rewardPlan?.totalCardDiscount ?? deptEnginePlan.rewardCardDiscount ?? 0;
-                                setMixedDeptCardDiscount(cDisc);
-                                setMixedDeptDiscount(cDisc);
-                                setMixedDeptVoucherDiscount(deptEnginePlan.rewardPlan?.safeReward ?? deptEnginePlan.totalGcash ?? 0);
-                                setMixedDeptVoucherReward(0);
-                              }
-                            }}
+                            onClick={() => handleSelectDeptStrategy('reward')}
                             style={{
                               background: deptStrategy === 'reward' ? 'rgba(16, 185, 129, 0.16)' : 'rgba(0,0,0,0.28)',
                               border: deptStrategy === 'reward' ? '2px solid #10b981' : '1px solid rgba(255,255,255,0.1)',
@@ -23171,40 +22840,24 @@ export default function BenefitCalculator({ onBack }) {
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#fde68a' }}>
                                   <span>G캐시 앱 적립 합계:</span>
                                   <strong style={{ color: '#fde68a' }}>
-                                    + {formatWon(deptEnginePlan.rewardPlan?.totalGcash ?? deptEnginePlan.totalGcash)}
-                                    {deptEnginePlan.mode === '1person_3split' && deptEnginePlan.rewardPlan?.step2Gcash > 0
-                                      ? ` (1차 ${deptEnginePlan.step1Label} + 2차 ${deptEnginePlan.rewardPlan?.step2Label})`
-                                      : ' (100% 지급)'}
+                                    + {formatWon(deptEnginePlan.rewardPlan?.totalGcash ?? 0)} ({deptEnginePlan.rewardPlan?.tierSummary})
                                   </strong>
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#fca5a5' }}>
                                   <span>제휴카드 청구할인:</span>
-                                  <strong>- {formatWon(deptEnginePlan.rewardPlan?.totalCardDiscount || deptEnginePlan.rewardCardDiscount)}</strong>
+                                  <strong>- {formatWon(deptEnginePlan.rewardPlan?.totalCardDiscount ?? 0)}</strong>
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.35rem', borderTop: '1px dashed rgba(255,255,255,0.15)', color: '#6ee7b7', fontWeight: 800 }}>
                                   <span>고객 체감 최종가:</span>
-                                  <strong style={{ fontSize: '0.96rem' }}>{formatWon(deptEnginePlan.rewardPlan?.finalPerceived || deptEnginePlan.rewardFinalPerceived)}</strong>
+                                  <strong style={{ fontSize: '0.96rem' }}>{formatWon(deptEnginePlan.rewardPlan?.finalPerceived ?? 0)}</strong>
                                 </div>
                               </div>
                             </div>
                           </div>
 
-                          {/* 2) 🛡️ 2. 부분 차감 플랜 (마지노선 방어) */}
+                          {/* 2) 🛡️ 2. 부분 차감 플랜 (마지노선 방어 / 직접 입력) */}
                           <div
-                            onClick={() => {
-                              setDeptStrategy('partial');
-                              setMixedDeptVoucherMode('partial');
-                              if (deptEnginePlan.effectiveGross > 0) {
-                                setMixedChannelType('dept');
-                                const cDisc = deptEnginePlan.partialPlan?.totalCardDiscount ?? deptEnginePlan.instantCardDiscount ?? 0;
-                                setMixedDeptCardDiscount(cDisc);
-                                setMixedDeptDiscount(cDisc);
-                                const deductAmt = deptEnginePlan.partialPlan?.safeDeduct ?? deptEnginePlan.instantSafeDeduct ?? 0;
-                                const rewardAmt = deptEnginePlan.partialPlan?.safeReward ?? deptEnginePlan.instantSafeReward ?? 0;
-                                setMixedDeptVoucherDiscount(deductAmt > 0 ? deductAmt : (deptEnginePlan.totalGcash ?? 0));
-                                setMixedDeptVoucherReward(deductAmt > 0 ? rewardAmt : 0);
-                              }
-                            }}
+                            onClick={() => handleSelectDeptStrategy('partial')}
                             style={{
                               background: (deptStrategy === 'partial' || deptStrategy === 'instant') ? 'rgba(56, 189, 248, 0.16)' : 'rgba(0,0,0,0.28)',
                               border: (deptStrategy === 'partial' || deptStrategy === 'instant') ? '2px solid #38bdf8' : '1px solid rgba(255,255,255,0.1)',
@@ -23237,53 +22890,40 @@ export default function BenefitCalculator({ onBack }) {
                               <div style={{ background: 'rgba(0,0,0,0.25)', padding: '0.6rem 0.75rem', borderRadius: '7px', marginBottom: '0.6rem', fontSize: '0.78rem' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#38bdf8' }}>
                                   <span style={{ fontWeight: 800 }}>실제 카드 승인 총액:</span>
-                                  <strong style={{ color: '#67e8f9', fontSize: '0.88rem' }}>{formatWon(deptEnginePlan.partialPlan?.cardApproval || deptEnginePlan.instantCardApproval)}</strong>
+                                  <strong style={{ color: '#67e8f9', fontSize: '0.88rem' }}>{formatWon(deptEnginePlan.partialPlan?.cardApproval ?? 0)}</strong>
                                 </div>
-                                {deptEnginePlan.mode === '1person_3split' && (
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#fde68a' }}>
-                                    <span>총 G캐시 발생 합계:</span>
-                                    <strong style={{ color: '#fde68a' }}>
-                                      + {formatWon(deptEnginePlan.partialPlan?.totalGcash ?? deptEnginePlan.totalGcash)}
-                                      {deptEnginePlan.partialPlan?.step2Gcash > 0 ? ` (1차 ${deptEnginePlan.step1Label} + 2차 ${deptEnginePlan.partialPlan?.step2Label})` : ''}
-                                    </strong>
-                                  </div>
-                                )}
+                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#fde68a' }}>
+                                  <span>총 G캐시 (추가적립 포함):</span>
+                                  <strong style={{ color: '#fde68a' }}>
+                                    + {formatWon(deptEnginePlan.partialPlan?.totalGcash ?? 0)}
+                                    {(deptEnginePlan.partialPlan?.bonus ?? 0) > 0 ? ` (+${formatWon(deptEnginePlan.partialPlan.bonus)})` : ''}
+                                  </strong>
+                                </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#34d399' }}>
                                   <span>현장 G캐시 부분 선차감:</span>
-                                  <strong>- {formatWon(deptEnginePlan.partialPlan?.safeDeduct || deptEnginePlan.instantSafeDeduct)}</strong>
+                                  <strong>- {formatWon(deptEnginePlan.partialPlan?.safeDeduct ?? 0)}</strong>
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#fca5a5' }}>
                                   <span>제휴카드 청구할인:</span>
-                                  <strong>- {formatWon(deptEnginePlan.partialPlan?.totalCardDiscount || deptEnginePlan.instantCardDiscount)}</strong>
+                                  <strong>- {formatWon(deptEnginePlan.partialPlan?.totalCardDiscount ?? 0)}</strong>
                                 </div>
-                                {(deptEnginePlan.partialPlan?.safeReward || deptEnginePlan.instantSafeReward) > 0 && (
+                                {(deptEnginePlan.partialPlan?.safeReward ?? 0) > 0 && (
                                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#fef08a', fontSize: '0.73rem' }}>
                                     <span>잔여 G캐시 앱 적립:</span>
-                                    <strong>+ {formatWon(deptEnginePlan.partialPlan?.safeReward || deptEnginePlan.instantSafeReward)}</strong>
+                                    <strong>+ {formatWon(deptEnginePlan.partialPlan?.safeReward ?? 0)}</strong>
                                   </div>
                                 )}
                                 <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.35rem', borderTop: '1px dashed rgba(255,255,255,0.15)', color: '#7dd3fc', fontWeight: 800 }}>
                                   <span>고객 체감 최종가:</span>
-                                  <strong style={{ fontSize: '0.96rem' }}>{formatWon(deptEnginePlan.partialPlan?.finalPerceived || deptEnginePlan.instantFinalPerceived)}</strong>
+                                  <strong style={{ fontSize: '0.96rem' }}>{formatWon(deptEnginePlan.partialPlan?.finalPerceived ?? 0)}</strong>
                                 </div>
                               </div>
                             </div>
                           </div>
 
-                          {/* 3) ⚡ 3. 전부 차감 플랜 (G캐시 0원 올인) */}
+                          {/* 3) ⚡ 3. 전부 차감 플랜 (구간 방어 최대 활용 + 2차 추가적립 차감) */}
                           <div
-                            onClick={() => {
-                              setDeptStrategy('full');
-                              setMixedDeptVoucherMode('full');
-                              if (deptEnginePlan.effectiveGross > 0) {
-                                setMixedChannelType('dept');
-                                const cDisc = deptEnginePlan.fullPlan?.totalCardDiscount ?? 0;
-                                setMixedDeptCardDiscount(cDisc);
-                                setMixedDeptDiscount(cDisc);
-                                setMixedDeptVoucherDiscount(deptEnginePlan.fullPlan?.safeDeduct ?? deptEnginePlan.totalGcash ?? 0);
-                                setMixedDeptVoucherReward(0);
-                              }
-                            }}
+                            onClick={() => handleSelectDeptStrategy('full')}
                             style={{
                               background: deptStrategy === 'full' ? 'rgba(245, 158, 11, 0.16)' : 'rgba(0,0,0,0.28)',
                               border: deptStrategy === 'full' ? '2px solid #f59e0b' : '1px solid rgba(255,255,255,0.1)',
@@ -23316,41 +22956,34 @@ export default function BenefitCalculator({ onBack }) {
                               <div style={{ background: 'rgba(0,0,0,0.25)', padding: '0.6rem 0.75rem', borderRadius: '7px', marginBottom: '0.6rem', fontSize: '0.78rem' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#fbbf24' }}>
                                   <span style={{ fontWeight: 800 }}>실제 카드 승인 총액:</span>
-                                  <strong style={{ color: '#fef08a', fontSize: '0.88rem' }}>{formatWon(deptEnginePlan.fullPlan?.cardApproval)} (최저 승인액!)</strong>
+                                  <strong style={{ color: '#fef08a', fontSize: '0.88rem' }}>{formatWon(deptEnginePlan.fullPlan?.cardApproval ?? 0)}</strong>
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#fde68a' }}>
-                                  <span>G캐시 발생 (결제금액 재판정):</span>
+                                  <span>총 G캐시 (재판정·추가적립):</span>
                                   <strong style={{ color: '#fde68a' }}>
-                                    + {formatWon(deptEnginePlan.fullPlan?.totalGcash)}
-                                    {deptEnginePlan.mode === '1person_3split'
-                                      ? (deptEnginePlan.fullPlan?.step2Gcash > 0
-                                          ? ` (1차 ${deptEnginePlan.step1Label} + 2차 ${deptEnginePlan.fullPlan?.step2Label})`
-                                          : ` (1차 ${deptEnginePlan.step1Label} 단독)`)
-                                      : ''}
+                                    + {formatWon(deptEnginePlan.fullPlan?.totalGcash ?? 0)}
+                                    {(deptEnginePlan.fullPlan?.bonus ?? 0) > 0 ? ` (+${formatWon(deptEnginePlan.fullPlan.bonus)})` : ''}
                                   </strong>
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#34d399' }}>
-                                  <span>{deptEnginePlan.fullPlan?.safeReward > 0 ? '현장 G캐시 최대 선차감:' : '현장 G캐시 전액 선차감:'}</span>
-                                  <strong>
-                                    - {formatWon(deptEnginePlan.fullPlan?.safeDeduct)}
-                                    {deptEnginePlan.fullPlan?.safeReward > 0 ? ' (최대 활용 선차감)' : ' (100% 올인 차감)'}
-                                  </strong>
+                                  <span>현장 G캐시 최대 선차감:</span>
+                                  <strong>- {formatWon(deptEnginePlan.fullPlan?.safeDeduct ?? 0)}</strong>
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: '#fca5a5' }}>
                                   <span>제휴카드 청구할인:</span>
-                                  <strong>- {formatWon(deptEnginePlan.fullPlan?.totalCardDiscount)}</strong>
+                                  <strong>- {formatWon(deptEnginePlan.fullPlan?.totalCardDiscount ?? 0)}</strong>
                                 </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: deptEnginePlan.fullPlan?.safeReward > 0 ? '#fef08a' : '#94a3b8', fontSize: '0.73rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', color: (deptEnginePlan.fullPlan?.safeReward ?? 0) > 0 ? '#fef08a' : '#94a3b8', fontSize: '0.73rem' }}>
                                   <span>잔여 G캐시 앱 적립:</span>
-                                  <strong style={{ color: deptEnginePlan.fullPlan?.safeReward > 0 ? '#fef08a' : '#cbd5e1' }}>
-                                    {deptEnginePlan.fullPlan?.safeReward > 0
-                                      ? `+ ${formatWon(deptEnginePlan.fullPlan?.safeReward)} (자투리 앱 적립)`
+                                  <strong style={{ color: (deptEnginePlan.fullPlan?.safeReward ?? 0) > 0 ? '#fef08a' : '#cbd5e1' }}>
+                                    {(deptEnginePlan.fullPlan?.safeReward ?? 0) > 0
+                                      ? `+ ${formatWon(deptEnginePlan.fullPlan?.safeReward)} (구간 방어 적립)`
                                       : '0원 (남김없이 올인 차감)'}
                                   </strong>
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.35rem', borderTop: '1px dashed rgba(255,255,255,0.15)', color: '#fde68a', fontWeight: 800 }}>
                                   <span>고객 체감 최종가:</span>
-                                  <strong style={{ fontSize: '0.96rem' }}>{formatWon(deptEnginePlan.fullPlan?.finalPerceived)}</strong>
+                                  <strong style={{ fontSize: '0.96rem' }}>{formatWon(deptEnginePlan.fullPlan?.finalPerceived ?? 0)}</strong>
                                 </div>
                               </div>
                             </div>
