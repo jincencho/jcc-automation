@@ -7225,10 +7225,11 @@ export default function BenefitCalculator({ onBack }) {
   const mixedLumpNet = Math.max(0, mixedLumpGross - mixedLumpModelDiscountTotal);
   const mixedLumpQtyTotal = validMixedLumpItems.reduce((sum, it) => sum + getMixedLumpItemCalc(it).qty, 0);
 
-  // 갤러리아 백화점 스마트 계산 엔진 v2 (DP 전역 최적 분할 · G캐시 사용 100만당 6.5만 추가적립 · 구간 붕괴 방지 재검증 · 자급제 4~7% 분리)
-  const deptApplianceGross = deptCustomGross !== null ? Number(deptCustomGross) || 0 : mixedLumpNet;
-  const deptPhoneGross = deptHasPhone && Number(deptPhoneAmount) > 0 ? Number(deptPhoneAmount) : 0;
-  const deptEffectiveGross = deptApplianceGross + deptPhoneGross;
+  // 갤러리아 백화점 스마트 계산 엔진 v2 (DP 전역 최적 분할 · G캐시 사용 100만당 6.5만 추가적립 · 구간 붕괴 방지 재검증 · 자급제 총금액에서 분리)
+  const deptTotalGross = Math.max(0, deptCustomGross !== null ? Number(deptCustomGross) || 0 : mixedLumpNet);
+  const deptPhoneGross = deptHasPhone && Number(deptPhoneAmount) > 0 ? Math.min(Number(deptPhoneAmount), deptTotalGross) : 0;
+  const deptApplianceGross = Math.max(0, deptTotalGross - deptPhoneGross);
+  const deptEffectiveGross = deptTotalGross;
   const deptRatePermille = Math.max(0, Math.round((Number(deptRewardRate) || 9.5) * 10));
   const deptPhoneRatePermille = Math.max(40, Math.min(70, Math.round((Number(deptPhoneRate) || 5.0) * 10)));
   const deptPhoneGcash = Math.floor(deptPhoneGross / GALLERIA_M) * GALLERIA_M * (deptPhoneRatePermille / 1000);
@@ -22284,10 +22285,16 @@ export default function BenefitCalculator({ onBack }) {
                             </button>
                           </div>
                         ) : (
-                          <div style={{ fontSize: '0.86rem', color: '#93c5fd', display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
-                            <span>현재 가전 견적금액:</span>
+                          <div style={{ fontSize: '0.86rem', color: '#93c5fd', display: 'flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
+                            <span>현재 총 견적금액:</span>
                             <strong style={{ fontSize: '1.15rem', color: '#f8fafc' }}>{formatWon(mixedLumpNet)}</strong>
-                            <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>(상단 일반구매 할인적용 합계와 실시간 동기화)</span>
+                            {deptPhoneGross > 0 ? (
+                              <span style={{ fontSize: '0.74rem', color: '#6ee7b7', fontWeight: 800 }}>
+                                (가전 {formatWon(deptApplianceGross)} + 자급제 {formatWon(deptPhoneGross)})
+                              </span>
+                            ) : (
+                              <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>(상단 일반구매 할인적용 합계와 실시간 동기화)</span>
+                            )}
                           </div>
                         )}
 
@@ -22302,7 +22309,7 @@ export default function BenefitCalculator({ onBack }) {
                                 style={{ accentColor: '#10b981', width: '14px', height: '14px', cursor: 'pointer' }}
                               />
                               <span style={{ fontSize: '0.8rem', fontWeight: 800, color: deptHasPhone ? '#6ee7b7' : '#cbd5e1' }}>
-                                📱 자급제폰 결제 포함 (100만당 {Number(deptPhoneRate).toFixed(1)}% 적립 · 사은구간 제외)
+                                📱 그중 자급제폰 금액 분리 (총금액에서 제외 · 100만당 {Number(deptPhoneRate).toFixed(1)}% 적립)
                               </span>
                             </label>
 
