@@ -1,5 +1,7 @@
-const TELEGRAM_TOKEN = '8722162859:AAFXVsi2rRNaqybfb4h5CeD9eFme-APzlFQ';
-const TELEGRAM_CHAT_ID = '1294140235'; 
+require('../engine/env_loader');
+const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
+if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) throw new Error('Missing TELEGRAM_TOKEN or TELEGRAM_CHAT_ID in .env');
 
 async function test() {
     const text = '이것은 테스트 메시지입니다.';

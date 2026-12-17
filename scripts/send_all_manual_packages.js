@@ -2,8 +2,10 @@ const { execSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
-const TOKEN = '8722162859:AAFXVsi2rRNaqybfb4h5CeD9eFme-APzlFQ';
-const CHAT_ID = '1294140235';
+require('../engine/env_loader');
+const TOKEN = process.env.TELEGRAM_TOKEN;
+const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
+if (!TOKEN || !CHAT_ID) throw new Error('Missing TELEGRAM_TOKEN or TELEGRAM_CHAT_ID in .env');
 
 console.log('🚀 [Jincencho System] 오늘 바이럴 전체 패키지 텔레그램 전송 시작...');
 

@@ -18,12 +18,8 @@ function loadEnv() {
         }
     }
     
-    // Default safe fallbacks (to prevent runtime crashes if file is missing)
-    if (!process.env.TELEGRAM_TOKEN) {
-        process.env.TELEGRAM_TOKEN = '8722162859:AAFXVsi2rRNaqybfb4h5CeD9eFme-APzlFQ';
-    }
-    if (!process.env.TELEGRAM_CHAT_ID) {
-        process.env.TELEGRAM_CHAT_ID = '1294140235';
+    if (!process.env.TELEGRAM_TOKEN || !process.env.TELEGRAM_CHAT_ID) {
+        console.warn('[env_loader] TELEGRAM_TOKEN 또는 TELEGRAM_CHAT_ID가 .env에 설정되어 있지 않습니다.');
     }
 }
 

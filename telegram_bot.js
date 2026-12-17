@@ -3,7 +3,9 @@ const { runAutoViral } = require('./auto_publisher');
 const fs = require('fs');
 const path = require('path');
 
-const token = '8722162859:AAFXVsi2rRNaqybfb4h5CeD9eFme-APzlFQ';
+require('./engine/env_loader');
+const token = process.env.TELEGRAM_TOKEN;
+if (!token) throw new Error('Missing TELEGRAM_TOKEN in .env');
 const bot = new TelegramBot(token, { polling: true });
 
 console.log('🚀 JCC 진센조 체계화된 원격 제어 봇이 가동되었습니다.');
