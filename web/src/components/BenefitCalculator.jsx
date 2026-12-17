@@ -22226,9 +22226,32 @@ export default function BenefitCalculator({ onBack }) {
                       {/* 1. 기준 결제 대상 금액 설정 */}
                       <div style={{ background: 'rgba(0,0,0,0.3)', padding: '0.85rem 1rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#f8fafc' }}>
-                            1. 결제 대상 기준금액 설정
-                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#f8fafc' }}>
+                              1. 결제 대상 기준금액 설정
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setShowPosCashierModal(true)}
+                              style={{
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                border: '1px solid #f59e0b',
+                                background: 'linear-gradient(135deg, #d97706, #b45309)',
+                                color: '#ffffff',
+                                fontSize: '0.74rem',
+                                fontWeight: 900,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.3rem',
+                                boxShadow: '0 2px 8px rgba(245, 158, 11, 0.3)',
+                                whiteSpace: 'nowrap'
+                              }}
+                            >
+                              🖨️ 캐셔 POS 결제 지시서 출력
+                            </button>
+                          </div>
                           <div style={{ display: 'flex', gap: '0.35rem' }}>
                             <button
                               type="button"
