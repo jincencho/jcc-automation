@@ -7424,6 +7424,7 @@ export default function BenefitCalculator({ onBack }) {
         discountRate: x.d / 100,
         discountAmount: x.disc,
         receiptAmount: x.after,
+        rewardAmount: x.sa,
         rewardRateLabel: x.tier ? `적립 (${saRateStr}%)` : '',
         note: `${x.d > 0 ? `${x.d}% 청구할인` : '청구할인 미적용'} + ${x.tier ? `${x.tier}백 구간 (${saRateStr}% 사은 ${formatWon(x.sa)})` : '구간 미달'} [가전 수수료율]`
       });
@@ -7441,6 +7442,7 @@ export default function BenefitCalculator({ onBack }) {
         discountRate: 0,
         discountAmount: 0,
         receiptAmount: S,
+        rewardAmount: jben,
         rewardRateLabel: jben > 0 ? `적립 (${phoneRateStr}%)` : '',
         note: `⚠️ 자급제 전용 수수료율 적용 (가전 바코드 스캔 금지! 100만당 ${phoneRateStr}% → ${formatWon(jben)})`
       });
@@ -7457,6 +7459,8 @@ export default function BenefitCalculator({ onBack }) {
         discountRate: 0,
         discountAmount: 0,
         receiptAmount: d1,
+        rewardAmount: active.bonus > 0 ? active.bonus : 0,
+        rewardRateLabel: active.bonus > 0 ? '추가적립 (6.5%)' : '',
         note: `적립된 G캐시 현장 차감 (카드 결제 없음)${active.bonus > 0 ? ` · 100만당 6.5만 → +${formatWon(active.bonus)} 추가 적립!` : ''}`
       });
       if (d2 > 0) {
@@ -9994,7 +9998,7 @@ export default function BenefitCalculator({ onBack }) {
               <div style={{ fontSize: '0.88rem', fontWeight: 900, color: '#0f172a', marginBottom: '0.4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>■ POS 승인 순서 및 분할 결제 지시 (현장 영수증 일치 확인)</span>
                 <span style={{ fontSize: '0.78rem', color: '#0369a1', fontWeight: 800 }}>
-                  {deptEnginePlan.mode === '2person_2cards' ? '👥 2인 2카드 분할' : deptEnginePlan.mode === '1person_3split' ? '👤 1인 분할 비기' : '👤 1인 단독 결제'}
+                  {deptEnginePlan.mode === '2person_dp' ? '👥 2인 2카드 자동 분할' : deptEnginePlan.mode === '1person_dp' ? '👤 1인 최적 분할' : '👤 1인 단독 결제'}
                   {hasGcashPayment ? ' + ⚡ G캐시 차감 결제' : ''}
                   {` (총 ${totalAppliancePayments + phoneCount}건 결제)`}
                 </span>
@@ -10010,7 +10014,7 @@ export default function BenefitCalculator({ onBack }) {
                     <th style={{ padding: '0.5rem 0.55rem', textAlign: 'right', width: '155px', background: '#eff6ff', color: '#1e40af', fontSize: '0.8rem', fontWeight: 900, whiteSpace: 'nowrap' }}>
                       청구할인 영수증 금액
                     </th>
-                    <th style={{ padding: '0.5rem 0.4rem', textAlign: 'center', width: '92px', fontSize: '0.8rem', fontWeight: 800, color: '#b45309', whiteSpace: 'nowrap' }}>사은행사</th>
+                    <th style={{ padding: '0.5rem 0.5rem', textAlign: 'right', width: '126px', background: '#fffbeb', fontSize: '0.8rem', fontWeight: 900, color: '#b45309', whiteSpace: 'nowrap' }}>사은행사 (적립액)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -10031,9 +10035,9 @@ export default function BenefitCalculator({ onBack }) {
                           <span style={{ background: '#d1fae5', color: '#047857', fontWeight: 800, padding: '2px 7px', borderRadius: '4px', fontSize: '0.76rem', border: '1px solid #6ee7b7', whiteSpace: 'nowrap' }}>
                             📱 자급제 606
                           </span>
-                        ) : st.barcodeBadge === 'G캐시' ? (
+                        ) : st.barcodeBadge === 'G캐시' || st.barcodeBadge === 'G캐시 ②' ? (
                           <span style={{ background: '#fef3c7', color: '#b45309', fontWeight: 800, padding: '2px 7px', borderRadius: '4px', fontSize: '0.76rem', border: '1px solid #fde68a', whiteSpace: 'nowrap' }}>
-                            ⚡ G캐시 차감
+                            ⚡ {st.barcodeBadge} 차감
                           </span>
                         ) : st.barcodeBadge === '앱 적립' ? (
                           <span style={{ background: '#f1f5f9', color: '#475569', fontWeight: 700, padding: '2px 7px', borderRadius: '4px', fontSize: '0.76rem', border: '1px solid #cbd5e1', whiteSpace: 'nowrap' }}>
@@ -10062,8 +10066,19 @@ export default function BenefitCalculator({ onBack }) {
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '0.55rem 0.45rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                        {st.rewardRateLabel ? (
+                      <td style={{ padding: '0.5rem 0.5rem', textAlign: 'right', background: (st.rewardAmount > 0 || st.rewardRateLabel) ? '#fffbeb' : 'transparent', whiteSpace: 'nowrap' }}>
+                        {st.rewardAmount > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1.2 }}>
+                            <strong style={{ fontSize: '0.94rem', fontWeight: 900, color: '#b45309' }}>
+                              +{formatWon(st.rewardAmount)}
+                            </strong>
+                            {st.rewardRateLabel && (
+                              <span style={{ fontSize: '0.7rem', color: '#92400e', fontWeight: 700 }}>
+                                {st.rewardRateLabel}
+                              </span>
+                            )}
+                          </div>
+                        ) : st.rewardRateLabel ? (
                           <span style={{
                             background: '#fffbeb',
                             color: '#b45309',
