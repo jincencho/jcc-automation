@@ -4,10 +4,10 @@
   <!-- JCC CLOUD OTA HOT-UPDATE BOOTLOADER -->
   <script id="jcc-ota-bootloader">
     (function() {
-      window.__JCC_EMBEDDED_VERSION__ = "2026.12.18-v998";
-      window.__JCC_BUILD_NUMBER__ = 998;
-      window.__JCC_EMBEDDED_BUILT_AT__ = "2026-12-18 19:45";
-      window.__JCC_ACTIVE_VERSION__ = "2026.12.18-v998";
+      window.__JCC_EMBEDDED_VERSION__ = "2026.12.18-v1000";
+      window.__JCC_BUILD_NUMBER__ = 1000;
+      window.__JCC_EMBEDDED_BUILT_AT__ = "2026-12-18 19:55";
+      window.__JCC_ACTIVE_VERSION__ = "2026.12.18-v1000";
 
       if (window.__JCC_OTA_BOOTED__) return;
 
@@ -1965,6 +1965,8 @@
 
   </style>
   <style id="jcc-print-density-v996">
+    .cal-grid .cal-day-cell .cal-item-pill.pill-gal-closed .pill-name { font-size: 0.66rem !important; letter-spacing: -0.3px !important; }
+    .cal-grid .cal-day-cell .cal-item-pill.pill-gal-closed .pill-type { font-size: 0.60rem !important; letter-spacing: -0.3px !important; }
     @media print {
       /* 이름과 휴무형태를 양끝으로 벌리지 않고 붙여서 표기 → 같은 폭에서 글자 크기 확대 */
       .cal-grid .cal-item-pill { justify-content: flex-start !important; gap: 2px !important; padding-left: 2px !important; padding-right: 1px !important; overflow: hidden !important; }
@@ -2020,9 +2022,9 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     <div class="header-container">
       <div class="brand-title">
         <h1>직원 사전 휴무 계획표</h1>
-        <span class="header-version-badge" id="headerVersionPill" title="현재 구동 버전: v2026.12.18-v998 (클릭 시 최신 업데이트 확인)">
+        <span class="header-version-badge" id="headerVersionPill" title="현재 구동 버전: v2026.12.18-v1000 (클릭 시 최신 업데이트 확인)">
           <span class="v-dot"></span>
-          <span id="headerVersionText">v2026.12.18-v998</span>
+          <span id="headerVersionText">v2026.12.18-v1000</span>
         </span>
         <span class="brand-badge">법정공휴일 자동 연동 · 실시간 검증</span>
       </div>
@@ -2675,7 +2677,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         </div>
         <div style="font-size: 0.78rem; color: #64748b; line-height: 1.6;">
           • 연동 서버: <code style="background: #e2e8f0; padding: 1px 5px; border-radius: 4px; color: #1e293b;">nuptkcozqdwirafrbfyx.supabase.co</code> (진센조 클라우드)<br>
-          • 시스템 버전: <span id="modalAppVersionText" style="font-weight: 700; color: #0f172a;">v2026.12.18-v998</span><br>
+          • 시스템 버전: <span id="modalAppVersionText" style="font-weight: 700; color: #0f172a;">v2026.12.18-v1000</span><br>
           • 최근 클라우드 동기화: <span id="modalLastSyncTime" style="font-weight: 700; color: #0f172a;">방금 전</span>
         </div>
       </div>
@@ -3561,7 +3563,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       tableName: "saved_quotes",
       scheduleDocId: "__jcc_staff_schedule_v1__",
       metaDocId: "__jcc_staff_schedule_meta_v1__",
-      appVersion: "2026.12.18-v998",
+      appVersion: "2026.12.18-v1000",
       appName: "진센조 직원 휴무 계획표"
     };
 
@@ -4687,6 +4689,27 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           }
         });
 
+        // 갤러리아 휴점일: '휴점' 배너 대신 갤러리아 근무자 이름을 모두 휴무로 표기 (작은 글씨)
+        if (storeClosures.some(sc => sc.name === "갤러리아")) {
+          for (let ci = storeClosures.length - 1; ci >= 0; ci--) {
+            if (storeClosures[ci].name === "갤러리아") storeClosures.splice(ci, 1);
+          }
+          galList.forEach(g => { if (g.type === "출근") g.type = "휴무"; });
+          AppState.staff.forEach(emp => {
+            if (emp.isStore) return;
+            const isGalStaff = getStaffBranch(emp.name, day.dateStr) === "갤러리아" || getStaffBranch(emp.name, year, month) === "갤러리아";
+            if (!isGalStaff) return;
+            if (galList.some(g => g.name === emp.name) || shiftList.some(s => s.name === emp.name)) return;
+            const mi = mainList.findIndex(m => m.name === emp.name);
+            if (mi >= 0) {
+              const moved = mainList.splice(mi, 1)[0];
+              galList.push({ name: moved.name, type: moved.type, branch: "갤러리아" });
+            } else {
+              galList.push({ name: emp.name, type: "휴무", branch: "갤러리아" });
+            }
+          });
+          galList.forEach(g => { g.storeClosed = true; });
+        }
         // 1. Render Store Closures prominently at top (클릭 시 즉시 수정/해제 가능)
         storeClosures.forEach(sc => {
           const banner = document.createElement('div');
@@ -4807,7 +4830,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           const pill = document.createElement('div');
           const typeLabel = `${g.type}`;
           const lenClass = getPillLenClass(g.name, typeLabel);
-          pill.className = `cal-item-pill pill-galleria ${getPillClass(g.type)} ${lenClass}`.trim();
+          pill.className = `cal-item-pill pill-galleria ${getPillClass(g.type)} ${lenClass}${g.storeClosed ? ' pill-gal-closed' : ''}`.trim();
           pill.title = `클릭하여 [${g.name}] ${day.dateStr} 일정 수정/삭제`;
           pill.innerHTML = `<span class="pill-name">${g.name}</span> <span class="pill-type">${typeLabel}</span>`;
           pill.addEventListener('click', (e) => {
@@ -6128,6 +6151,27 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           }
         });
 
+        // 갤러리아 휴점일: '휴점' 배너 대신 갤러리아 근무자 이름을 모두 휴무로 표기 (작은 글씨)
+        if (storeClosures.some(sc => sc.name === "갤러리아")) {
+          for (let ci = storeClosures.length - 1; ci >= 0; ci--) {
+            if (storeClosures[ci].name === "갤러리아") storeClosures.splice(ci, 1);
+          }
+          galList.forEach(g => { if (g.type === "출근") g.type = "휴무"; });
+          AppState.staff.forEach(emp => {
+            if (emp.isStore) return;
+            const isGalStaff = getStaffBranch(emp.name, day.dateStr) === "갤러리아" || getStaffBranch(emp.name, year, month) === "갤러리아";
+            if (!isGalStaff) return;
+            if (galList.some(g => g.name === emp.name) || shiftList.some(s => s.name === emp.name)) return;
+            const mi = mainList.findIndex(m => m.name === emp.name);
+            if (mi >= 0) {
+              const moved = mainList.splice(mi, 1)[0];
+              galList.push({ name: moved.name, type: moved.type, branch: "갤러리아" });
+            } else {
+              galList.push({ name: emp.name, type: "휴무", branch: "갤러리아" });
+            }
+          });
+          galList.forEach(g => { g.storeClosed = true; });
+        }
         // Store Closures
         storeClosures.forEach(sc => {
           const bannerW = colW - 8;
@@ -6235,7 +6279,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           const fam = '"Pretendard", -apple-system, "Malgun Gothic", sans-serif';
           const innerW = slotW - (item.isGal ? 9 : 8);
           const gapPx = 4;
-          let nSize = 13.5, tSize = 12.5, nameW = 0, typeW = 0;
+          let nSize = item.storeClosed ? 11 : 13.5, tSize = item.storeClosed ? 10 : 12.5, nameW = 0, typeW = 0;
           for (; nSize > 8; nSize -= 0.3, tSize -= 0.3) {
             ctx.font = `800 ${nSize}px ${fam}`; nameW = ctx.measureText(item.name).width;
             ctx.font = `700 ${tSize}px ${fam}`; typeW = ctx.measureText(typeLabel).width;
