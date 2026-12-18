@@ -4,10 +4,10 @@
   <!-- JCC CLOUD OTA HOT-UPDATE BOOTLOADER -->
   <script id="jcc-ota-bootloader">
     (function() {
-      window.__JCC_EMBEDDED_VERSION__ = "2026.12.18-v996";
-      window.__JCC_BUILD_NUMBER__ = 996;
-      window.__JCC_EMBEDDED_BUILT_AT__ = "2026-12-18 19:20";
-      window.__JCC_ACTIVE_VERSION__ = "2026.12.18-v996";
+      window.__JCC_EMBEDDED_VERSION__ = "2026.12.18-v997";
+      window.__JCC_BUILD_NUMBER__ = 997;
+      window.__JCC_EMBEDDED_BUILT_AT__ = "2026-12-18 19:30";
+      window.__JCC_ACTIVE_VERSION__ = "2026.12.18-v997";
 
       if (window.__JCC_OTA_BOOTED__) return;
 
@@ -2018,9 +2018,9 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     <div class="header-container">
       <div class="brand-title">
         <h1>직원 사전 휴무 계획표</h1>
-        <span class="header-version-badge" id="headerVersionPill" title="현재 구동 버전: v2026.12.18-v996 (클릭 시 최신 업데이트 확인)">
+        <span class="header-version-badge" id="headerVersionPill" title="현재 구동 버전: v2026.12.18-v997 (클릭 시 최신 업데이트 확인)">
           <span class="v-dot"></span>
-          <span id="headerVersionText">v2026.12.18-v996</span>
+          <span id="headerVersionText">v2026.12.18-v997</span>
         </span>
         <span class="brand-badge">법정공휴일 자동 연동 · 실시간 검증</span>
       </div>
@@ -2673,7 +2673,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         </div>
         <div style="font-size: 0.78rem; color: #64748b; line-height: 1.6;">
           • 연동 서버: <code style="background: #e2e8f0; padding: 1px 5px; border-radius: 4px; color: #1e293b;">nuptkcozqdwirafrbfyx.supabase.co</code> (진센조 클라우드)<br>
-          • 시스템 버전: <span id="modalAppVersionText" style="font-weight: 700; color: #0f172a;">v2026.12.18-v996</span><br>
+          • 시스템 버전: <span id="modalAppVersionText" style="font-weight: 700; color: #0f172a;">v2026.12.18-v997</span><br>
           • 최근 클라우드 동기화: <span id="modalLastSyncTime" style="font-weight: 700; color: #0f172a;">방금 전</span>
         </div>
       </div>
@@ -3559,7 +3559,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       tableName: "saved_quotes",
       scheduleDocId: "__jcc_staff_schedule_v1__",
       metaDocId: "__jcc_staff_schedule_meta_v1__",
-      appVersion: "2026.12.18-v996",
+      appVersion: "2026.12.18-v997",
       appName: "진센조 직원 휴무 계획표"
     };
 
@@ -4794,7 +4794,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         });
 
         // 갤러리아 항목이 있을 때, 본점 항목이 홀수 개면 빈 반칸을 넣어 갤러리아가 깨끗하게 다음 줄(제일 하단)부터 시작하도록 정렬
-        if (uniqueGalItems.length > 0 && uniqueMainItems.length % 2 === 1) {
+        if (false) {
           const spacer = document.createElement('div');
           spacer.className = 'empty-half-slot';
           slotsContainer.appendChild(spacer);
@@ -4821,7 +4821,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         const storeCount = storeClosures.length;
         const mainCount = allMainItems.length;
         const galCount = allGalItems.length;
-        const spacerCount = (galCount > 0 && mainCount % 2 === 1) ? 1 : 0;
+        const spacerCount = 0;
         const totalPillSlots = mainCount + spacerCount + galCount;
         const pillRows = Math.ceil(totalPillSlots / 2);
         const hasWarn = (!isWeekend && day.isCurrentMonth && (mainList.length > AppState.limits.mainBranchMax || galList.length > AppState.limits.galBranchMax));
@@ -5873,7 +5873,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
             galCount++;
           }
         });
-        const totalSlotPositions = mainCount + (galCount > 0 && mainCount % 2 === 1 ? 1 : 0) + galCount;
+        const totalSlotPositions = mainCount + galCount;
         const slotRows = Math.ceil(totalSlotPositions / 2);
         const rowsNeeded = (hasStore ? 1 : 0) + slotRows;
         if (rowsNeeded > maxSlotRows) maxSlotRows = rowsNeeded;
@@ -6166,7 +6166,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 
         const slotsToDraw = [];
         allMainItems.forEach(item => slotsToDraw.push({ ...item, isGal: false }));
-        if (allGalItems.length > 0 && allMainItems.length % 2 === 1) {
+        if (false) {
           slotsToDraw.push({ isSpacer: true });
         }
         allGalItems.forEach(item => slotsToDraw.push({ ...item, isGal: true }));
