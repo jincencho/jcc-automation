@@ -4,10 +4,10 @@
   <!-- JCC CLOUD OTA HOT-UPDATE BOOTLOADER -->
   <script id="jcc-ota-bootloader">
     (function() {
-      window.__JCC_EMBEDDED_VERSION__ = "2026.12.18-v1001";
-      window.__JCC_BUILD_NUMBER__ = 1001;
-      window.__JCC_EMBEDDED_BUILT_AT__ = "2026-12-18 19:58";
-      window.__JCC_ACTIVE_VERSION__ = "2026.12.18-v1001";
+      window.__JCC_EMBEDDED_VERSION__ = "2026.12.19-v1002";
+      window.__JCC_BUILD_NUMBER__ = 1002;
+      window.__JCC_EMBEDDED_BUILT_AT__ = "2026-12-19 18:15";
+      window.__JCC_ACTIVE_VERSION__ = "2026.12.19-v1002";
 
       if (window.__JCC_OTA_BOOTED__) return;
 
@@ -176,7 +176,19 @@
       font-weight: 600;
     }
 
-    /* Dedicated Schedule Input Sync Button & Verified Save-Date Stamp */
+    /* Dedicated Local Save & Cloud Upload Buttons + Verified Save-Date Stamp */
+    .schedule-save-btn {
+      background: linear-gradient(135deg, #0284c7, #0369a1) !important;
+      color: #ffffff !important;
+      border: 1.5px solid #7dd3fc !important;
+      font-weight: 800 !important;
+      box-shadow: 0 2px 5px rgba(2, 132, 199, 0.28);
+      transition: all 0.2s ease;
+    }
+    .schedule-save-btn:hover {
+      background: linear-gradient(135deg, #0369a1, #075985) !important;
+      transform: translateY(-1px);
+    }
     .schedule-sync-btn {
       background: linear-gradient(135deg, #059669, #047857) !important;
       color: #ffffff !important;
@@ -189,6 +201,18 @@
       background: linear-gradient(135deg, #047857, #065f46) !important;
       transform: translateY(-1px);
       box-shadow: 0 4px 10px rgba(5, 150, 105, 0.38);
+    }
+    .schedule-sync-btn.needs-upload {
+      background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+      border-color: #fde68a !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.4), 0 3px 10px rgba(217, 119, 6, 0.45);
+      animation: pulse-upload-btn 1.8s infinite;
+    }
+    @keyframes pulse-upload-btn {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+      70% { box-shadow: 0 0 0 7px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
     }
     .schedule-sync-btn.is-syncing {
       background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
@@ -2022,9 +2046,9 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     <div class="header-container">
       <div class="brand-title">
         <h1>직원 사전 휴무 계획표</h1>
-        <span class="header-version-badge" id="headerVersionPill" title="현재 구동 버전: v2026.12.18-v1001 (클릭 시 최신 업데이트 확인)">
+        <span class="header-version-badge" id="headerVersionPill" title="현재 구동 버전: v2026.12.19-v1002 (클릭 시 최신 업데이트 확인)">
           <span class="v-dot"></span>
-          <span id="headerVersionText">v2026.12.18-v1001</span>
+          <span id="headerVersionText">v2026.12.19-v1002</span>
         </span>
         <span class="brand-badge">법정공휴일 자동 연동 · 실시간 검증</span>
       </div>
@@ -2061,8 +2085,11 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       </div>
 
       <div class="header-actions" style="flex-wrap: wrap;">
-        <button class="btn schedule-sync-btn" id="headerScheduleSyncBtn" style="font-size: 0.82rem; padding: 7px 14px;" title="입력한 휴무 데이터를 온라인 서버와 즉시 동기화하고 저장을 확인합니다">
-          🔄 휴무입력 동기화
+        <button class="btn schedule-save-btn" id="headerLocalSaveBtn" style="font-size: 0.82rem; padding: 7px 12px;" title="현재 입력한 휴무 내역을 이 PC에 먼저 저장합니다">
+          💾 저장
+        </button>
+        <button class="btn schedule-sync-btn" id="headerScheduleUploadBtn" style="font-size: 0.82rem; padding: 7px 14px;" title="저장된 휴무 내역을 온라인 서버에 업로드하여 다른 PC와 공유합니다">
+          ☁️ 서버 업로드
         </button>
         <button class="server-badge" id="serverSyncBadge" style="cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 20px; font-size: 0.82rem; font-weight: 800; border: 2px solid #10b981; background: #ecfdf5; color: #065f46; box-shadow: 0 3px 6px rgba(0,0,0,0.12);" title="클릭하여 클라우드 동기화 및 백업 센터 열기">
           <span id="cloudPulseDot" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 0 2px rgba(16,185,129,0.3);"></span>
@@ -2073,7 +2100,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         </button>
         <button class="btn btn-primary" id="importCsvBtn" title="저장된 파일(CSV, Excel .xlsm/.xlsx, JSON 백업) 불러오기" style="background:#0284c7; color:white; border: 1.5px solid #7dd3fc;">📥 파일 불러오기</button>
         <input type="file" id="csvFileInput" accept=".csv,.json,.xlsx,.xlsm,.txt,.html,text/csv,application/json" style="display: none;">
-        <button class="btn btn-success" id="exportBtn" title="현재 월 계획표 CSV 저장/내보내기" style="border: 1.5px solid #6ee7b7;">💾 저장/내보내기</button>
+        <button class="btn btn-success" id="exportBtn" title="현재 월 계획표 CSV 저장/내보내기" style="border: 1.5px solid #6ee7b7;">📊 CSV 내보내기</button>
         <button class="btn btn-light" id="batchModalBtn" title="연속 휴무 또는 파견 근무 일괄 등록">📅 기간 일괄등록</button>
         <button class="btn btn-primary" id="saveImgBtn" title="바탕화면용 고해상도 달력 이미지(가로 1300px) PNG 저장" style="background:#4f46e5; color:white; border: 1.5px solid #a5b4fc;">🖼 그림으로 저장</button>
         <button class="btn btn-light" id="printBtn" title="A4 가로 1장 맞춤 인쇄">🖨 A4 인쇄</button>
@@ -2178,8 +2205,9 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
             <div class="legend-item"><span class="legend-dot" style="background:#faf5ff; border:1.5px solid #7c3aed; border-left:3.5px solid #6d28d9;"></span> 갤러리아 (바이올렛)</div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
-            <span class="save-confirm-pill state-verified" id="calendarSyncConfirmBadge" title="마지막 수정 및 저장 확인 시각">✅ 저장 확인 · 확인 중</span>
-            <button class="btn schedule-sync-btn" id="calendarScheduleSyncBtn" style="padding: 4px 10px; font-size: 0.76rem; height: auto;" title="휴무 입력 데이터 즉시 동기화 및 저장 확인">🔄 휴무입력 동기화</button>
+            <span class="save-confirm-pill state-verified" id="calendarSyncConfirmBadge" title="마지막 수정 및 저장 확인 시각">✅ 확인 중</span>
+            <button class="btn schedule-save-btn" id="calendarLocalSaveBtn" style="padding: 4px 10px; font-size: 0.76rem; height: auto;" title="현재 입력한 휴무 내역을 이 PC에 저장">💾 저장</button>
+            <button class="btn schedule-sync-btn" id="calendarScheduleUploadBtn" style="padding: 4px 10px; font-size: 0.76rem; height: auto;" title="저장된 휴무 내역을 온라인 서버에 업로드">☁️ 서버 업로드</button>
             <div style="font-size: 0.78rem; color: var(--text-muted);">
               ※ 평일 본점 한도: 8명 / 갤러리아: 2명 | ℹ️ 법정공휴일 정상영업
             </div>
@@ -2209,11 +2237,12 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
             <span style="font-weight: 800; font-size: 1rem; color: var(--navy);">사전 휴무 & 근무 입력 매트릭스</span> <span id="matrixMonthTitle" style="font-weight: 700; color: #475569; font-size: 0.85rem; margin-left: 8px;"></span>
             <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 8px;">셀을 클릭하면 휴무/근무형태를 원클릭으로 변경할 수 있습니다.</span>
           </div>
-          <div style="display:flex; align-items: center; gap: 6px; flex-shrink: 0;">
-            <span class="save-confirm-pill state-verified" id="matrixSyncConfirmBadge" title="마지막 수정 및 저장 확인 시각">✅ 저장 확인 · 확인 중</span>
-            <button class="btn schedule-sync-btn" id="matrixScheduleSyncBtn" title="입력한 휴무 데이터를 즉시 동기화하고 저장을 확인합니다">🔄 휴무입력 동기화</button>
-            <button class="btn btn-primary" id="matrixQuickHolidayBtn">🎉 법정공휴일 확인</button>
-            <button class="btn btn-light" id="clearMonthEntriesBtn">🗑 당월 입력 초기화</button>
+          <div style="display:flex; align-items: center; gap: 5px; flex-shrink: 0;">
+            <span class="save-confirm-pill state-verified" id="matrixSyncConfirmBadge" title="마지막 수정 및 저장 확인 시각">✅ 확인 중</span>
+            <button class="btn schedule-save-btn" id="matrixLocalSaveBtn" title="현재 입력한 휴무 내역을 이 PC에 저장">💾 저장</button>
+            <button class="btn schedule-sync-btn" id="matrixScheduleUploadBtn" title="저장된 휴무 내역을 온라인 서버에 업로드">☁️ 업로드</button>
+            <button class="btn btn-primary" id="matrixQuickHolidayBtn">🎉 공휴일</button>
+            <button class="btn btn-light" id="clearMonthEntriesBtn">🗑 초기화</button>
           </div>
         </div>
 
@@ -2677,7 +2706,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         </div>
         <div style="font-size: 0.78rem; color: #64748b; line-height: 1.6;">
           • 연동 서버: <code style="background: #e2e8f0; padding: 1px 5px; border-radius: 4px; color: #1e293b;">nuptkcozqdwirafrbfyx.supabase.co</code> (진센조 클라우드)<br>
-          • 시스템 버전: <span id="modalAppVersionText" style="font-weight: 700; color: #0f172a;">v2026.12.18-v1001</span><br>
+          • 시스템 버전: <span id="modalAppVersionText" style="font-weight: 700; color: #0f172a;">v2026.12.19-v1002</span><br>
           • 최근 클라우드 동기화: <span id="modalLastSyncTime" style="font-weight: 700; color: #0f172a;">방금 전</span>
         </div>
       </div>
@@ -3563,13 +3592,15 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       tableName: "saved_quotes",
       scheduleDocId: "__jcc_staff_schedule_v1__",
       metaDocId: "__jcc_staff_schedule_meta_v1__",
-      appVersion: "2026.12.18-v1001",
+      appVersion: "2026.12.19-v1002",
       appName: "진센조 직원 휴무 계획표"
     };
 
     let isCloudSyncing = false;
     let cloudSyncState = 'online';
     let lastCloudSyncTimestamp = 0;
+    let lastDownloadedCloudTimestamp = 0;
+    let lastReconnectCheckAt = 0;
     let cloudSaveDebounceTimer = null;
     let hasUnsyncedLocalEdits = false;
 
@@ -3597,16 +3628,28 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       return `${y}년 ${m}월 ${day}일 ${hh}:${mm}:${ss}`;
     }
 
-    function setSyncButtonsBusy(busy) {
-      ['headerScheduleSyncBtn', 'calendarScheduleSyncBtn', 'matrixScheduleSyncBtn'].forEach(id => {
+    function setUploadButtonsBusy(busy) {
+      ['headerScheduleUploadBtn', 'calendarScheduleUploadBtn', 'matrixScheduleUploadBtn'].forEach(id => {
         const btn = document.getElementById(id);
         if (!btn) return;
         if (busy) {
           btn.classList.add('is-syncing');
-          btn.textContent = '⏳ 동기화 확인 중...';
+          btn.textContent = '⏳ 업로드 중...';
         } else {
           btn.classList.remove('is-syncing');
-          btn.textContent = '🔄 휴무입력 동기화';
+          btn.textContent = id === 'matrixScheduleUploadBtn' ? '☁️ 업로드' : '☁️ 서버 업로드';
+        }
+      });
+    }
+
+    function setUploadButtonsHighlight(needsUpload) {
+      ['headerScheduleUploadBtn', 'calendarScheduleUploadBtn', 'matrixScheduleUploadBtn'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        if (needsUpload) {
+          btn.classList.add('needs-upload');
+        } else {
+          btn.classList.remove('needs-upload');
         }
       });
     }
@@ -3625,24 +3668,28 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         el.classList.remove('state-verified', 'state-local', 'state-dirty', 'state-syncing', 'confirm-flash');
         if (status === 'verified') {
           el.classList.add('state-verified');
-          el.textContent = `✅ 저장 확인 · ${label}`;
-          el.title = `클라우드 서버 저장 및 검증 완료 (${fullDate})`;
+          el.textContent = `✅ 업로드 완료 · ${label}`;
+          el.title = `클라우드 서버 업로드 및 검증 완료 (${fullDate})`;
         } else if (status === 'pulled') {
           el.classList.add('state-verified');
-          el.textContent = `✅ 동기화 확인 · ${label}`;
-          el.title = `클라우드 최신 데이터 동기화 완료 (${fullDate})`;
+          el.textContent = `✅ 자동 다운로드 · ${label}`;
+          el.title = `클라우드 최신 데이터 자동 다운로드 완료 (${fullDate})`;
+        } else if (status === 'saved_local') {
+          el.classList.add('state-local');
+          el.textContent = `💾 저장 완료(업로드 대기) · ${label}`;
+          el.title = `이 PC에 저장 완료 (${fullDate}) · 다른 PC에 반영하려면 [☁️ 서버 업로드] 버튼을 누르세요.`;
         } else if (status === 'local') {
           el.classList.add('state-local');
-          el.textContent = `💾 로컬 저장 확인 · ${label}`;
-          el.title = `현재 PC 로컬 저장 확인 완료 (${fullDate}) · 온라인 연결 시 자동 동기화`;
+          el.textContent = `💾 로컬 보관 · ${label}`;
+          el.title = `오프라인 상태: 현재 PC에 저장 보관 중 (${fullDate})`;
         } else if (status === 'dirty') {
           el.classList.add('state-dirty');
-          el.textContent = `🟡 수정됨 (동기화 중) · ${label}`;
-          el.title = `변경사항 저장 및 클라우드 동기화 대기 중 (${fullDate})`;
+          el.textContent = `🟡 수정됨(저장·업로드 필요) · ${label}`;
+          el.title = `변경사항이 있습니다. [💾 저장] 후 [☁️ 서버 업로드]를 눌러주세요. (${fullDate})`;
         } else if (status === 'syncing') {
           el.classList.add('state-syncing');
-          el.textContent = `⏳ 동기화 확인 중...`;
-          el.title = `서버와 휴무 입력 데이터를 동기화하고 있습니다.`;
+          el.textContent = `⏳ 서버 통신 중...`;
+          el.title = `서버와 휴무 입력 데이터를 통신하고 있습니다.`;
         }
 
         if (flash) {
@@ -3792,162 +3839,188 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         }
 
         lastCloudSyncTimestamp = AppState.updatedAt || Date.now();
+        lastDownloadedCloudTimestamp = lastCloudSyncTimestamp;
         AppState.lastCloudVerifiedAt = lastCloudSyncTimestamp;
+        AppState.hasUnuploadedLocalEdits = false;
         hasUnsyncedLocalEdits = false;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState));
         } catch (e) {}
-        updateCloudBadge('connected', '🟢 진센조 클라우드 저장 완료');
+        setUploadButtonsHighlight(false);
+        updateCloudBadge('connected', '🟢 서버 업로드 완료');
         updateSaveConfirmBadges('verified', lastCloudSyncTimestamp, isManual);
         const timeEl = document.getElementById('modalLastSyncTime');
         if (timeEl) timeEl.textContent = new Date(lastCloudSyncTimestamp).toLocaleTimeString('ko-KR');
 
         if (isManual) {
-          showNotificationToast(`✅ 클라우드 서버 저장 확인 완료! (${formatModifiedDataLabel(lastCloudSyncTimestamp)})`);
+          showNotificationToast(`✅ 서버 업로드 완료! 다른 PC 재접속 시 자동 다운로드됩니다. (${formatModifiedDataLabel(lastCloudSyncTimestamp)})`);
         }
       } catch (err) {
         console.warn('[JCC Cloud] Sync error, preserved locally:', err);
-        updateCloudBadge('offline', '⚪ 로컬 보관 (클라우드 대기)');
+        updateCloudBadge('offline', '⚪ 로컬 보관 (업로드 대기)');
         updateSaveConfirmBadges('local', AppState.updatedAt || Date.now(), isManual);
+        setUploadButtonsHighlight(true);
         if (isManual) {
-          alert('온라인 서버 저장 중 연결 오류가 발생했습니다. 변경사항은 로컬에 안전하게 보관되어 있습니다.');
+          alert('온라인 서버 업로드 중 연결 오류가 발생했습니다. 변경사항은 이 PC에 안전하게 저장되어 있습니다.');
         }
       } finally {
         isCloudSyncing = false;
       }
     }
 
-    // [전용 버튼] 휴무 입력 데이터 즉시 동기화 + 확실한 저장 검증 표시
-    async function manualSyncScheduleEntries() {
+    // [전용 버튼] 현재 입력 내역을 이 PC에 먼저 저장 (서버 업로드는 별도 버튼 클릭 시 실행)
+    function manualLocalSave() {
+      const now = Date.now();
+      AppState.updatedAt = now;
+      AppState.userModified = true;
+      AppState.baselineLockedV991 = true;
+      AppState.hasUnuploadedLocalEdits = true;
+      hasUnsyncedLocalEdits = true;
+      try {
+        const serialized = JSON.stringify(AppState);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V4', serialized);
+        localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V3', serialized);
+        window.__JCC_PRESERVED_USER_STATE__ = serialized;
+      } catch (e) {
+        console.error('Local save error:', e);
+        alert('로컬 저장 중 오류가 발생했습니다: ' + (e.message || e));
+        return;
+      }
+      updateSaveConfirmBadges('saved_local', now, true);
+      setUploadButtonsHighlight(true);
+      showNotificationToast(`💾 저장 완료! 다른 PC에 반영하려면 [☁️ 서버 업로드] 버튼을 눌러주세요. (${formatModifiedDataLabel(now)})`);
+    }
+
+    // [전용 버튼] 저장된 휴무 입력 데이터를 서버에 명시적 업로드 + 응답 검증
+    async function manualUploadToCloud() {
       if (isCloudSyncing) return;
       isCloudSyncing = true;
-      setSyncButtonsBusy(true);
-      updateCloudBadge('syncing', '🔄 휴무입력 동기화 중...');
+      setUploadButtonsBusy(true);
+      updateCloudBadge('syncing', '☁️ 서버 업로드 중...');
       updateSaveConfirmBadges('syncing');
 
       try {
         const customUrl = getCustomServerUrl();
-        let remoteState = null;
         let remoteUpdatedAt = 0;
 
-        // 1. 먼저 서버 최신 상태 조회 (다른 PC에서 수정된 최신 데이터가 있는지 확인)
-        if (customUrl) {
-          let u = customUrl.replace(/\/+$/, '');
-          if (!u.startsWith('http')) u = 'http://' + u;
-          const res = await fetch(`${u}/api/schedule`, { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.success && data.state) {
-              remoteState = data.state;
-              remoteUpdatedAt = data.updatedAt || 0;
-            }
-          }
-        } else {
-          const url = `${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}?id=eq.${JCC_CLOUD_CONFIG.scheduleDocId}&select=data,updated_at`;
-          const res = await fetch(url, {
-            headers: {
-              apikey: JCC_CLOUD_CONFIG.supabaseKey,
-              Authorization: 'Bearer ' + JCC_CLOUD_CONFIG.supabaseKey,
-              'Cache-Control': 'no-cache'
-            },
-            cache: 'no-store'
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const rows = await res.json();
-          if (Array.isArray(rows) && rows[0] && rows[0].data) {
-            remoteState = rows[0].data.state;
-            remoteUpdatedAt = rows[0].data.updatedAt || 0;
-          }
-        }
-
-        const localUpdatedAt = AppState.updatedAt || 0;
-
-        // 2. 다른 PC에서 더 최신 수정본을 올렸고 현재 PC에 미저장 수정본이 없다면 최신 데이터 불러오기
-        if (!hasUnsyncedLocalEdits && remoteState && Object.keys(remoteState.entries || {}).length > 0 && remoteUpdatedAt > localUpdatedAt) {
-          AppState = { ...AppState, ...remoteState, updatedAt: remoteUpdatedAt, lastCloudVerifiedAt: remoteUpdatedAt };
-          if (!AppState.dailyBranches) AppState.dailyBranches = {};
-          if (!AppState.monthlyBranches) AppState.monthlyBranches = {};
-          deduplicateCustomHolidays();
-          const serialized = JSON.stringify(AppState);
-          try {
-            localStorage.setItem(STORAGE_KEY, serialized);
-            localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V4', serialized);
-            window.__JCC_PRESERVED_USER_STATE__ = serialized;
-          } catch (e) {}
-          lastCloudSyncTimestamp = remoteUpdatedAt;
-          cloudSyncState = 'online';
-          refreshAllViews();
-          updateCloudBadge('connected', '🟢 클라우드 최신 동기화 완료');
-          updateSaveConfirmBadges('pulled', remoteUpdatedAt, true);
-          const timeEl = document.getElementById('modalLastSyncTime');
-          if (timeEl) timeEl.textContent = new Date(remoteUpdatedAt).toLocaleTimeString('ko-KR');
-          showNotificationToast(`✅ 최신 휴무 입력 데이터를 동기화했습니다! (${formatModifiedDataLabel(remoteUpdatedAt)})`);
-        } else {
-          // 3. 현재 PC의 휴무 입력 데이터를 서버에 즉시 저장 + 응답 검증
-          const syncTs = hasUnsyncedLocalEdits ? (AppState.updatedAt || Date.now()) : (AppState.updatedAt || Date.now());
-          AppState.updatedAt = syncTs;
-          AppState.lastCloudVerifiedAt = syncTs;
-          AppState.userModified = true;
-          AppState.baselineLockedV991 = true;
-
-          const serialized = JSON.stringify(AppState);
-          try {
-            localStorage.setItem(STORAGE_KEY, serialized);
-            localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V4', serialized);
-            localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V3', serialized);
-            window.__JCC_PRESERVED_USER_STATE__ = serialized;
-          } catch (e) {}
-
+        // 1. 충돌 방지: 서버에 더 최신 업로드본이 있는지 먼저 확인
+        try {
           if (customUrl) {
             let u = customUrl.replace(/\/+$/, '');
             if (!u.startsWith('http')) u = 'http://' + u;
-            const res = await fetch(`${u}/api/schedule`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ state: AppState, updatedAt: syncTs })
-            });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-          } else {
-            const payload = {
-              id: JCC_CLOUD_CONFIG.scheduleDocId,
-              mode: 'system_schedule',
-              title: '진센조 직원 휴무 계획표 클라우드 데이터',
-              customer_name: '진센조',
-              saved_at: new Date(syncTs).toLocaleString('ko-KR'),
-              data: {
-                version: JCC_CLOUD_CONFIG.appVersion,
-                updatedAt: syncTs,
-                state: AppState
+            const res = await fetch(`${u}/api/schedule`, { cache: 'no-store' });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.success) {
+                remoteUpdatedAt = data.updatedAt || 0;
               }
-            };
-            const res = await fetch(`${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}`, {
-              method: 'POST',
+            }
+          } else {
+            const url = `${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}?id=eq.${JCC_CLOUD_CONFIG.scheduleDocId}&select=data,updated_at`;
+            const res = await fetch(url, {
               headers: {
                 apikey: JCC_CLOUD_CONFIG.supabaseKey,
                 Authorization: 'Bearer ' + JCC_CLOUD_CONFIG.supabaseKey,
-                'Content-Type': 'application/json',
-                'Prefer': 'resolution=merge-duplicates,return=representation'
+                'Cache-Control': 'no-cache'
               },
-              body: JSON.stringify(payload)
+              cache: 'no-store'
             });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const verifiedRows = await res.json();
-            if (!Array.isArray(verifiedRows) || !verifiedRows[0] || verifiedRows[0].id !== JCC_CLOUD_CONFIG.scheduleDocId) {
-              throw new Error('서버 저장 검증 응답 불일치');
+            if (res.ok) {
+              const rows = await res.json();
+              if (Array.isArray(rows) && rows[0] && rows[0].data) {
+                remoteUpdatedAt = rows[0].data.updatedAt || 0;
+              }
             }
           }
-
-          hasUnsyncedLocalEdits = false;
-          lastCloudSyncTimestamp = syncTs;
-          cloudSyncState = 'online';
-          updateCloudBadge('connected', '🟢 클라우드 저장 확인됨');
-          updateSaveConfirmBadges('verified', syncTs, true);
-          const timeEl = document.getElementById('modalLastSyncTime');
-          if (timeEl) timeEl.textContent = new Date(syncTs).toLocaleTimeString('ko-KR');
-          showNotificationToast(`✅ 휴무 입력이 서버에 확실하게 저장 확인되었습니다! (${formatModifiedDataLabel(syncTs)})`);
+        } catch (checkErr) {
+          console.warn('[JCC Cloud] Pre-upload check skipped:', checkErr);
         }
+
+        if (remoteUpdatedAt > 0 && remoteUpdatedAt > (lastDownloadedCloudTimestamp || 0) && remoteUpdatedAt > (AppState.lastCloudVerifiedAt || 0) && remoteUpdatedAt > (AppState.updatedAt || 0)) {
+          const okOverwrite = confirm(
+            `⚠️ 다른 PC에서 더 최신 데이터(${formatModifiedDataLabel(remoteUpdatedAt)})가 서버에 업로드되어 있습니다.\n\n` +
+            `현재 PC의 내용으로 덮어써서 업로드하시겠습니까?\n` +
+            `(취소 시 업로드를 중단합니다)`
+          );
+          if (!okOverwrite) {
+            updateCloudBadge('connected', '🟢 업로드 취소됨');
+            updateSaveConfirmBadges((hasUnsyncedLocalEdits || AppState.hasUnuploadedLocalEdits) ? 'saved_local' : 'verified', AppState.updatedAt || remoteUpdatedAt, false);
+            return;
+          }
+        }
+
+        // 2. 현재 PC 데이터를 서버에 즉시 업로드 + 응답 검증
+        const uploadTs = (hasUnsyncedLocalEdits || AppState.hasUnuploadedLocalEdits) && AppState.updatedAt
+          ? AppState.updatedAt
+          : Date.now();
+        AppState.updatedAt = uploadTs;
+        AppState.lastCloudVerifiedAt = uploadTs;
+        AppState.hasUnuploadedLocalEdits = false;
+        AppState.userModified = true;
+        AppState.baselineLockedV991 = true;
+
+        const serialized = JSON.stringify(AppState);
+        try {
+          localStorage.setItem(STORAGE_KEY, serialized);
+          localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V4', serialized);
+          localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V3', serialized);
+          window.__JCC_PRESERVED_USER_STATE__ = serialized;
+        } catch (e) {}
+
+        if (customUrl) {
+          let u = customUrl.replace(/\/+$/, '');
+          if (!u.startsWith('http')) u = 'http://' + u;
+          const res = await fetch(`${u}/api/schedule`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state: AppState, updatedAt: uploadTs })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+        } else {
+          const payload = {
+            id: JCC_CLOUD_CONFIG.scheduleDocId,
+            mode: 'system_schedule',
+            title: '진센조 직원 휴무 계획표 클라우드 데이터',
+            customer_name: '진센조',
+            saved_at: new Date(uploadTs).toLocaleString('ko-KR'),
+            data: {
+              version: JCC_CLOUD_CONFIG.appVersion,
+              updatedAt: uploadTs,
+              state: AppState
+            }
+          };
+          const res = await fetch(`${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}`, {
+            method: 'POST',
+            headers: {
+              apikey: JCC_CLOUD_CONFIG.supabaseKey,
+              Authorization: 'Bearer ' + JCC_CLOUD_CONFIG.supabaseKey,
+              'Content-Type': 'application/json',
+              'Prefer': 'resolution=merge-duplicates,return=representation'
+            },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const verifiedRows = await res.json();
+          if (!Array.isArray(verifiedRows) || !verifiedRows[0] || verifiedRows[0].id !== JCC_CLOUD_CONFIG.scheduleDocId) {
+            throw new Error('서버 저장 검증 응답 불일치');
+          }
+        }
+
+        hasUnsyncedLocalEdits = false;
+        lastCloudSyncTimestamp = uploadTs;
+        lastDownloadedCloudTimestamp = uploadTs;
+        cloudSyncState = 'online';
+        setUploadButtonsHighlight(false);
+        updateCloudBadge('connected', '🟢 서버 업로드 완료');
+        updateSaveConfirmBadges('verified', uploadTs, true);
+        const timeEl = document.getElementById('modalLastSyncTime');
+        if (timeEl) timeEl.textContent = new Date(uploadTs).toLocaleTimeString('ko-KR');
+        showNotificationToast(`✅ 서버 업로드 완료! 다른 PC 재접속 시 자동 다운로드됩니다. (${formatModifiedDataLabel(uploadTs)})`);
       } catch (err) {
-        console.warn('[JCC Cloud] Manual schedule sync error:', err);
+        console.warn('[JCC Cloud] Manual upload error:', err);
+        AppState.hasUnuploadedLocalEdits = true;
+        hasUnsyncedLocalEdits = true;
         const localTs = AppState.updatedAt || Date.now();
         AppState.updatedAt = localTs;
         try {
@@ -3958,18 +4031,19 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         cloudSyncState = 'offline';
         updateCloudBadge('offline', '⚪ 로컬 보관 모드');
         updateSaveConfirmBadges('local', localTs, true);
-        showNotificationToast(`💾 오프라인 상태: 현재 PC에 저장 확인 완료 (${formatModifiedDataLabel(localTs)})`);
+        setUploadButtonsHighlight(true);
+        alert('온라인 서버 업로드에 실패했습니다. 변경사항은 현재 PC에 안전하게 보관되어 있습니다.\n(' + (err.message || err) + ')');
       } finally {
         isCloudSyncing = false;
-        setSyncButtonsBusy(false);
+        setUploadButtonsBusy(false);
       }
     }
 
-    // 클라우드에서 최신 스케줄 다운로드 및 머지
-    async function pullStateFromCloud(isManual = false) {
+    // 클라우드에서 최신 스케줄 자동/수동 다운로드 (다중 PC 보호: 자동 업로드 절대 금지)
+    async function pullStateFromCloud(isManual = false, trigger = 'manual') {
       if (isCloudSyncing) return;
       isCloudSyncing = true;
-      if (isManual) updateCloudBadge('syncing', '최신 데이터 확인 중...');
+      if (isManual || trigger === 'init') updateCloudBadge('syncing', '최신 데이터 확인 중...');
 
       try {
         const customUrl = getCustomServerUrl();
@@ -4007,33 +4081,54 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           }
         }
 
+        const hasRemoteData = !!(remoteState && Object.keys(remoteState.entries || {}).length > 0);
+        const localUnuploaded = !!(hasUnsyncedLocalEdits || AppState.hasUnuploadedLocalEdits);
         const localUpdatedAt = AppState.updatedAt || 0;
+        const shouldDownload = hasRemoteData && (
+          isManual ||
+          (!localUnuploaded && (trigger === 'init' || remoteUpdatedAt > lastDownloadedCloudTimestamp || remoteUpdatedAt > localUpdatedAt)) ||
+          (localUnuploaded && remoteUpdatedAt > localUpdatedAt && trigger === 'init')
+        );
 
-        if (remoteState && Object.keys(remoteState.entries || {}).length > 0 && (isManual || (!AppState.userModified && remoteUpdatedAt > localUpdatedAt))) {
-          // 클라우드 데이터가 더 최신임 -> 머지 및 화면 갱신
-          AppState = { ...AppState, ...remoteState, updatedAt: remoteUpdatedAt, lastCloudVerifiedAt: remoteUpdatedAt };
+        if (shouldDownload) {
+          const isNewerOrInit = isManual || trigger === 'init' || trigger === 'reconnect' || remoteUpdatedAt > lastDownloadedCloudTimestamp;
+          AppState = { ...AppState, ...remoteState, updatedAt: remoteUpdatedAt, lastCloudVerifiedAt: remoteUpdatedAt, hasUnuploadedLocalEdits: false };
           if (!AppState.dailyBranches) AppState.dailyBranches = {};
           if (!AppState.monthlyBranches) AppState.monthlyBranches = {};
           deduplicateCustomHolidays();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState));
+          const serialized = JSON.stringify(AppState);
+          try {
+            localStorage.setItem(STORAGE_KEY, serialized);
+            localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V4', serialized);
+            localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V3', serialized);
+            window.__JCC_PRESERVED_USER_STATE__ = serialized;
+          } catch (e) {}
           lastCloudSyncTimestamp = remoteUpdatedAt;
+          lastDownloadedCloudTimestamp = remoteUpdatedAt;
           hasUnsyncedLocalEdits = false;
+          cloudSyncState = 'online';
           refreshAllViews();
-          showNotificationToast(`🟢 온라인 서버에서 최신 스케줄이 동기화되었습니다. (${formatModifiedDataLabel(remoteUpdatedAt)})`);
-          updateCloudBadge('connected', '🟢 진센조 클라우드 연동됨');
+          setUploadButtonsHighlight(false);
+          updateCloudBadge('connected', '🟢 서버 최신 자동 동기화');
           updateSaveConfirmBadges('pulled', remoteUpdatedAt, true);
-        } else if (localUpdatedAt > remoteUpdatedAt && Object.keys(AppState.entries || {}).length > 0) {
-          // 로컬 데이터가 더 최신임 -> 클라우드로 전송
-          isCloudSyncing = false;
-          await syncStateToCloud(false);
-          return;
+          if (isNewerOrInit) {
+            showNotificationToast(`📥 서버 최신 데이터 자동 다운로드 완료! (${formatModifiedDataLabel(remoteUpdatedAt)})`);
+          }
         } else {
-          updateCloudBadge('connected', '🟢 진센조 클라우드 연동됨');
-          const confirmedTs = AppState.updatedAt || remoteUpdatedAt || Date.now();
-          AppState.lastCloudVerifiedAt = confirmedTs;
-          updateSaveConfirmBadges('verified', confirmedTs, isManual);
-          if (isManual) {
-            showNotificationToast(`✅ 현재 온라인 서버와 완벽하게 동기화되어 있습니다. (${formatModifiedDataLabel(confirmedTs)})`);
+          cloudSyncState = 'online';
+          if (remoteUpdatedAt) lastDownloadedCloudTimestamp = Math.max(lastDownloadedCloudTimestamp, remoteUpdatedAt);
+          if (localUnuploaded) {
+            updateCloudBadge('connected', '🟡 업로드 대기 중');
+            updateSaveConfirmBadges('saved_local', AppState.updatedAt || Date.now(), false);
+            setUploadButtonsHighlight(true);
+          } else {
+            updateCloudBadge('connected', '🟢 진센조 클라우드 연동됨');
+            const confirmedTs = AppState.updatedAt || remoteUpdatedAt || Date.now();
+            AppState.lastCloudVerifiedAt = confirmedTs;
+            updateSaveConfirmBadges('verified', confirmedTs, isManual);
+            if (isManual) {
+              showNotificationToast(`✅ 현재 서버 최신 데이터와 동일합니다. (${formatModifiedDataLabel(confirmedTs)})`);
+            }
           }
         }
 
@@ -4041,6 +4136,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         if (timeEl) timeEl.textContent = new Date().toLocaleTimeString('ko-KR');
       } catch (err) {
         console.warn('[JCC Cloud] Pull error:', err);
+        cloudSyncState = 'offline';
         updateCloudBadge('offline', '⚪ 로컬 보관 모드');
         updateSaveConfirmBadges('local', AppState.updatedAt || Date.now(), false);
         if (isManual) {
@@ -4330,7 +4426,8 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       AppState.updatedAt = now;
       AppState.userModified = true;
       AppState.baselineLockedV991 = true;
-      hasUnsyncedLocalEdits = true;
+      AppState.hasUnuploadedLocalEdits = !immediateCloud;
+      hasUnsyncedLocalEdits = !immediateCloud;
       var serialized = JSON.stringify(AppState);
       try {
         localStorage.setItem(STORAGE_KEY, serialized);
@@ -4341,15 +4438,13 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         console.error("Local storage save error", e);
       }
 
-      // 수정 즉시 화면에 '수정됨 · M월 D일 HH:MM' 상태 반영
-      updateSaveConfirmBadges('dirty', now, false);
-
-      // 2. 온라인 클라우드 서버로 자동 저장
+      // 2. 다중 PC 안전 보호: 일반 수정 시 자동 업로드하지 않고 저장·업로드 버튼 유도 표시
       if (cloudSaveDebounceTimer) clearTimeout(cloudSaveDebounceTimer);
       if (immediateCloud) {
         syncStateToCloud(false);
       } else {
-        cloudSaveDebounceTimer = setTimeout(() => syncStateToCloud(false), 500);
+        updateSaveConfirmBadges('dirty', now, false);
+        setUploadButtonsHighlight(true);
       }
     }
 
@@ -7340,26 +7435,36 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       }
 
       if (serverBadgeEl) serverBadgeEl.addEventListener('click', openServerModal);
-      if (quickCloudSyncBtn) quickCloudSyncBtn.addEventListener('click', () => pullStateFromCloud(true));
+      if (quickCloudSyncBtn) quickCloudSyncBtn.addEventListener('click', () => pullStateFromCloud(true, 'manual'));
       if (headerOtaUpdateBtn) headerOtaUpdateBtn.addEventListener('click', () => checkCloudAppUpdates(true));
-      ['headerScheduleSyncBtn', 'calendarScheduleSyncBtn', 'matrixScheduleSyncBtn'].forEach(id => {
+      ['headerLocalSaveBtn', 'calendarLocalSaveBtn', 'matrixLocalSaveBtn'].forEach(id => {
         const btn = document.getElementById(id);
-        if (btn) btn.addEventListener('click', () => manualSyncScheduleEntries());
+        if (btn) btn.addEventListener('click', () => manualLocalSave());
       });
-      // 초기 로드 시 저장된 수정일시 확인 배지 즉시 표시
-      updateSaveConfirmBadges(
-        AppState.lastCloudVerifiedAt ? 'verified' : 'local',
-        AppState.updatedAt || AppState.lastCloudVerifiedAt || Date.now(),
-        false
-      );
+      ['headerScheduleUploadBtn', 'calendarScheduleUploadBtn', 'matrixScheduleUploadBtn'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.addEventListener('click', () => manualUploadToCloud());
+      });
+      // 초기 로드 시 저장된 수정일시 및 업로드 대기 상태 즉시 복원 표시
+      hasUnsyncedLocalEdits = !!AppState.hasUnuploadedLocalEdits;
+      setUploadButtonsHighlight(hasUnsyncedLocalEdits);
+      if (hasUnsyncedLocalEdits) {
+        updateSaveConfirmBadges('saved_local', AppState.updatedAt || Date.now(), false);
+      } else {
+        updateSaveConfirmBadges(
+          AppState.lastCloudVerifiedAt ? 'verified' : 'local',
+          AppState.updatedAt || AppState.lastCloudVerifiedAt || Date.now(),
+          false
+        );
+      }
       if (closeServerModalBtn) closeServerModalBtn.addEventListener('click', closeServerModal);
       if (modalBtnCloseServer) modalBtnCloseServer.addEventListener('click', closeServerModal);
 
       if (modalBtnPushCloud) {
-        modalBtnPushCloud.addEventListener('click', () => syncStateToCloud(true));
+        modalBtnPushCloud.addEventListener('click', () => manualUploadToCloud());
       }
       if (modalBtnPullCloud) {
-        modalBtnPullCloud.addEventListener('click', () => pullStateFromCloud(true));
+        modalBtnPullCloud.addEventListener('click', () => pullStateFromCloud(true, 'manual'));
       }
       if (modalBtnCheckOta) {
         modalBtnCheckOta.addEventListener('click', () => checkCloudAppUpdates(true));
@@ -7378,16 +7483,34 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
             localStorage.removeItem('JIN_SCHEDULE_SERVER_URL');
             alert('기본 진센조 온라인 클라우드 서버(Supabase)로 복원되었습니다.');
           }
-          pullStateFromCloud(true);
+          pullStateFromCloud(true, 'manual');
         });
       }
 
-      // [사내 보안망 최적화] 초기 1회 연결 확인 후 보안망 차단(오프라인) 상태이면 불필요한 반복 폴링 중단
-      pullStateFromCloud(false).then(() => {
+      // 재접속 / 탭 복귀 / 네트워크 복구 시 자동 다운로드 (5초 디바운스)
+      function triggerReconnectDownload(force = false) {
+        const now = Date.now();
+        if (!force && now - lastReconnectCheckAt < 5000) return;
+        lastReconnectCheckAt = now;
+        pullStateFromCloud(false, 'reconnect');
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') triggerReconnectDownload();
+      });
+      window.addEventListener('online', () => {
+        cloudSyncState = 'online';
+        triggerReconnectDownload(true);
+      });
+      window.addEventListener('focus', () => {
+        triggerReconnectDownload();
+      });
+
+      // 초기 접속 시 서버 최신 데이터 즉시 자동 다운로드 후 주기적 확인
+      pullStateFromCloud(false, 'init').then(() => {
         if (typeof cloudSyncState !== 'undefined' && cloudSyncState === 'online') {
           setTimeout(() => checkCloudAppUpdates(false), 1000);
           setInterval(() => {
-            if (typeof cloudSyncState !== 'undefined' && cloudSyncState === 'online') pullStateFromCloud(false);
+            if (typeof cloudSyncState !== 'undefined' && cloudSyncState === 'online') pullStateFromCloud(false, 'poll');
           }, 30000);
         }
       }).catch(() => {});
@@ -7410,7 +7533,9 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     window.deduplicateCustomHolidays = deduplicateCustomHolidays;
     window.pullStateFromCloud = pullStateFromCloud;
     window.syncStateToCloud = syncStateToCloud;
-    window.manualSyncScheduleEntries = manualSyncScheduleEntries;
+    window.manualLocalSave = manualLocalSave;
+    window.manualUploadToCloud = manualUploadToCloud;
+    window.manualSyncScheduleEntries = manualUploadToCloud;
     window.checkCloudAppUpdates = checkCloudAppUpdates;
     try {
       Object.defineProperty(window, 'AppState', {
