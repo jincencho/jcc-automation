@@ -4,10 +4,10 @@
   <!-- JCC CLOUD OTA HOT-UPDATE BOOTLOADER -->
   <script id="jcc-ota-bootloader">
     (function() {
-      window.__JCC_EMBEDDED_VERSION__ = "2026.12.19-v1002";
-      window.__JCC_BUILD_NUMBER__ = 1002;
-      window.__JCC_EMBEDDED_BUILT_AT__ = "2026-12-19 18:15";
-      window.__JCC_ACTIVE_VERSION__ = "2026.12.19-v1002";
+      window.__JCC_EMBEDDED_VERSION__ = "2026.12.20-v1005";
+      window.__JCC_BUILD_NUMBER__ = 1005;
+      window.__JCC_EMBEDDED_BUILT_AT__ = "2026-12-20 17:30";
+      window.__JCC_ACTIVE_VERSION__ = "2026.12.20-v1005";
 
       if (window.__JCC_OTA_BOOTED__) return;
 
@@ -516,7 +516,7 @@
 
     .cal-day-cell {
       min-height: 140px;
-      max-height: 180px;
+      max-height: none;
       border-right: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
       padding: 4px;
@@ -524,7 +524,8 @@
       display: flex;
       flex-direction: column;
       position: relative;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: visible;
       box-sizing: border-box;
       transition: background 0.15s;
     }
@@ -694,19 +695,28 @@
     .density-dense .day-top-bar { height: 16px !important; margin-bottom: 1px !important; padding-bottom: 0 !important; }
     .density-dense .day-number-badge { font-size: 0.82rem !important; }
     .density-dense .day-slots-container { gap: 1.5px !important; }
-    .density-dense .cal-item-pill { height: 15px !important; min-height: 15px !important; padding: 0.5px 2px !important; }
-    .density-dense .pill-name { font-size: 0.59rem !important; letter-spacing: -0.5px !important; }
-    .density-dense .pill-type { font-size: 0.52rem !important; letter-spacing: -0.4px !important; }
-    .density-dense .store-close-main, .density-dense .store-close-gal { height: 16px !important; min-height: 16px !important; font-size: 0.62rem !important; }
+    .density-dense .cal-item-pill { height: 18px !important; min-height: 18px !important; padding: 0.5px 2px !important; }
+    .density-dense .pill-name { font-size: 0.66rem !important; letter-spacing: -0.4px !important; }
+    .density-dense .pill-type { font-size: 0.59rem !important; letter-spacing: -0.3px !important; }
+    .density-dense .store-close-main, .density-dense .store-close-gal { height: 17px !important; min-height: 17px !important; font-size: 0.64rem !important; }
 
     .density-ultra .day-top-bar { height: 14px !important; margin-bottom: 1px !important; padding-bottom: 0 !important; }
     .density-ultra .day-number-badge { font-size: 0.78rem !important; }
     .density-ultra .day-slots-container { gap: 1px !important; }
-    .density-ultra .cal-item-pill { height: 12px !important; min-height: 12px !important; padding: 0 1px !important; border-width: 1px !important; }
-    .density-ultra .pill-name { font-size: 0.51rem !important; letter-spacing: -0.6px !important; }
-    .density-ultra .pill-type { font-size: 0.44rem !important; letter-spacing: -0.5px !important; }
-    .density-ultra .store-close-main, .density-ultra .store-close-gal { height: 13px !important; min-height: 13px !important; font-size: 0.56rem !important; }
+    .density-ultra .cal-item-pill { height: 16px !important; min-height: 16px !important; padding: 0 1.5px !important; border-width: 1px !important; }
+    .density-ultra .pill-name { font-size: 0.60rem !important; letter-spacing: -0.5px !important; }
+    .density-ultra .pill-type { font-size: 0.54rem !important; letter-spacing: -0.4px !important; }
+    .density-ultra .store-close-main, .density-ultra .store-close-gal { height: 15px !important; min-height: 15px !important; font-size: 0.58rem !important; }
     .density-ultra .limit-warning-tag { font-size: 0.52rem !important; padding: 0 2px !important; height: 11px !important; line-height: 11px !important; margin-top: 0 !important; }
+
+    .density-extreme .day-top-bar { height: 13px !important; margin-bottom: 1px !important; padding-bottom: 0 !important; }
+    .density-extreme .day-number-badge { font-size: 0.74rem !important; }
+    .density-extreme .day-slots-container { gap: 1px !important; }
+    .density-extreme .cal-item-pill { height: 15px !important; min-height: 15px !important; padding: 0 1px !important; border-width: 1px !important; }
+    .density-extreme .pill-name { font-size: 0.56rem !important; letter-spacing: -0.5px !important; }
+    .density-extreme .pill-type { font-size: 0.50rem !important; letter-spacing: -0.4px !important; }
+    .density-extreme .store-close-main, .density-extreme .store-close-gal { height: 14px !important; min-height: 14px !important; font-size: 0.54rem !important; }
+    .density-extreme .limit-warning-tag { font-size: 0.50rem !important; padding: 0 2px !important; height: 10px !important; line-height: 10px !important; margin-top: 0 !important; }
 
     .empty-half-slot {
       visibility: hidden;
@@ -799,6 +809,22 @@
     }
                           /* 갤러리아 소속 강조 */
 
+    .limit-warning-row {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 2px;
+      align-items: center;
+      margin: 0;
+    }
+    .limit-warning-row .limit-warning-tag {
+      flex: 1 1 0;
+      min-width: 0;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 0;
+    }
     .limit-warning-tag {
       font-size: 0.68rem;
       background: #dc2626;
@@ -1480,7 +1506,23 @@
         height: 22px !important;
       }
 
-      .limit-warning-tag {
+      .limit-warning-row {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 2px;
+      align-items: center;
+      margin: 0;
+    }
+    .limit-warning-row .limit-warning-tag {
+      flex: 1 1 0;
+      min-width: 0;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 0;
+    }
+    .limit-warning-tag {
         grid-column: 1 / -1 !important;
         font-size: 0.65rem !important;
         font-weight: 800 !important;
@@ -1994,34 +2036,127 @@
     @media print {
       /* 이름과 휴무형태를 양끝으로 벌리지 않고 붙여서 표기 → 같은 폭에서 글자 크기 확대 */
       .cal-grid .cal-item-pill { justify-content: flex-start !important; gap: 2px !important; padding-left: 2px !important; padding-right: 1px !important; overflow: hidden !important; }
-      .cal-grid .cal-item-pill .pill-name, .cal-grid .cal-item-pill .pill-type { margin: 0 !important; flex: 0 0 auto !important; }
+      .cal-grid .cal-item-pill .pill-name, .cal-grid .cal-item-pill .pill-type { margin: 0 !important; flex: 0 0 auto !important; line-height: 1 !important; }
+      .cal-grid .day-slots-container { flex: 1 1 auto !important; min-height: 0 !important; }
 
-      .cal-grid .density-compact .cal-item-pill { height: 22px !important; min-height: 22px !important; }
-      .cal-grid .density-compact .pill-name { font-size: 0.84rem !important; letter-spacing: -0.3px !important; }
-      .cal-grid .density-compact .pill-type { font-size: 0.78rem !important; letter-spacing: -0.3px !important; }
+      /* 밀집 셀 및 6주차 셀 패딩 최소화 */
+      .cal-grid .cal-day-cell.density-dense,
+      .cal-grid .cal-day-cell.density-ultra,
+      .cal-grid .cal-day-cell.density-extreme,
+      .cal-grid[data-weeks="6"] .cal-day-cell { padding: 2px 3px !important; }
 
-      .cal-grid .density-dense .day-top-bar { height: 15px !important; }
-      .cal-grid .density-dense .cal-item-pill { height: 19px !important; min-height: 19px !important; }
-      .cal-grid .density-dense .pill-name { font-size: 0.80rem !important; letter-spacing: -0.3px !important; }
-      .cal-grid .density-dense .pill-type { font-size: 0.74rem !important; letter-spacing: -0.3px !important; }
-
-      .cal-grid .density-ultra .day-top-bar { height: 13px !important; margin-bottom: 1px !important; }
-      .cal-grid .density-ultra .day-slots-container { gap: 1px !important; }
-      .cal-grid .density-ultra .cal-item-pill { height: 16px !important; min-height: 16px !important; padding: 0 1px 0 2px !important; gap: 2px !important; }
-      .cal-grid .density-ultra .pill-name { font-size: 0.74rem !important; letter-spacing: -0.2px !important; line-height: 1 !important; }
-      .cal-grid .density-ultra .pill-type { font-size: 0.68rem !important; letter-spacing: -0.2px !important; line-height: 1 !important; }
-
+      /* 기본(4~5주차) 밀도 규칙 */
       .cal-grid .density-normal .pill-name { font-size: 0.84rem !important; letter-spacing: -0.3px !important; }
       .cal-grid .density-normal .pill-type { font-size: 0.78rem !important; letter-spacing: -0.3px !important; }
-      /* 긴 항목도 과도하게 줄이지 않음 */
-      .cal-grid .pill-text-sm .pill-name, .cal-grid .pill-text-xs .pill-name, .cal-grid .pill-text-xxs .pill-name { letter-spacing: -0.3px !important; }
-      /* 긴 항목((갤) 포함)은 잘림 없이 최대한 크게: 밀도 규칙보다 우선 */
-      .cal-grid .cal-day-cell .pill-text-sm .pill-name { font-size: 0.80rem !important; letter-spacing: -0.4px !important; }
-      .cal-grid .cal-day-cell .pill-text-sm .pill-type { font-size: 0.74rem !important; letter-spacing: -0.4px !important; }
-      .cal-grid .cal-day-cell .pill-text-xs .pill-name { font-size: 0.76rem !important; letter-spacing: -0.5px !important; }
-      .cal-grid .cal-day-cell .pill-text-xs .pill-type { font-size: 0.70rem !important; letter-spacing: -0.5px !important; }
-      .cal-grid .cal-day-cell .pill-text-xxs .pill-name { font-size: 0.72rem !important; letter-spacing: -0.5px !important; }
-      .cal-grid .cal-day-cell .pill-text-xxs .pill-type { font-size: 0.66rem !important; letter-spacing: -0.5px !important; }
+
+      .cal-grid .density-compact .day-slots-container { gap: 2px !important; }
+      .cal-grid .density-compact .cal-item-pill { height: 21px !important; min-height: 21px !important; }
+      .cal-grid .density-compact .pill-name { font-size: 0.82rem !important; letter-spacing: -0.3px !important; }
+      .cal-grid .density-compact .pill-type { font-size: 0.76rem !important; letter-spacing: -0.3px !important; }
+
+      .cal-grid .density-dense .day-top-bar { height: 15px !important; margin-bottom: 1px !important; padding-bottom: 0 !important; }
+      .cal-grid .density-dense .day-number-badge { font-size: 0.82rem !important; height: 15px !important; }
+      .cal-grid .density-dense .day-slots-container { gap: 1.5px !important; }
+      .cal-grid .density-dense .cal-item-pill { height: 18.5px !important; min-height: 18.5px !important; padding: 0 1px 0 2px !important; }
+      .cal-grid .density-dense .pill-name { font-size: 0.78rem !important; letter-spacing: -0.3px !important; }
+      .cal-grid .density-dense .pill-type { font-size: 0.72rem !important; letter-spacing: -0.3px !important; }
+
+      .cal-grid .density-ultra .day-top-bar { height: 13px !important; margin-bottom: 1px !important; padding-bottom: 0 !important; }
+      .cal-grid .density-ultra .day-number-badge { font-size: 0.76rem !important; height: 13px !important; }
+      .cal-grid .density-ultra .day-slots-container { gap: 1px !important; }
+      .cal-grid .density-ultra .cal-item-pill { height: 15.5px !important; min-height: 15.5px !important; padding: 0 1px 0 2px !important; gap: 2px !important; border-width: 1px !important; }
+      .cal-grid .density-ultra .pill-name { font-size: 0.72rem !important; letter-spacing: -0.3px !important; }
+      .cal-grid .density-ultra .pill-type { font-size: 0.66rem !important; letter-spacing: -0.3px !important; }
+
+      .cal-grid .density-extreme .day-top-bar { height: 12px !important; margin-bottom: 1px !important; padding-bottom: 0 !important; }
+      .cal-grid .density-extreme .day-number-badge { font-size: 0.72rem !important; height: 12px !important; }
+      .cal-grid .density-extreme .day-slots-container { gap: 1px !important; }
+      .cal-grid .density-extreme .cal-item-pill { height: 12.5px !important; min-height: 12.5px !important; padding: 0 1px !important; gap: 1.5px !important; border-width: 1px !important; }
+      .cal-grid .density-extreme .pill-name { font-size: 0.62rem !important; letter-spacing: -0.3px !important; }
+      .cal-grid .density-extreme .pill-type { font-size: 0.56rem !important; letter-spacing: -0.3px !important; }
+      .cal-grid .density-extreme .store-close-main, .cal-grid .density-extreme .store-close-gal { height: 12px !important; min-height: 12px !important; font-size: 0.54rem !important; }
+      .cal-grid .density-extreme .limit-warning-tag { font-size: 0.48rem !important; padding: 0 2px !important; height: 10px !important; line-height: 10px !important; margin-top: 0 !important; }
+
+      /* 6주차 (예: 2027년 1월) 전용 정밀 규칙: 셀 안전 높이 예산 ≤ 108px 엄수 */
+      .cal-grid[data-weeks="6"] .density-normal .day-top-bar { height: 16px !important; margin-bottom: 1.5px !important; padding-bottom: 0 !important; }
+      .cal-grid[data-weeks="6"] .density-normal .day-number-badge { font-size: 0.86rem !important; height: 16px !important; }
+      .cal-grid[data-weeks="6"] .density-normal .day-slots-container { gap: 2px !important; }
+      .cal-grid[data-weeks="6"] .density-normal .cal-item-pill { height: 19px !important; min-height: 19px !important; }
+
+      .cal-grid[data-weeks="6"] .density-compact .day-top-bar { height: 15px !important; margin-bottom: 1px !important; padding-bottom: 0 !important; }
+      .cal-grid[data-weeks="6"] .density-compact .day-number-badge { font-size: 0.82rem !important; height: 15px !important; }
+      .cal-grid[data-weeks="6"] .density-compact .day-slots-container { gap: 1.5px !important; }
+      .cal-grid[data-weeks="6"] .density-compact .cal-item-pill { height: 18px !important; min-height: 18px !important; }
+      .cal-grid[data-weeks="6"] .density-compact .pill-name { font-size: 0.78rem !important; }
+      .cal-grid[data-weeks="6"] .density-compact .pill-type { font-size: 0.72rem !important; }
+
+      .cal-grid[data-weeks="6"] .density-dense .day-top-bar { height: 13.5px !important; margin-bottom: 1px !important; padding-bottom: 0 !important; }
+      .cal-grid[data-weeks="6"] .density-dense .day-number-badge { font-size: 0.78rem !important; height: 13px !important; }
+      .cal-grid[data-weeks="6"] .density-dense .day-slots-container { gap: 1px !important; }
+      .cal-grid[data-weeks="6"] .density-dense .cal-item-pill { height: 15.5px !important; min-height: 15.5px !important; padding: 0 1px 0 2px !important; border-width: 1.2px !important; }
+      .cal-grid[data-weeks="6"] .density-dense .pill-name { font-size: 0.72rem !important; letter-spacing: -0.3px !important; }
+      .cal-grid[data-weeks="6"] .density-dense .pill-type { font-size: 0.66rem !important; letter-spacing: -0.3px !important; }
+      .cal-grid[data-weeks="6"] .density-dense .store-close-main, .cal-grid[data-weeks="6"] .density-dense .store-close-gal { height: 14px !important; min-height: 14px !important; font-size: 0.58rem !important; }
+
+      .cal-grid[data-weeks="6"] .density-ultra .day-top-bar { height: 12px !important; margin-bottom: 1px !important; padding-bottom: 0 !important; }
+      .cal-grid[data-weeks="6"] .density-ultra .day-number-badge { font-size: 0.74rem !important; height: 12px !important; }
+      .cal-grid[data-weeks="6"] .density-ultra .day-slots-container { gap: 1px !important; }
+      .cal-grid[data-weeks="6"] .density-ultra .cal-item-pill { height: 13px !important; min-height: 13px !important; padding: 0 1px !important; gap: 1.5px !important; border-width: 1px !important; }
+      .cal-grid[data-weeks="6"] .density-ultra .pill-name { font-size: 0.64rem !important; letter-spacing: -0.35px !important; }
+      .cal-grid[data-weeks="6"] .density-ultra .pill-type { font-size: 0.58rem !important; letter-spacing: -0.35px !important; }
+      .cal-grid[data-weeks="6"] .density-ultra .store-close-main, .cal-grid[data-weeks="6"] .density-ultra .store-close-gal { height: 12px !important; min-height: 12px !important; font-size: 0.52rem !important; }
+
+      .cal-grid .limit-warning-row { grid-column: 1 / -1 !important; display: flex !important; gap: 2px !important; margin: 0 !important; align-items: center !important; }
+      .cal-grid .limit-warning-row .limit-warning-tag { flex: 1 1 0 !important; min-width: 0 !important; text-align: center !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; margin-top: 0 !important; }
+      .cal-grid .density-dense .limit-warning-tag,
+      .cal-grid .density-ultra .limit-warning-tag { font-size: 0.50rem !important; padding: 0 2px !important; height: 11px !important; line-height: 11px !important; margin-top: 0 !important; }
+      .cal-grid .density-extreme .limit-warning-tag { font-size: 0.45rem !important; padding: 0 1px !important; height: 9.5px !important; line-height: 9.5px !important; margin-top: 0 !important; }
+
+      .cal-grid[data-weeks="6"] .density-extreme .day-top-bar { height: 10.5px !important; margin-bottom: 0.5px !important; padding-bottom: 0 !important; }
+      .cal-grid[data-weeks="6"] .density-extreme .day-number-badge { font-size: 0.66rem !important; height: 10.5px !important; }
+      .cal-grid[data-weeks="6"] .density-extreme .day-slots-container { gap: 0.5px !important; }
+      .cal-grid[data-weeks="6"] .density-extreme .cal-item-pill { height: 10px !important; min-height: 10px !important; padding: 0 1px !important; gap: 1px !important; border-width: 1px !important; }
+      .cal-grid[data-weeks="6"] .density-extreme .pill-name { font-size: 0.54rem !important; letter-spacing: -0.4px !important; }
+      .cal-grid[data-weeks="6"] .density-extreme .pill-type { font-size: 0.48rem !important; letter-spacing: -0.4px !important; }
+      .cal-grid[data-weeks="6"] .density-extreme .limit-warning-tag { font-size: 0.43rem !important; padding: 0 1px !important; height: 9px !important; line-height: 9px !important; margin-top: 0 !important; }
+      .cal-grid[data-weeks="6"] .density-extreme .store-close-main, .cal-grid[data-weeks="6"] .density-extreme .store-close-gal { height: 10px !important; min-height: 10px !important; font-size: 0.46rem !important; }
+
+      /* 긴 항목((갤) 포함)은 잘림 없이 최대한 크게, 단 6주차 밀집 셀 높이는 초과하지 않도록 제한 */
+      .cal-grid .cal-day-cell .pill-text-sm .pill-name { font-size: 0.78rem !important; letter-spacing: -0.4px !important; }
+      .cal-grid .cal-day-cell .pill-text-sm .pill-type { font-size: 0.72rem !important; letter-spacing: -0.4px !important; }
+      .cal-grid .cal-day-cell .pill-text-xs .pill-name { font-size: 0.74rem !important; letter-spacing: -0.5px !important; }
+      .cal-grid .cal-day-cell .pill-text-xs .pill-type { font-size: 0.68rem !important; letter-spacing: -0.5px !important; }
+      .cal-grid .cal-day-cell .pill-text-xxs .pill-name { font-size: 0.70rem !important; letter-spacing: -0.5px !important; }
+      .cal-grid .cal-day-cell .pill-text-xxs .pill-type { font-size: 0.64rem !important; letter-spacing: -0.5px !important; }
+
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-dense .pill-text-sm .pill-name,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-dense .pill-text-xs .pill-name,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-dense .pill-text-xxs .pill-name { font-size: 0.68rem !important; letter-spacing: -0.45px !important; }
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-dense .pill-text-sm .pill-type,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-dense .pill-text-xs .pill-type,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-dense .pill-text-xxs .pill-type { font-size: 0.62rem !important; letter-spacing: -0.45px !important; }
+
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-ultra .pill-text-sm .pill-name,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-ultra .pill-text-xs .pill-name,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-ultra .pill-text-xxs .pill-name { font-size: 0.61rem !important; letter-spacing: -0.45px !important; }
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-ultra .pill-text-sm .pill-type,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-ultra .pill-text-xs .pill-type,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-ultra .pill-text-xxs .pill-type { font-size: 0.55rem !important; letter-spacing: -0.45px !important; }
+
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-extreme .pill-text-sm .pill-name,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-extreme .pill-text-xs .pill-name,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-extreme .pill-text-xxs .pill-name { font-size: 0.54rem !important; letter-spacing: -0.5px !important; }
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-extreme .pill-text-sm .pill-type,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-extreme .pill-text-xs .pill-type,
+      .cal-grid[data-weeks="6"] .cal-day-cell.density-extreme .pill-text-xxs .pill-type { font-size: 0.48rem !important; letter-spacing: -0.5px !important; }
+
+      .cal-grid .cal-day-cell.density-extreme .pill-text-sm .pill-name,
+      .cal-grid .cal-day-cell.density-extreme .pill-text-xs .pill-name,
+      .cal-grid .cal-day-cell.density-extreme .pill-text-xxs .pill-name { font-size: 0.58rem !important; letter-spacing: -0.45px !important; }
+      .cal-grid .cal-day-cell.density-extreme .pill-text-sm .pill-type,
+      .cal-grid .cal-day-cell.density-extreme .pill-text-xs .pill-type,
+      .cal-grid .cal-day-cell.density-extreme .pill-text-xxs .pill-type { font-size: 0.52rem !important; letter-spacing: -0.45px !important; }
+
       .cal-grid .cal-day-cell .pill-galleria { padding-left: 1px !important; padding-right: 0 !important; gap: 1px !important; }
     }
   </style>
@@ -2046,9 +2181,9 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     <div class="header-container">
       <div class="brand-title">
         <h1>직원 사전 휴무 계획표</h1>
-        <span class="header-version-badge" id="headerVersionPill" title="현재 구동 버전: v2026.12.19-v1002 (클릭 시 최신 업데이트 확인)">
+        <span class="header-version-badge" id="headerVersionPill" title="현재 구동 버전: v2026.12.20-v1005 (클릭 시 최신 업데이트 확인)">
           <span class="v-dot"></span>
-          <span id="headerVersionText">v2026.12.19-v1002</span>
+          <span id="headerVersionText">v2026.12.20-v1005</span>
         </span>
         <span class="brand-badge">법정공휴일 자동 연동 · 실시간 검증</span>
       </div>
@@ -2198,10 +2333,10 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         <div class="calendar-toolbar">
           <div class="legend-group">
             <span style="font-weight: 800; color: var(--navy);">범례(테두리 구분):</span>
+            <div class="legend-item"><span class="legend-dot" style="background:#f0f9ff; border:1.5px solid #0284c7;"></span> 조출 (블루)</div>
             <div class="legend-item"><span class="legend-dot" style="background:#ffffff; border:1.5px solid #0f172a;"></span> 기본휴무 (블랙)</div>
             <div class="legend-item"><span class="legend-dot" style="background:#ecfdf5; border:1.5px solid #059669;"></span> 추가휴무 (그린)</div>
             <div class="legend-item"><span class="legend-dot" style="background:#fffbeb; border:1.5px solid #d97706;"></span> 활동계열 (오렌지)</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#f0f9ff; border:1.5px solid #0284c7;"></span> 조출 (블루)</div>
             <div class="legend-item"><span class="legend-dot" style="background:#faf5ff; border:1.5px solid #7c3aed; border-left:3.5px solid #6d28d9;"></span> 갤러리아 (바이올렛)</div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
@@ -2706,7 +2841,8 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         </div>
         <div style="font-size: 0.78rem; color: #64748b; line-height: 1.6;">
           • 연동 서버: <code style="background: #e2e8f0; padding: 1px 5px; border-radius: 4px; color: #1e293b;">nuptkcozqdwirafrbfyx.supabase.co</code> (진센조 클라우드)<br>
-          • 시스템 버전: <span id="modalAppVersionText" style="font-weight: 700; color: #0f172a;">v2026.12.19-v1002</span><br>
+          • 시스템 버전: <span id="modalAppVersionText" style="font-weight: 700; color: #0f172a;">v2026.12.20-v1005</span><br>
+          • 데이터 리비전: <span id="modalCloudRevisionText" style="font-weight: 700; color: #0f172a;">Rev.0</span> (구형 파일 덮어쓰기 차단 v2)<br>
           • 최근 클라우드 동기화: <span id="modalLastSyncTime" style="font-weight: 700; color: #0f172a;">방금 전</span>
         </div>
       </div>
@@ -2731,6 +2867,17 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       </div>
 
       <div id="modalServerTestResult" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 0.82rem; margin-bottom: 14px; font-weight: 700;"></div>
+
+      <!-- Automatic Server Backup History (Last 10 Snapshots) -->
+      <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <span style="font-size: 0.82rem; font-weight: 800; color: #1e293b;">🕒 서버 자동 백업 기록 (최근 10개 · 1클릭 복원)</span>
+          <button type="button" class="btn btn-light" id="modalBtnRefreshHistory" style="padding: 3px 8px; font-size: 0.72rem; border: 1px solid var(--border);">🔄 새로고침</button>
+        </div>
+        <div id="modalBackupHistoryList" style="max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 0.76rem; color: #475569;">
+          백업 목록을 불러오는 중...
+        </div>
+      </div>
 
       <!-- Custom Local Server Option (Toggleable) -->
       <details style="border-top: 1px dashed var(--border); padding-top: 12px; margin-top: 8px; font-size: 0.78rem; color: #64748b;">
@@ -3590,9 +3737,11 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       supabaseUrl: "https://nuptkcozqdwirafrbfyx.supabase.co",
       supabaseKey: "sb_publishable_qEjEObM6m8ICxhY2d62Nog_-WIVl4A5",
       tableName: "saved_quotes",
-      scheduleDocId: "__jcc_staff_schedule_v1__",
+      scheduleDocId: "__jcc_staff_schedule_v2__",
+      legacyScheduleDocId: "__jcc_staff_schedule_v1__",
+      historyDocId: "__jcc_staff_schedule_history_v2__",
       metaDocId: "__jcc_staff_schedule_meta_v1__",
-      appVersion: "2026.12.19-v1002",
+      appVersion: "2026.12.20-v1005",
       appName: "진센조 직원 휴무 계획표"
     };
 
@@ -3600,9 +3749,361 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     let cloudSyncState = 'online';
     let lastCloudSyncTimestamp = 0;
     let lastDownloadedCloudTimestamp = 0;
+    let lastKnownRemoteRevision = 0;
     let lastReconnectCheckAt = 0;
     let cloudSaveDebounceTimer = null;
     let hasUnsyncedLocalEdits = false;
+
+    const BASE_SNAPSHOT_KEY = 'JCC_SCHEDULE_BASE_SNAPSHOT_V2';
+    const DEVICE_ID_KEY = 'JCC_DEVICE_ID_V1';
+
+    function getDeviceLabel() {
+      try {
+        let id = localStorage.getItem(DEVICE_ID_KEY);
+        if (!id) {
+          id = 'PC-' + Math.random().toString(36).slice(2, 6);
+          localStorage.setItem(DEVICE_ID_KEY, id);
+        }
+        return id;
+      } catch (e) {
+        return 'PC';
+      }
+    }
+
+    function countTotalEntries(entriesObj) {
+      if (!entriesObj || typeof entriesObj !== 'object') return 0;
+      let total = 0;
+      Object.keys(entriesObj).forEach(d => {
+        const dayObj = entriesObj[d];
+        if (!dayObj || typeof dayObj !== 'object') return;
+        Object.keys(dayObj).forEach(name => {
+          if (dayObj[name]) total++;
+        });
+      });
+      return total;
+    }
+
+    function saveBaseSnapshot(stateObj, revision) {
+      if (!stateObj || typeof stateObj !== 'object') return;
+      try {
+        const snap = {
+          revision: Number(revision) || 0,
+          entries: JSON.parse(JSON.stringify(stateObj.entries || {})),
+          dailyBranches: JSON.parse(JSON.stringify(stateObj.dailyBranches || {})),
+          monthlyBranches: JSON.parse(JSON.stringify(stateObj.monthlyBranches || {})),
+          staff: JSON.parse(JSON.stringify(stateObj.staff || [])),
+          customHolidays: JSON.parse(JSON.stringify(stateObj.customHolidays || []))
+        };
+        localStorage.setItem(BASE_SNAPSHOT_KEY, JSON.stringify(snap));
+      } catch (e) {
+        console.warn('[JCC Sync] saveBaseSnapshot failed:', e);
+      }
+    }
+
+    function loadBaseSnapshot() {
+      try {
+        const raw = localStorage.getItem(BASE_SNAPSHOT_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === 'object') ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function mergeNestedMap(baseMap, localMap, remoteMap) {
+      const bMap = (baseMap && typeof baseMap === 'object') ? baseMap : null;
+      const lMap = (localMap && typeof localMap === 'object') ? localMap : {};
+      const rMap = (remoteMap && typeof remoteMap === 'object') ? remoteMap : {};
+      const allDates = new Set([
+        ...(bMap ? Object.keys(bMap) : []),
+        ...Object.keys(lMap),
+        ...Object.keys(rMap)
+      ]);
+      const result = {};
+      allDates.forEach(d => {
+        const bDay = bMap && bMap[d] && typeof bMap[d] === 'object' ? bMap[d] : {};
+        const lDay = lMap[d] && typeof lMap[d] === 'object' ? lMap[d] : {};
+        const rDay = rMap[d] && typeof rMap[d] === 'object' ? rMap[d] : {};
+        const allKeys = new Set([
+          ...Object.keys(bDay),
+          ...Object.keys(lDay),
+          ...Object.keys(rDay)
+        ]);
+        const mergedDay = {};
+        allKeys.forEach(k => {
+          const bVal = bDay[k] !== undefined && bDay[k] !== '' ? bDay[k] : undefined;
+          const lVal = lDay[k] !== undefined && lDay[k] !== '' ? lDay[k] : undefined;
+          const rVal = rDay[k] !== undefined && rDay[k] !== '' ? rDay[k] : undefined;
+          let chosen;
+          if (bMap !== null) {
+            if (lVal === bVal) {
+              chosen = rVal;
+            } else {
+              chosen = lVal;
+            }
+          } else {
+            if (lVal !== undefined) chosen = lVal;
+            else chosen = rVal;
+          }
+          if (chosen !== undefined && chosen !== '') {
+            mergedDay[k] = chosen;
+          }
+        });
+        if (Object.keys(mergedDay).length > 0) {
+          result[d] = mergedDay;
+        }
+      });
+      return result;
+    }
+
+    function mergeStatesThreeWay(baseSnap, localState, remoteState) {
+      const lState = (localState && typeof localState === 'object') ? localState : {};
+      const rState = (remoteState && typeof remoteState === 'object') ? remoteState : {};
+      const hasBase = !!(baseSnap && typeof baseSnap === 'object');
+
+      const entries = mergeNestedMap(hasBase ? baseSnap.entries : null, lState.entries, rState.entries);
+      const dailyBranches = mergeNestedMap(hasBase ? baseSnap.dailyBranches : null, lState.dailyBranches, rState.dailyBranches);
+      const monthlyBranches = mergeNestedMap(hasBase ? baseSnap.monthlyBranches : null, lState.monthlyBranches, rState.monthlyBranches);
+
+      // Staff merge: start from remote staff list, keep any local staff added locally
+      const rStaff = Array.isArray(rState.staff) ? JSON.parse(JSON.stringify(rState.staff)) : [];
+      const lStaff = Array.isArray(lState.staff) ? lState.staff : [];
+      const bStaffNames = new Set(hasBase && Array.isArray(baseSnap.staff) ? baseSnap.staff.map(s => s && s.name).filter(Boolean) : []);
+      const rStaffNames = new Set(rStaff.map(s => s && s.name).filter(Boolean));
+      const mergedStaff = rStaff.length > 0 ? rStaff : JSON.parse(JSON.stringify(lStaff));
+      lStaff.forEach(ls => {
+        if (!ls || !ls.name) return;
+        if (!rStaffNames.has(ls.name)) {
+          // If it wasn't in base (newly added locally) or no base exists, preserve it
+          if (!hasBase || !bStaffNames.has(ls.name)) {
+            mergedStaff.push(JSON.parse(JSON.stringify(ls)));
+            rStaffNames.add(ls.name);
+          }
+        }
+      });
+
+      // Custom holidays merge: union by date + '|' + name
+      const holMap = new Map();
+      const addHol = (h) => {
+        if (!h || !h.date || !h.name) return;
+        holMap.set(`${h.date}|${h.name}`, JSON.parse(JSON.stringify(h)));
+      };
+      if (Array.isArray(rState.customHolidays)) rState.customHolidays.forEach(addHol);
+      if (Array.isArray(lState.customHolidays)) lState.customHolidays.forEach(addHol);
+      const customHolidays = Array.from(holMap.values());
+
+      return {
+        ...rState,
+        ...lState,
+        entries,
+        dailyBranches,
+        monthlyBranches,
+        staff: mergedStaff,
+        customHolidays
+      };
+    }
+
+    async function fetchRemoteScheduleDoc() {
+      const customUrl = getCustomServerUrl();
+      if (customUrl) {
+        let u = customUrl.replace(/\/+$/, '');
+        if (!u.startsWith('http')) u = 'http://' + u;
+        const res = await fetch(`${u}/api/schedule`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data && data.success && data.state) {
+          return {
+            state: data.state,
+            updatedAt: data.updatedAt || (data.state && data.state.updatedAt) || 0,
+            revision: Number(data.revision || (data.state && data.state.cloudRevision) || 0),
+            version: data.version || '',
+            isLegacySeed: false
+          };
+        }
+        return null;
+      }
+
+      const headers = {
+        apikey: JCC_CLOUD_CONFIG.supabaseKey,
+        Authorization: 'Bearer ' + JCC_CLOUD_CONFIG.supabaseKey,
+        'Cache-Control': 'no-cache'
+      };
+      const v2Url = `${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}?id=eq.${JCC_CLOUD_CONFIG.scheduleDocId}&select=data,updated_at`;
+      const resV2 = await fetch(v2Url, { headers, cache: 'no-store' });
+      if (!resV2.ok) throw new Error('HTTP ' + resV2.status);
+      const rowsV2 = await resV2.json();
+      if (Array.isArray(rowsV2) && rowsV2[0] && rowsV2[0].data && rowsV2[0].data.state) {
+        const d = rowsV2[0].data;
+        return {
+          state: d.state,
+          updatedAt: d.updatedAt || (d.state && d.state.updatedAt) || 0,
+          revision: Number(d.revision || (d.state && d.state.cloudRevision) || 0),
+          version: d.version || '',
+          isLegacySeed: false
+        };
+      }
+
+      // First-time cutover fallback: READ-ONLY from legacy v1 if v2 is completely empty
+      if (JCC_CLOUD_CONFIG.legacyScheduleDocId) {
+        const v1Url = `${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}?id=eq.${JCC_CLOUD_CONFIG.legacyScheduleDocId}&select=data,updated_at`;
+        const resV1 = await fetch(v1Url, { headers, cache: 'no-store' });
+        if (resV1.ok) {
+          const rowsV1 = await resV1.json();
+          if (Array.isArray(rowsV1) && rowsV1[0] && rowsV1[0].data && rowsV1[0].data.state) {
+            const d1 = rowsV1[0].data;
+            return {
+              state: d1.state,
+              updatedAt: d1.updatedAt || (d1.state && d1.state.updatedAt) || 0,
+              revision: 0,
+              version: d1.version || '',
+              isLegacySeed: true
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    async function pushBackupSnapshotToCloud(prevDoc) {
+      if (getCustomServerUrl()) return;
+      if (!prevDoc || !prevDoc.state || countTotalEntries(prevDoc.state.entries) === 0) return;
+      try {
+        const headers = {
+          apikey: JCC_CLOUD_CONFIG.supabaseKey,
+          Authorization: 'Bearer ' + JCC_CLOUD_CONFIG.supabaseKey,
+          'Cache-Control': 'no-cache'
+        };
+        const getUrl = `${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}?id=eq.${JCC_CLOUD_CONFIG.historyDocId}&select=data`;
+        let snapshots = [];
+        const getRes = await fetch(getUrl, { headers, cache: 'no-store' });
+        if (getRes.ok) {
+          const rows = await getRes.json();
+          if (Array.isArray(rows) && rows[0] && rows[0].data && Array.isArray(rows[0].data.snapshots)) {
+            snapshots = rows[0].data.snapshots;
+          }
+        }
+
+        const prevRev = Number(prevDoc.revision || 0);
+        const prevUpdatedAt = Number(prevDoc.updatedAt || Date.now());
+        if (snapshots.length > 0 && Number(snapshots[0].revision || 0) === prevRev && Number(snapshots[0].updatedAt || 0) === prevUpdatedAt) {
+          return;
+        }
+
+        const newSnap = {
+          revision: prevRev,
+          updatedAt: prevUpdatedAt,
+          backedUpAt: Date.now(),
+          version: prevDoc.version || '',
+          device: (prevDoc.state && prevDoc.state.lastUploadedBy) || '',
+          entryCount: countTotalEntries(prevDoc.state.entries),
+          state: prevDoc.state
+        };
+        const trimmed = [newSnap, ...snapshots].slice(0, 10);
+
+        await fetch(`${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}`, {
+          method: 'POST',
+          headers: {
+            apikey: JCC_CLOUD_CONFIG.supabaseKey,
+            Authorization: 'Bearer ' + JCC_CLOUD_CONFIG.supabaseKey,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({
+            id: JCC_CLOUD_CONFIG.historyDocId,
+            mode: 'system_schedule_history',
+            title: '진센조 직원 휴무 계획표 자동 백업 기록 (최근 10개)',
+            customer_name: '진센조',
+            saved_at: new Date().toLocaleString('ko-KR'),
+            data: { snapshots: trimmed, updatedAt: Date.now() },
+            updated_at: new Date().toISOString()
+          })
+        });
+      } catch (e) {
+        console.warn('[JCC Backup] pushBackupSnapshotToCloud skipped:', e);
+      }
+    }
+
+    async function loadAndRenderBackupHistory() {
+      const listEl = document.getElementById('modalBackupHistoryList');
+      if (!listEl) return;
+      if (getCustomServerUrl()) {
+        listEl.innerHTML = '<div style="color:#64748b;">자체 로컬 서버 모드에서는 클라우드 백업 목록을 사용하지 않습니다.</div>';
+        return;
+      }
+      listEl.innerHTML = '<div style="color:#64748b;">백업 목록을 불러오는 중...</div>';
+      try {
+        const url = `${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}?id=eq.${JCC_CLOUD_CONFIG.historyDocId}&select=data`;
+        const res = await fetch(url, {
+          headers: {
+            apikey: JCC_CLOUD_CONFIG.supabaseKey,
+            Authorization: 'Bearer ' + JCC_CLOUD_CONFIG.supabaseKey,
+            'Cache-Control': 'no-cache'
+          },
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const rows = await res.json();
+        const snapshots = (Array.isArray(rows) && rows[0] && rows[0].data && Array.isArray(rows[0].data.snapshots))
+          ? rows[0].data.snapshots
+          : [];
+        if (snapshots.length === 0) {
+          listEl.innerHTML = '<div style="color:#64748b;">아직 저장된 자동 백업 기록이 없습니다. (다음 업로드 시 직전 데이터부터 자동 보관됩니다)</div>';
+          return;
+        }
+        listEl.innerHTML = '';
+        snapshots.forEach((snap, idx) => {
+          const rowDiv = document.createElement('div');
+          rowDiv.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; background:white; border:1px solid #e2e8f0; border-radius:6px; padding:6px 8px;';
+          const revLabel = `Rev.${snap.revision || 0}`;
+          const dateLabel = formatModifiedDataLabel(snap.updatedAt || snap.backedUpAt);
+          const countLabel = `총 ${snap.entryCount !== undefined ? snap.entryCount : countTotalEntries(snap.state && snap.state.entries)}건`;
+          const info = document.createElement('div');
+          info.style.cssText = 'line-height:1.35; color:#1e293b;';
+          info.innerHTML = `<strong>${revLabel}</strong> · ${dateLabel} <span style="color:#64748b;">(${countLabel})</span>`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-light';
+          btn.dataset.backupIdx = String(idx);
+          btn.textContent = '복원';
+          btn.style.cssText = 'padding:3px 10px; font-size:0.72rem; font-weight:700; border:1px solid #cbd5e1; white-space:nowrap;';
+          btn.addEventListener('click', () => {
+            const ok = confirm(
+              `🕒 서버 백업 시점(${revLabel} · ${dateLabel} · ${countLabel})으로 현재 화면을 복원하시겠습니까?\n\n` +
+              `• 복원 직후 화면에만 먼저 적용되며, 다른 PC까지 반영하려면 [☁️ 서버 업로드] 버튼을 눌러 확정해 주세요.`
+            );
+            if (!ok) return;
+            const restored = JSON.parse(JSON.stringify(snap.state || {}));
+            const keepRev = AppState.cloudRevision || lastKnownRemoteRevision || snap.revision || 0;
+            AppState = Object.assign({}, DEFAULT_APP_STATE, restored, {
+              cloudRevision: keepRev,
+              dailyBranches: restored.dailyBranches || {},
+              monthlyBranches: restored.monthlyBranches || {}
+            });
+            deduplicateCustomHolidays();
+            saveState(false);
+            refreshAllViews();
+            const serverModalEl = document.getElementById('serverModal');
+            if (serverModalEl) serverModalEl.classList.remove('active');
+            showNotificationToast(`🕒 백업 시점(${revLabel})으로 화면을 복원했습니다. 서버에 확정 반영하려면 [☁️ 서버 업로드]를 눌러주세요.`);
+          });
+          rowDiv.appendChild(info);
+          rowDiv.appendChild(btn);
+          listEl.appendChild(rowDiv);
+        });
+      } catch (e) {
+        console.warn('[JCC Backup] loadAndRenderBackupHistory failed:', e);
+        listEl.innerHTML = '<div style="color:#dc2626;">백업 목록을 불러오지 못했습니다. (오프라인 또는 일시적 연결 오류)</div>';
+      }
+    }
+
+    function updateModalRevisionText() {
+      const revEl = document.getElementById('modalCloudRevisionText');
+      if (revEl) {
+        const rev = (typeof AppState !== 'undefined' && AppState.cloudRevision) ? AppState.cloudRevision : 0;
+        revEl.textContent = `Rev.${rev}`;
+      }
+    }
 
     function formatModifiedDataLabel(ts) {
       if (!ts || isNaN(Number(ts))) return '수정기록 없음';
@@ -3664,16 +4165,23 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         document.getElementById('matrixSyncConfirmBadge')
       ].filter(Boolean);
 
+      const revNum = (typeof AppState !== 'undefined' && AppState.cloudRevision) ? Number(AppState.cloudRevision) : 0;
+      const revSuffix = revNum > 0 ? `(Rev.${revNum})` : '';
+
       badges.forEach(el => {
         el.classList.remove('state-verified', 'state-local', 'state-dirty', 'state-syncing', 'confirm-flash');
         if (status === 'verified') {
           el.classList.add('state-verified');
-          el.textContent = `✅ 업로드 완료 · ${label}`;
-          el.title = `클라우드 서버 업로드 및 검증 완료 (${fullDate})`;
+          el.textContent = `✅ 업로드 완료${revSuffix} · ${label}`;
+          el.title = `클라우드 서버 v2 업로드 및 검증 완료 ${revSuffix} (${fullDate})`;
         } else if (status === 'pulled') {
           el.classList.add('state-verified');
-          el.textContent = `✅ 자동 다운로드 · ${label}`;
-          el.title = `클라우드 최신 데이터 자동 다운로드 완료 (${fullDate})`;
+          el.textContent = `✅ 자동 다운로드${revSuffix} · ${label}`;
+          el.title = `클라우드 최신 데이터 자동 다운로드 완료 ${revSuffix} (${fullDate})`;
+        } else if (status === 'conflict') {
+          el.classList.add('state-dirty');
+          el.textContent = `⚠️ 충돌 감지 (서버 Rev.${lastKnownRemoteRevision}) · 업로드 눌러 병합`;
+          el.title = `다른 PC에서 더 최신 데이터(Rev.${lastKnownRemoteRevision})가 올라왔습니다. [☁️ 서버 업로드] 버튼을 누르면 내 수정 내용과 안전하게 합쳐집니다.`;
         } else if (status === 'saved_local') {
           el.classList.add('state-local');
           el.textContent = `💾 저장 완료(업로드 대기) · ${label}`;
@@ -3697,6 +4205,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           el.classList.add('confirm-flash');
         }
       });
+      updateModalRevisionText();
     }
 
     function getCustomServerUrl() {
@@ -3790,7 +4299,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       }, 3500);
     }
 
-    // 클라우드로 스케줄 업로드 (Upsert)
+    // 클라우드로 스케줄 업로드 (Upsert + v2 격리 + 자동 백업 + 리비전 갱신)
     async function syncStateToCloud(isManual = false) {
       if (isCloudSyncing) return;
       isCloudSyncing = true;
@@ -3798,28 +4307,48 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 
       try {
         const customUrl = getCustomServerUrl();
+        let remoteDoc = null;
+        try {
+          remoteDoc = await fetchRemoteScheduleDoc();
+        } catch (checkErr) {
+          console.warn('[JCC Cloud] syncStateToCloud pre-check skipped:', checkErr);
+        }
+
+        const remoteRev = remoteDoc && !remoteDoc.isLegacySeed ? (remoteDoc.revision || 0) : 0;
+        if (remoteDoc && remoteDoc.state && !remoteDoc.isLegacySeed) {
+          await pushBackupSnapshotToCloud(remoteDoc);
+        }
+
+        const nextRevision = Math.max(remoteRev, Number(AppState.cloudRevision || 0)) + 1;
+        const uploadTs = AppState.updatedAt || Date.now();
+        AppState.updatedAt = uploadTs;
+        AppState.cloudRevision = nextRevision;
+        AppState.lastCloudVerifiedAt = uploadTs;
+        AppState.hasUnuploadedLocalEdits = false;
+        AppState.lastUploadedBy = getDeviceLabel();
+
         if (customUrl) {
-          // 사용자 지정 서버가 설정되어 있는 경우
           let u = customUrl.replace(/\/+$/, '');
           if (!u.startsWith('http')) u = 'http://' + u;
           const res = await fetch(`${u}/api/schedule`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ state: AppState, updatedAt: AppState.updatedAt || Date.now() })
+            body: JSON.stringify({ state: AppState, updatedAt: uploadTs, revision: nextRevision })
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
         } else {
-          // 진센조 Supabase 온라인 클라우드 서버 (기본)
-          const nowIso = new Date().toISOString();
           const payload = {
             id: JCC_CLOUD_CONFIG.scheduleDocId,
-            mode: 'system_schedule',
-            title: '진센조 직원 휴무 계획표 클라우드 데이터',
+            mode: 'system_schedule_v2',
+            title: '진센조 직원 휴무 계획표 클라우드 데이터 v2',
             customer_name: '진센조',
-            saved_at: new Date().toLocaleString('ko-KR'),
+            saved_at: new Date(uploadTs).toLocaleString('ko-KR'),
+            updated_at: new Date(uploadTs).toISOString(),
             data: {
               version: JCC_CLOUD_CONFIG.appVersion,
-              updatedAt: AppState.updatedAt || Date.now(),
+              revision: nextRevision,
+              updatedAt: uploadTs,
+              uploadedBy: AppState.lastUploadedBy,
               state: AppState
             }
           };
@@ -3838,25 +4367,31 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           if (!res.ok) throw new Error('HTTP ' + res.status);
         }
 
-        lastCloudSyncTimestamp = AppState.updatedAt || Date.now();
-        lastDownloadedCloudTimestamp = lastCloudSyncTimestamp;
-        AppState.lastCloudVerifiedAt = lastCloudSyncTimestamp;
-        AppState.hasUnuploadedLocalEdits = false;
+        lastCloudSyncTimestamp = uploadTs;
+        lastDownloadedCloudTimestamp = uploadTs;
+        lastKnownRemoteRevision = nextRevision;
         hasUnsyncedLocalEdits = false;
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState));
+          const serialized = JSON.stringify(AppState);
+          localStorage.setItem(STORAGE_KEY, serialized);
+          localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V4', serialized);
+          localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V3', serialized);
+          window.__JCC_PRESERVED_USER_STATE__ = serialized;
         } catch (e) {}
+        saveBaseSnapshot(AppState, nextRevision);
         setUploadButtonsHighlight(false);
-        updateCloudBadge('connected', '🟢 서버 업로드 완료');
+        updateCloudBadge('connected', `🟢 서버 업로드 완료 (Rev.${nextRevision})`);
         updateSaveConfirmBadges('verified', lastCloudSyncTimestamp, isManual);
         const timeEl = document.getElementById('modalLastSyncTime');
         if (timeEl) timeEl.textContent = new Date(lastCloudSyncTimestamp).toLocaleTimeString('ko-KR');
 
         if (isManual) {
-          showNotificationToast(`✅ 서버 업로드 완료! 다른 PC 재접속 시 자동 다운로드됩니다. (${formatModifiedDataLabel(lastCloudSyncTimestamp)})`);
+          showNotificationToast(`✅ 서버 업로드 완료(Rev.${nextRevision})! 다른 PC 재접속 시 자동 다운로드됩니다. (${formatModifiedDataLabel(lastCloudSyncTimestamp)})`);
         }
       } catch (err) {
         console.warn('[JCC Cloud] Sync error, preserved locally:', err);
+        AppState.hasUnuploadedLocalEdits = true;
+        hasUnsyncedLocalEdits = true;
         updateCloudBadge('offline', '⚪ 로컬 보관 (업로드 대기)');
         updateSaveConfirmBadges('local', AppState.updatedAt || Date.now(), isManual);
         setUploadButtonsHighlight(true);
@@ -3892,7 +4427,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       showNotificationToast(`💾 저장 완료! 다른 PC에 반영하려면 [☁️ 서버 업로드] 버튼을 눌러주세요. (${formatModifiedDataLabel(now)})`);
     }
 
-    // [전용 버튼] 저장된 휴무 입력 데이터를 서버에 명시적 업로드 + 응답 검증
+    // [전용 버튼] 저장된 휴무 입력 데이터를 서버 v2에 명시적 업로드 + 리비전 충돌 감지·3방향 병합 + 자동 백업
     async function manualUploadToCloud() {
       if (isCloudSyncing) return;
       isCloudSyncing = true;
@@ -3902,63 +4437,69 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 
       try {
         const customUrl = getCustomServerUrl();
-        let remoteUpdatedAt = 0;
+        let remoteDoc = null;
 
-        // 1. 충돌 방지: 서버에 더 최신 업로드본이 있는지 먼저 확인
+        // 1. 서버 최신 리비전 및 상태 조회
         try {
-          if (customUrl) {
-            let u = customUrl.replace(/\/+$/, '');
-            if (!u.startsWith('http')) u = 'http://' + u;
-            const res = await fetch(`${u}/api/schedule`, { cache: 'no-store' });
-            if (res.ok) {
-              const data = await res.json();
-              if (data && data.success) {
-                remoteUpdatedAt = data.updatedAt || 0;
-              }
-            }
-          } else {
-            const url = `${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}?id=eq.${JCC_CLOUD_CONFIG.scheduleDocId}&select=data,updated_at`;
-            const res = await fetch(url, {
-              headers: {
-                apikey: JCC_CLOUD_CONFIG.supabaseKey,
-                Authorization: 'Bearer ' + JCC_CLOUD_CONFIG.supabaseKey,
-                'Cache-Control': 'no-cache'
-              },
-              cache: 'no-store'
-            });
-            if (res.ok) {
-              const rows = await res.json();
-              if (Array.isArray(rows) && rows[0] && rows[0].data) {
-                remoteUpdatedAt = rows[0].data.updatedAt || 0;
-              }
-            }
-          }
+          remoteDoc = await fetchRemoteScheduleDoc();
         } catch (checkErr) {
           console.warn('[JCC Cloud] Pre-upload check skipped:', checkErr);
         }
 
-        if (remoteUpdatedAt > 0 && remoteUpdatedAt > (lastDownloadedCloudTimestamp || 0) && remoteUpdatedAt > (AppState.lastCloudVerifiedAt || 0) && remoteUpdatedAt > (AppState.updatedAt || 0)) {
-          const okOverwrite = confirm(
-            `⚠️ 다른 PC에서 더 최신 데이터(${formatModifiedDataLabel(remoteUpdatedAt)})가 서버에 업로드되어 있습니다.\n\n` +
-            `현재 PC의 내용으로 덮어써서 업로드하시겠습니까?\n` +
-            `(취소 시 업로드를 중단합니다)`
+        const remoteRev = (remoteDoc && !remoteDoc.isLegacySeed) ? Number(remoteDoc.revision || 0) : 0;
+        const localBaseRev = Number(AppState.cloudRevision || 0);
+        if (remoteRev > 0) lastKnownRemoteRevision = Math.max(lastKnownRemoteRevision, remoteRev);
+
+        // 2. 리비전 기반 충돌 감지 (PC 시계 오차/로컬 수정 시각 우회 버그 완전 제거)
+        if (remoteDoc && !remoteDoc.isLegacySeed && remoteRev > 0 && remoteRev > localBaseRev) {
+          const okMerge = confirm(
+            `⚠️ 다른 PC에서 더 최신 데이터(Rev.${remoteRev} · ${formatModifiedDataLabel(remoteDoc.updatedAt)})가 서버에 업로드되어 있습니다!\n\n` +
+            `• [확인]: 서버 최신본 + 현재 PC 수정 내용을 안전하게 합쳐서(병합) 업로드합니다.\n` +
+            `• [취소]: 업로드를 중단합니다.`
           );
-          if (!okOverwrite) {
+          if (!okMerge) {
+            updateCloudBadge('connected', `⚠️ 충돌 대기 (서버 Rev.${remoteRev})`);
+            updateSaveConfirmBadges('conflict', remoteDoc.updatedAt || Date.now(), false);
+            setUploadButtonsHighlight(true);
+            return;
+          }
+          const baseSnap = loadBaseSnapshot();
+          AppState = mergeStatesThreeWay(baseSnap, AppState, remoteDoc.state);
+          deduplicateCustomHolidays();
+          refreshAllViews();
+        }
+
+        // 3. 대량 데이터 유실(>50% 급감) 안전 차단 가드
+        const localCnt = countTotalEntries(AppState.entries);
+        const remoteCnt = (remoteDoc && remoteDoc.state) ? countTotalEntries(remoteDoc.state.entries) : 0;
+        if (remoteCnt >= 20 && localCnt < Math.floor(remoteCnt * 0.5)) {
+          const okDrop = confirm(
+            `🚨 안전 경고: 현재 화면의 휴무 건수(${localCnt}건)가 서버(${remoteCnt}건)보다 절반 이상 적습니다.\n\n` +
+            `정말 이 내용으로 서버를 덮어쓰시겠습니까?\n` +
+            `(대부분 구형/빈 화면에서 잘못 올릴 때 발생합니다. 취소를 권장합니다!)`
+          );
+          if (!okDrop) {
             updateCloudBadge('connected', '🟢 업로드 취소됨');
-            updateSaveConfirmBadges((hasUnsyncedLocalEdits || AppState.hasUnuploadedLocalEdits) ? 'saved_local' : 'verified', AppState.updatedAt || remoteUpdatedAt, false);
+            updateSaveConfirmBadges((hasUnsyncedLocalEdits || AppState.hasUnuploadedLocalEdits) ? 'saved_local' : 'verified', AppState.updatedAt || Date.now(), false);
             return;
           }
         }
 
-        // 2. 현재 PC 데이터를 서버에 즉시 업로드 + 응답 검증
-        const uploadTs = (hasUnsyncedLocalEdits || AppState.hasUnuploadedLocalEdits) && AppState.updatedAt
-          ? AppState.updatedAt
-          : Date.now();
+        // 4. 업로드 직전 서버 원본을 자동 백업 히스토리(최근 10개)에 보관
+        if (remoteDoc && remoteDoc.state && !remoteDoc.isLegacySeed) {
+          await pushBackupSnapshotToCloud(remoteDoc);
+        }
+
+        // 5. v2 문서에 순차 리비전(+1)과 함께 업로드 + 응답 검증
+        const nextRevision = Math.max(remoteRev, localBaseRev) + 1;
+        const uploadTs = Date.now();
         AppState.updatedAt = uploadTs;
+        AppState.cloudRevision = nextRevision;
         AppState.lastCloudVerifiedAt = uploadTs;
         AppState.hasUnuploadedLocalEdits = false;
         AppState.userModified = true;
         AppState.baselineLockedV991 = true;
+        AppState.lastUploadedBy = getDeviceLabel();
 
         const serialized = JSON.stringify(AppState);
         try {
@@ -3974,19 +4515,22 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           const res = await fetch(`${u}/api/schedule`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ state: AppState, updatedAt: uploadTs })
+            body: JSON.stringify({ state: AppState, updatedAt: uploadTs, revision: nextRevision })
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
         } else {
           const payload = {
             id: JCC_CLOUD_CONFIG.scheduleDocId,
-            mode: 'system_schedule',
-            title: '진센조 직원 휴무 계획표 클라우드 데이터',
+            mode: 'system_schedule_v2',
+            title: '진센조 직원 휴무 계획표 클라우드 데이터 v2',
             customer_name: '진센조',
             saved_at: new Date(uploadTs).toLocaleString('ko-KR'),
+            updated_at: new Date(uploadTs).toISOString(),
             data: {
               version: JCC_CLOUD_CONFIG.appVersion,
+              revision: nextRevision,
               updatedAt: uploadTs,
+              uploadedBy: AppState.lastUploadedBy,
               state: AppState
             }
           };
@@ -4010,13 +4554,15 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         hasUnsyncedLocalEdits = false;
         lastCloudSyncTimestamp = uploadTs;
         lastDownloadedCloudTimestamp = uploadTs;
+        lastKnownRemoteRevision = nextRevision;
         cloudSyncState = 'online';
+        saveBaseSnapshot(AppState, nextRevision);
         setUploadButtonsHighlight(false);
-        updateCloudBadge('connected', '🟢 서버 업로드 완료');
+        updateCloudBadge('connected', `🟢 서버 업로드 완료 (Rev.${nextRevision})`);
         updateSaveConfirmBadges('verified', uploadTs, true);
         const timeEl = document.getElementById('modalLastSyncTime');
         if (timeEl) timeEl.textContent = new Date(uploadTs).toLocaleTimeString('ko-KR');
-        showNotificationToast(`✅ 서버 업로드 완료! 다른 PC 재접속 시 자동 다운로드됩니다. (${formatModifiedDataLabel(uploadTs)})`);
+        showNotificationToast(`✅ 서버 업로드 완료(Rev.${nextRevision})! 다른 PC 재접속 시 자동 다운로드됩니다. (${formatModifiedDataLabel(uploadTs)})`);
       } catch (err) {
         console.warn('[JCC Cloud] Manual upload error:', err);
         AppState.hasUnuploadedLocalEdits = true;
@@ -4039,60 +4585,59 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       }
     }
 
-    // 클라우드에서 최신 스케줄 자동/수동 다운로드 (다중 PC 보호: 자동 업로드 절대 금지)
+    // 클라우드 v2에서 최신 스케줄 자동/수동 다운로드 (다중 PC 보호: 미업로드 로컬 수정분 무단 덮어쓰기 금지)
     async function pullStateFromCloud(isManual = false, trigger = 'manual') {
       if (isCloudSyncing) return;
       isCloudSyncing = true;
       if (isManual || trigger === 'init') updateCloudBadge('syncing', '최신 데이터 확인 중...');
 
       try {
-        const customUrl = getCustomServerUrl();
-        let remoteState = null;
-        let remoteUpdatedAt = 0;
+        const remoteDoc = await fetchRemoteScheduleDoc();
+        const remoteState = remoteDoc ? remoteDoc.state : null;
+        const remoteUpdatedAt = remoteDoc ? Number(remoteDoc.updatedAt || 0) : 0;
+        const remoteRev = (remoteDoc && !remoteDoc.isLegacySeed) ? Number(remoteDoc.revision || 0) : 0;
+        if (remoteRev > 0) lastKnownRemoteRevision = Math.max(lastKnownRemoteRevision, remoteRev);
 
-        if (customUrl) {
-          let u = customUrl.replace(/\/+$/, '');
-          if (!u.startsWith('http')) u = 'http://' + u;
-          const res = await fetch(`${u}/api/schedule`, { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.success && data.state) {
-              remoteState = data.state;
-              remoteUpdatedAt = data.updatedAt || 0;
-            }
-          }
-        } else {
-          const url = `${JCC_CLOUD_CONFIG.supabaseUrl}/rest/v1/${JCC_CLOUD_CONFIG.tableName}?id=eq.${JCC_CLOUD_CONFIG.scheduleDocId}&select=data,updated_at`;
-          const res = await fetch(url, {
-            headers: {
-              apikey: JCC_CLOUD_CONFIG.supabaseKey,
-              Authorization: 'Bearer ' + JCC_CLOUD_CONFIG.supabaseKey,
-              'Cache-Control': 'no-cache'
-            },
-            cache: 'no-store'
-          });
+        const hasRemoteData = !!(remoteState && countTotalEntries(remoteState.entries) > 0);
+        const localUnuploaded = !!(hasUnsyncedLocalEdits || AppState.hasUnuploadedLocalEdits);
+        const localBaseRev = Number(AppState.cloudRevision || 0);
 
-          if (res.ok) {
-            const rows = await res.json();
-            if (Array.isArray(rows) && rows[0] && rows[0].data) {
-              remoteState = rows[0].data.state;
-              remoteUpdatedAt = rows[0].data.updatedAt || 0;
+        // 미업로드 로컬 수정분이 있을 때: 자동 다운로드로 덮어쓰지 않고 충돌 안내만 표시!
+        if (localUnuploaded && !isManual) {
+          cloudSyncState = 'online';
+          if (remoteRev > localBaseRev) {
+            updateCloudBadge('connected', `⚠️ 충돌 감지 (서버 Rev.${remoteRev})`);
+            updateSaveConfirmBadges('conflict', remoteUpdatedAt || Date.now(), false);
+            setUploadButtonsHighlight(true);
+            if (trigger === 'init' || trigger === 'reconnect') {
+              showNotificationToast(`⚠️ 다른 PC에서 새 데이터(Rev.${remoteRev})가 올라왔습니다. [☁️ 서버 업로드]를 누르면 내 수정분과 안전하게 합쳐집니다.`);
             }
+          } else {
+            updateCloudBadge('connected', '🟡 업로드 대기 중');
+            updateSaveConfirmBadges('saved_local', AppState.updatedAt || Date.now(), false);
+            setUploadButtonsHighlight(true);
           }
+          return;
         }
 
-        const hasRemoteData = !!(remoteState && Object.keys(remoteState.entries || {}).length > 0);
-        const localUnuploaded = !!(hasUnsyncedLocalEdits || AppState.hasUnuploadedLocalEdits);
-        const localUpdatedAt = AppState.updatedAt || 0;
         const shouldDownload = hasRemoteData && (
           isManual ||
-          (!localUnuploaded && (trigger === 'init' || remoteUpdatedAt > lastDownloadedCloudTimestamp || remoteUpdatedAt > localUpdatedAt)) ||
-          (localUnuploaded && remoteUpdatedAt > localUpdatedAt && trigger === 'init')
+          trigger === 'init' ||
+          remoteRev > localBaseRev ||
+          remoteUpdatedAt > lastDownloadedCloudTimestamp
         );
 
         if (shouldDownload) {
-          const isNewerOrInit = isManual || trigger === 'init' || trigger === 'reconnect' || remoteUpdatedAt > lastDownloadedCloudTimestamp;
-          AppState = { ...AppState, ...remoteState, updatedAt: remoteUpdatedAt, lastCloudVerifiedAt: remoteUpdatedAt, hasUnuploadedLocalEdits: false };
+          const isNewerOrInit = isManual || trigger === 'init' || trigger === 'reconnect' || remoteRev > localBaseRev || remoteUpdatedAt > lastDownloadedCloudTimestamp;
+          const adoptedRev = (remoteDoc && remoteDoc.isLegacySeed) ? 0 : remoteRev;
+          AppState = {
+            ...AppState,
+            ...remoteState,
+            cloudRevision: adoptedRev,
+            updatedAt: remoteUpdatedAt,
+            lastCloudVerifiedAt: remoteUpdatedAt,
+            hasUnuploadedLocalEdits: false
+          };
           if (!AppState.dailyBranches) AppState.dailyBranches = {};
           if (!AppState.monthlyBranches) AppState.monthlyBranches = {};
           deduplicateCustomHolidays();
@@ -4103,16 +4648,17 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
             localStorage.setItem('JIN_SCHEDULE_PLANNER_2026_12_V3', serialized);
             window.__JCC_PRESERVED_USER_STATE__ = serialized;
           } catch (e) {}
+          saveBaseSnapshot(AppState, adoptedRev);
           lastCloudSyncTimestamp = remoteUpdatedAt;
           lastDownloadedCloudTimestamp = remoteUpdatedAt;
           hasUnsyncedLocalEdits = false;
           cloudSyncState = 'online';
           refreshAllViews();
           setUploadButtonsHighlight(false);
-          updateCloudBadge('connected', '🟢 서버 최신 자동 동기화');
+          updateCloudBadge('connected', adoptedRev > 0 ? `🟢 서버 최신 동기화 (Rev.${adoptedRev})` : '🟢 서버 최신 자동 동기화');
           updateSaveConfirmBadges('pulled', remoteUpdatedAt, true);
           if (isNewerOrInit) {
-            showNotificationToast(`📥 서버 최신 데이터 자동 다운로드 완료! (${formatModifiedDataLabel(remoteUpdatedAt)})`);
+            showNotificationToast(`📥 서버 최신 데이터${adoptedRev > 0 ? '(Rev.' + adoptedRev + ')' : ''} 자동 다운로드 완료! (${formatModifiedDataLabel(remoteUpdatedAt)})`);
           }
         } else {
           cloudSyncState = 'online';
@@ -4829,35 +5375,42 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         const galAbsCount = galList.filter(item => ABSENCE_TYPES.indexOf(item.type) !== -1).length;
         const isWeekend = (isSun || isSat);
         if (!isWeekend && day.isCurrentMonth) {
+          const warnTags = [];
           if (mainAbsCount > AppState.limits.mainBranchMax) {
-            const warnTag = document.createElement('span');
-            warnTag.className = 'limit-warning-tag';
-            warnTag.textContent = `본점 초과(${mainAbsCount}/${AppState.limits.mainBranchMax})`;
-            slotsContainer.appendChild(warnTag);
+            warnTags.push(`본점 초과(${mainAbsCount}/${AppState.limits.mainBranchMax})`);
           }
           if (galAbsCount > AppState.limits.galBranchMax) {
-            const warnTag = document.createElement('span');
-            warnTag.className = 'limit-warning-tag';
-            warnTag.textContent = `갤러리아 초과(${galAbsCount}/${AppState.limits.galBranchMax})`;
-            slotsContainer.appendChild(warnTag);
+            warnTags.push(`갤러리아 초과(${galAbsCount}/${AppState.limits.galBranchMax})`);
+          }
+          if (warnTags.length > 0) {
+            const warnRow = document.createElement('div');
+            warnRow.className = 'limit-warning-row';
+            warnTags.forEach(txt => {
+              const warnTag = document.createElement('span');
+              warnTag.className = 'limit-warning-tag';
+              warnTag.textContent = txt;
+              warnRow.appendChild(warnTag);
+            });
+            slotsContainer.appendChild(warnRow);
           }
         }
 
         // 우선순위 정렬 함수:
-        // [본점] 1위: 휴무/연차(상단) -> 2위: 활동계열(중간) -> 3위: 조출자(하단)
+        // [본점] 1위: 조출자(상단) -> 2위: 휴무/연차(중간) -> 3위: 교육/활동계열(하단)
         // [갤러리아] 4위: 갤러리아 근무자들(제일 하단)
         function getItemSortRank(item) {
           const t = item.type;
-          // 휴무 상단 (기본휴무 101~102, 추가휴무 110)
-          if (t === "휴무") return 101;
-          if (t === "반휴") return 102;
-          if (["연차", "반차", "반반차", "공가", "근속", "부임", "수의"].includes(t)) return 110;
-          // 활동계열 및 출근 중간 (200, 210)
-          if (t === "출근") return 210;
-          if (["교육", "회의", "외근", "지원"].includes(t)) return 200;
-          // 조출자 하단 (A조 먼저 -> B조 나중, 같은 조 내에서는 가나다순)
-          if (t === "A조") return 301;
-          if (t === "B조") return 302;
+          // 조출자 최상단 (A조 먼저 -> B조 나중, 같은 조 내에서는 가나다순)
+          if (t === "A조") return 101;
+          if (t === "B조") return 102;
+          // 휴무 중간 (기본휴무 201~202, 추가휴무 210)
+          if (t === "휴무") return 201;
+          if (t === "반휴") return 202;
+          if (["연차", "반차", "반반차", "공가", "근속", "부임", "수의"].includes(t)) return 210;
+          // 교육 및 활동계열 (교육 300, 회의/외근/지원 305, 출근 310)
+          if (t === "교육") return 300;
+          if (["회의", "외근", "지원"].includes(t)) return 305;
+          if (t === "출근") return 310;
           return 999;
         }
 
@@ -4940,15 +5493,19 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 
         // 하루 일정 개수에 따른 동적 밀도 클래스 부여 (틀 고정 & 폰트 자동 축소)
         const storeCount = storeClosures.length;
-        const mainCount = allMainItems.length;
-        const galCount = allGalItems.length;
+        const mainCount = uniqueMainItems.length;
+        const galCount = uniqueGalItems.length;
         const spacerCount = 0;
         const totalPillSlots = mainCount + spacerCount + galCount;
         const pillRows = Math.ceil(totalPillSlots / 2);
-        const hasWarn = (!isWeekend && day.isCurrentMonth && (mainList.length > AppState.limits.mainBranchMax || galList.length > AppState.limits.galBranchMax));
-        const totalRowsNeeded = storeCount + (hasWarn ? 1 : 0) + pillRows;
+        const warnCount = (!isWeekend && day.isCurrentMonth)
+          ? ((mainAbsCount > AppState.limits.mainBranchMax ? 1 : 0) + (galAbsCount > AppState.limits.galBranchMax ? 1 : 0))
+          : 0;
+        const totalRowsNeeded = storeCount + (warnCount > 0 ? 1 : 0) + pillRows;
 
-        if (totalRowsNeeded >= 6) {
+        if (totalRowsNeeded >= 7) {
+          cell.classList.add('density-extreme');
+        } else if (totalRowsNeeded >= 6) {
           cell.classList.add('density-ultra');
         } else if (totalRowsNeeded === 5) {
           cell.classList.add('density-dense');
@@ -5977,11 +6534,18 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         const dayEntries = AppState.entries[day.dateStr] || {};
         let mainCount = 0;
         let galCount = 0;
-        let hasStore = false;
+        let hasMainStore = false;
+        let hasGalStore = false;
+        const seenNames = new Set();
         Object.entries(dayEntries).forEach(([sName, type]) => {
           const emp = AppState.staff.find(s => s.name === sName);
           const isStore = emp ? !!emp.isStore : (sName === "본점" || sName === "갤러리아");
-          if (isStore) { hasStore = true; return; }
+          if (isStore) {
+            if (sName === "갤러리아") hasGalStore = true;
+            else hasMainStore = true;
+            return;
+          }
+          seenNames.add(sName);
           const branch = getStaffBranch(sName, day.dateStr);
           if (branch === "본점") mainCount++;
           else galCount++;
@@ -5991,12 +6555,22 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
           const defaultBranch = getStaffBranch(emp.name, year, month);
           const dayBranch = getStaffBranch(emp.name, day.dateStr);
           if (dayBranch === "갤러리아" && defaultBranch === "본점" && !dayEntries[emp.name]) {
+            seenNames.add(emp.name);
             galCount++;
           }
         });
+        if (hasGalStore) {
+          AppState.staff.forEach(emp => {
+            if (emp.isStore) return;
+            const isGalStaff = getStaffBranch(emp.name, day.dateStr) === "갤러리아" || getStaffBranch(emp.name, year, month) === "갤러리아";
+            if (!isGalStaff || seenNames.has(emp.name)) return;
+            seenNames.add(emp.name);
+            galCount++;
+          });
+        }
         const totalSlotPositions = mainCount + galCount;
         const slotRows = Math.ceil(totalSlotPositions / 2);
-        const rowsNeeded = (hasStore ? 1 : 0) + slotRows;
+        const rowsNeeded = (hasMainStore ? 1 : 0) + slotRows;
         if (rowsNeeded > maxSlotRows) maxSlotRows = rowsNeeded;
       });
 
@@ -6073,10 +6647,10 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       // Legend on Top-Right
       const colors = getThemeColors();
       const legendItems = [
+        { label: '조출', bg: colors.shift.bg, border: colors.shift.border },
         { label: '기본휴무', bg: colors.basic.fill ? colors.basic.bg : '#ffffff', border: colors.basic.border },
         { label: '추가휴무', bg: colors.extra.bg, border: colors.extra.border },
         { label: '활동계열', bg: colors.work.bg, border: colors.work.border },
-        { label: '조출', bg: colors.shift.bg, border: colors.shift.border },
         { label: '갤러리아', bg: colors.gal.bg, border: colors.gal.border }
       ];
 
@@ -6139,13 +6713,14 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       const todayStr = formatDate(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate());
 
       function getItemSortRank(t) {
-        if (t === "휴무") return 101;
-        if (t === "반휴") return 102;
-        if (["연차", "반차", "반반차", "공가", "근속", "부임", "수의"].includes(t)) return 110;
-        if (t === "출근") return 210;
-        if (["교육", "회의", "외근", "지원"].includes(t)) return 200;
-        if (t === "A조") return 301;
-        if (t === "B조") return 302;
+        if (t === "A조") return 101;
+        if (t === "B조") return 102;
+        if (t === "휴무") return 201;
+        if (t === "반휴") return 202;
+        if (["연차", "반차", "반반차", "공가", "근속", "부임", "수의"].includes(t)) return 210;
+        if (t === "교육") return 300;
+        if (["회의", "외근", "지원"].includes(t)) return 305;
+        if (t === "출근") return 310;
         return 999;
       }
 
@@ -7427,7 +8002,14 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         if (timeEl && lastCloudSyncTimestamp) {
           timeEl.textContent = new Date(lastCloudSyncTimestamp).toLocaleTimeString('ko-KR');
         }
+        updateModalRevisionText();
         if (serverModal) serverModal.classList.add('active');
+        loadAndRenderBackupHistory();
+      }
+
+      const modalBtnRefreshHistory = document.getElementById('modalBtnRefreshHistory');
+      if (modalBtnRefreshHistory) {
+        modalBtnRefreshHistory.addEventListener('click', () => loadAndRenderBackupHistory());
       }
 
       function closeServerModal() {
@@ -7536,6 +8118,8 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     window.manualLocalSave = manualLocalSave;
     window.manualUploadToCloud = manualUploadToCloud;
     window.manualSyncScheduleEntries = manualUploadToCloud;
+    window.loadAndRenderBackupHistory = loadAndRenderBackupHistory;
+    window.mergeStatesThreeWay = mergeStatesThreeWay;
     window.checkCloudAppUpdates = checkCloudAppUpdates;
     try {
       Object.defineProperty(window, 'AppState', {
