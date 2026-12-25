@@ -3327,7 +3327,6 @@ export default function BenefitCalculator({ onBack }) {
   const [surveyViewMode, setSurveyViewMode] = useState(() => surveyUrlParams.view);
   const [surveyStepIndex, setSurveyStepIndex] = useState(0);
   const [surveyViewportW, setSurveyViewportW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
-  const [surveyViewportH, setSurveyViewportH] = useState(() => (typeof window !== 'undefined' ? Math.round(window.visualViewport?.height || window.innerHeight) : 800));
   const surveyStepStageRef = React.useRef(null);
   const [isSurveyFullscreen, setIsSurveyFullscreen] = useState(false);
   const [isSurveyToolbarCollapsed, setIsSurveyToolbarCollapsed] = useState(true);
@@ -3380,18 +3379,12 @@ export default function BenefitCalculator({ onBack }) {
       surveySkipHistoryRef.current = true;
       return { ...prev, consultDate: today };
     });
-    const handleResize = () => {
-      setSurveyViewportW(window.innerWidth);
-      setSurveyViewportH(Math.round(window.visualViewport?.height || window.innerHeight));
-    };
+    const handleResize = () => setSurveyViewportW(window.innerWidth);
     const handleFsChange = () => {
       setIsSurveyFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
     };
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', handleResize);
-    }
     document.addEventListener('fullscreenchange', handleFsChange);
     document.addEventListener('webkitfullscreenchange', handleFsChange);
     handleResize();
@@ -3406,9 +3399,6 @@ export default function BenefitCalculator({ onBack }) {
     return () => {
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
-      if (window.visualViewport) {
-        window.visualViewport.removeEventListener('resize', handleResize);
-      }
       document.removeEventListener('fullscreenchange', handleFsChange);
       document.removeEventListener('webkitfullscreenchange', handleFsChange);
       document.documentElement.style.overscrollBehaviorY = prevOverscroll;
@@ -13509,25 +13499,31 @@ export default function BenefitCalculator({ onBack }) {
             />
           </div>
 
-          {/* 상단 기준 태블릿 가로 메인 스테이지 (키보드 올라올 때 입력칸 가림 방지 · 자동 상단 스크롤) */}
+          {/* 상단 기준 태블릿 가로 메인 스테이지 (키보드에 가릴 때만 내부 스테이지에서 최소한으로 스크롤) */}
           <div
             ref={surveyStepStageRef}
             onFocusCapture={(e) => {
               const el = e.target;
-              if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
-                setTimeout(() => {
-                  try {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
-                  } catch {}
-                }, 180);
-              }
+              const stage = surveyStepStageRef.current;
+              if (!el || !stage || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+              setTimeout(() => {
+                try {
+                  const stageRect = stage.getBoundingClientRect();
+                  const elRect = el.getBoundingClientRect();
+                  if (elRect.bottom > stageRect.bottom - 16) {
+                    stage.scrollBy({ top: elRect.bottom - stageRect.bottom + 24, behavior: 'smooth' });
+                  } else if (elRect.top < stageRect.top + 12) {
+                    stage.scrollBy({ top: elRect.top - stageRect.top - 16, behavior: 'smooth' });
+                  }
+                } catch {}
+              }, 220);
             }}
             style={{
               flex: 1,
               minHeight: 0,
               overflowY: 'auto',
               WebkitOverflowScrolling: 'touch',
-              padding: '16px 28px 180px',
+              padding: '16px 28px 28px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -14480,7 +14476,7 @@ export default function BenefitCalculator({ onBack }) {
           background: isFullViewport ? '#090d16' : 'rgba(2, 6, 23, 0.88)',
           zIndex: 10060,
           display: 'flex',
-          alignItems: isFullViewport ? 'flex-start' : 'center',
+          alignItems: 'center',
           justifyContent: 'center',
           padding: isFullViewport ? '0' : '0.85rem',
           backdropFilter: isFullViewport ? 'none' : 'blur(8px)'
@@ -14498,8 +14494,8 @@ export default function BenefitCalculator({ onBack }) {
             borderRadius: isFullViewport ? '0' : '18px',
             maxWidth: isFullViewport ? '100vw' : '940px',
             width: isFullViewport ? '100vw' : '96vw',
-            height: isFullViewport ? `${surveyViewportH}px` : 'auto',
-            maxHeight: isFullViewport ? `${surveyViewportH}px` : '94vh',
+            height: isFullViewport ? '100dvh' : 'auto',
+            maxHeight: isFullViewport ? '100dvh' : '94vh',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
