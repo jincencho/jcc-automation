@@ -3327,6 +3327,8 @@ export default function BenefitCalculator({ onBack }) {
   const [surveyViewMode, setSurveyViewMode] = useState(() => surveyUrlParams.view);
   const [surveyStepIndex, setSurveyStepIndex] = useState(0);
   const [surveyViewportW, setSurveyViewportW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
+  const [surveyViewportH, setSurveyViewportH] = useState(() => (typeof window !== 'undefined' ? Math.round(window.visualViewport?.height || window.innerHeight) : 800));
+  const surveyStepStageRef = React.useRef(null);
   const [isSurveyFullscreen, setIsSurveyFullscreen] = useState(false);
   const [isSurveyToolbarCollapsed, setIsSurveyToolbarCollapsed] = useState(true);
   const [surveyUndoCount, setSurveyUndoCount] = useState(0);
@@ -3378,12 +3380,18 @@ export default function BenefitCalculator({ onBack }) {
       surveySkipHistoryRef.current = true;
       return { ...prev, consultDate: today };
     });
-    const handleResize = () => setSurveyViewportW(window.innerWidth);
+    const handleResize = () => {
+      setSurveyViewportW(window.innerWidth);
+      setSurveyViewportH(Math.round(window.visualViewport?.height || window.innerHeight));
+    };
     const handleFsChange = () => {
       setIsSurveyFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
     };
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', handleResize);
+    }
     document.addEventListener('fullscreenchange', handleFsChange);
     document.addEventListener('webkitfullscreenchange', handleFsChange);
     handleResize();
@@ -3398,11 +3406,21 @@ export default function BenefitCalculator({ onBack }) {
     return () => {
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', handleResize);
+      }
       document.removeEventListener('fullscreenchange', handleFsChange);
       document.removeEventListener('webkitfullscreenchange', handleFsChange);
       document.documentElement.style.overscrollBehaviorY = prevOverscroll;
     };
   }, [showCustomerSurveyModal, isStandaloneSurveyMode]);
+
+  // 단계별 입력 전환 시 스테이지 스크롤을 항상 맨 위로 초기화
+  useEffect(() => {
+    if (surveyStepStageRef.current) {
+      surveyStepStageRef.current.scrollTop = 0;
+    }
+  }, [surveyStepIndex, surveyViewMode]);
 
   // 문진표 열기: 안드로이드 태블릿·삼성 인터넷에서는 전용 새 창(?mode=survey)으로 꽉 차게 열고, 보안 차단 시 즉시 전체화면 모달로 폴백
   const openCustomerSurvey = ({ forceNewWindow = false } = {}) => {
@@ -13491,17 +13509,29 @@ export default function BenefitCalculator({ onBack }) {
             />
           </div>
 
-          {/* 중앙 태블릿 가로 메인 스테이지 */}
+          {/* 상단 기준 태블릿 가로 메인 스테이지 (키보드 올라올 때 입력칸 가림 방지 · 자동 상단 스크롤) */}
           <div
+            ref={surveyStepStageRef}
+            onFocusCapture={(e) => {
+              const el = e.target;
+              if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
+                setTimeout(() => {
+                  try {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+                  } catch {}
+                }, 180);
+              }
+            }}
             style={{
               flex: 1,
               minHeight: 0,
               overflowY: 'auto',
-              padding: '18px 28px',
+              WebkitOverflowScrolling: 'touch',
+              padding: '16px 28px 180px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'center'
+              justifyContent: 'flex-start'
             }}
           >
             <div style={{ width: '100%', maxWidth: '1160px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -14450,7 +14480,7 @@ export default function BenefitCalculator({ onBack }) {
           background: isFullViewport ? '#090d16' : 'rgba(2, 6, 23, 0.88)',
           zIndex: 10060,
           display: 'flex',
-          alignItems: 'center',
+          alignItems: isFullViewport ? 'flex-start' : 'center',
           justifyContent: 'center',
           padding: isFullViewport ? '0' : '0.85rem',
           backdropFilter: isFullViewport ? 'none' : 'blur(8px)'
@@ -14468,8 +14498,8 @@ export default function BenefitCalculator({ onBack }) {
             borderRadius: isFullViewport ? '0' : '18px',
             maxWidth: isFullViewport ? '100vw' : '940px',
             width: isFullViewport ? '100vw' : '96vw',
-            height: isFullViewport ? '100dvh' : 'auto',
-            maxHeight: isFullViewport ? '100dvh' : '94vh',
+            height: isFullViewport ? `${surveyViewportH}px` : 'auto',
+            maxHeight: isFullViewport ? `${surveyViewportH}px` : '94vh',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
