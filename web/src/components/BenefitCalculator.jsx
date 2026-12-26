@@ -24052,26 +24052,17 @@ export default function BenefitCalculator({ onBack }) {
                       <Video size={12} />
                       <span>🎬 케어영상 QR 허브 (12종)</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setSubHalfPricePromo((prev) => !prev)}
-                      title="구독 전 품목 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        padding: '0.24rem 0.65rem',
-                        borderRadius: '6px',
-                        background: subHalfPricePromo ? 'rgba(245, 158, 11, 0.24)' : 'rgba(255, 255, 255, 0.06)',
-                        border: subHalfPricePromo ? '1.5px solid #f59e0b' : '1px solid rgba(255, 255, 255, 0.2)',
-                        color: subHalfPricePromo ? '#fde68a' : '#cbd5e1',
-                        fontSize: '0.74rem',
-                        fontWeight: 800,
-                        cursor: 'pointer'
-                      }}
+                    <label
+                      className={`calc-service-reflect-toggle ${subHalfPricePromo ? 'active' : ''}`}
+                      title="체크 시 구독 전 품목 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
                     >
-                      <span>🔥 2~8개월 반값 (7개월 50%) {subHalfPricePromo ? 'ON' : 'OFF'}</span>
-                    </button>
+                      <input
+                        type="checkbox"
+                        checked={subHalfPricePromo}
+                        onChange={(e) => setSubHalfPricePromo(e.target.checked)}
+                      />
+                      <span>🔥 2~8개월 반값 (7개월 50%)</span>
+                    </label>
                     <label
                       className={`calc-service-reflect-toggle ${includeServiceInFinal ? 'active' : ''}`}
                       title="체크 시 무상수리·방문케어·소모품 등 서비스 혜택 금액을 최종 체감가에서 차감하여 반영합니다."
@@ -24539,26 +24530,17 @@ export default function BenefitCalculator({ onBack }) {
                         <Video size={12} />
                         <span>🎬 케어영상 QR 허브 (12종)</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setSubHalfPricePromo((prev) => !prev)}
-                        title="구독 전 품목 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '0.24rem 0.65rem',
-                          borderRadius: '6px',
-                          background: subHalfPricePromo ? 'rgba(245, 158, 11, 0.24)' : 'rgba(255, 255, 255, 0.06)',
-                          border: subHalfPricePromo ? '1.5px solid #f59e0b' : '1px solid rgba(255, 255, 255, 0.2)',
-                          color: subHalfPricePromo ? '#fde68a' : '#cbd5e1',
-                          fontSize: '0.74rem',
-                          fontWeight: 800,
-                          cursor: 'pointer'
-                        }}
+                      <label
+                        className={`calc-service-reflect-toggle ${subHalfPricePromo ? 'active' : ''}`}
+                        title="체크 시 구독 전 품목 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
                       >
-                        <span>🔥 2~8개월 반값 (7개월 50%) {subHalfPricePromo ? 'ON' : 'OFF'}</span>
-                      </button>
+                        <input
+                          type="checkbox"
+                          checked={subHalfPricePromo}
+                          onChange={(e) => setSubHalfPricePromo(e.target.checked)}
+                        />
+                        <span>🔥 2~8개월 반값 (7개월 50%)</span>
+                      </label>
                       <label
                         className={`calc-service-reflect-toggle ${includeServiceInFinal ? 'active' : ''}`}
                         title="체크 시 무상수리·방문케어·소모품 등 서비스 혜택 금액을 최종 체감가에서 차감하여 반영합니다."
