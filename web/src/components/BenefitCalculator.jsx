@@ -17478,6 +17478,53 @@ export default function BenefitCalculator({ onBack }) {
             >
               <FileCheck2 size={16} /> 고객 문진표
             </button>
+            <a
+              href="https://all-about-samsung-subscription.vercel.app/#chat"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                try {
+                  if (navigator?.clipboard?.writeText) {
+                    navigator.clipboard.writeText('rudska');
+                  }
+                } catch (_) {}
+              }}
+              title="삼성 구독 Q&A 챗봇 새 창 열기 (클릭 시 비밀번호 rudska 자동 복사)"
+              style={{
+                background: 'rgba(14, 165, 233, 0.16)',
+                border: '1px solid rgba(56, 189, 248, 0.5)',
+                color: '#7dd3fc',
+                padding: '0.7rem 1.05rem',
+                borderRadius: '12px',
+                textDecoration: 'none',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontWeight: 800,
+                fontSize: '0.88rem',
+                whiteSpace: 'nowrap',
+                boxSizing: 'border-box',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <MessageCircle size={16} />
+              <span>구독 Q&amp;A</span>
+              <span
+                style={{
+                  background: 'rgba(245, 158, 11, 0.2)',
+                  border: '1px solid rgba(251, 191, 36, 0.5)',
+                  color: '#fde68a',
+                  padding: '1px 6px',
+                  borderRadius: '5px',
+                  fontSize: '0.74rem',
+                  fontWeight: 900,
+                  lineHeight: 1.35
+                }}
+              >
+                PW: rudska
+              </span>
+            </a>
             <button
               type="button"
               onClick={activeQuoteId ? handleOverwriteActiveQuote : handleSaveNewQuote}
@@ -20558,6 +20605,54 @@ export default function BenefitCalculator({ onBack }) {
           >
             <FileCheck2 size={14} /> 고객 문진표
           </button>
+          <a
+            href="https://all-about-samsung-subscription.vercel.app/#chat"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              try {
+                if (navigator?.clipboard?.writeText) {
+                  navigator.clipboard.writeText('rudska');
+                }
+              } catch (_) {}
+            }}
+            title="삼성 구독 Q&A 챗봇 새 창 열기 (클릭 시 비밀번호 rudska 자동 복사)"
+            style={{
+              height: '38px',
+              padding: '0 0.82rem',
+              borderRadius: '8px',
+              background: 'rgba(14, 165, 233, 0.16)',
+              border: '1px solid rgba(56, 189, 248, 0.5)',
+              color: '#7dd3fc',
+              textDecoration: 'none',
+              cursor: 'pointer',
+              fontSize: '0.82rem',
+              fontWeight: 800,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.38rem',
+              whiteSpace: 'nowrap',
+              boxSizing: 'border-box',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            <MessageCircle size={14} />
+            <span>구독 Q&amp;A</span>
+            <span
+              style={{
+                background: 'rgba(245, 158, 11, 0.2)',
+                border: '1px solid rgba(251, 191, 36, 0.5)',
+                color: '#fde68a',
+                padding: '1px 6px',
+                borderRadius: '5px',
+                fontSize: '0.73rem',
+                fontWeight: 900,
+                lineHeight: 1.35
+              }}
+            >
+              PW: rudska
+            </span>
+          </a>
           <button
             type="button"
             onClick={() => {
