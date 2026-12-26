@@ -4178,6 +4178,7 @@ export default function BenefitCalculator({ onBack }) {
     { id: 2, name: '방문케어', amount: 0, count: 1, unit: '회' }
   ]);
   const [includeServiceInFinal, setIncludeServiceInFinal] = useState(true); // 무상·케어 금액을 최종 체감가에 반영
+  const [subHalfPricePromo, setSubHalfPricePromo] = useState(false); // 2~8개월차(7개월간) 할인구독료 50% 반값 프로모션
 
   // 복수 제휴카드 목록 상태 (구독 품목 증가 시 제휴카드 복수 등록 및 중복할인 지원)
   const [subCards, setSubCards] = useState([
@@ -6558,6 +6559,13 @@ export default function BenefitCalculator({ onBack }) {
 
     const appliedCard = baseMonthly > 0 ? Math.min(baseMonthly, targetCard) : targetCard;
     const netMonthly = Math.max(0, baseMonthly - targetCard);
+    const halfBaseMonthly = Math.max(0, baseMonthly - Math.round(baseMonthly * 0.5));
+    const halfTargetCard =
+      isSamsungCard && subCards.length > 0 && halfBaseMonthly < 70000 && targetCard > 16000
+        ? 16000
+        : targetCard;
+    const halfAppliedCard = baseMonthly > 0 ? Math.min(halfBaseMonthly, halfTargetCard) : 0;
+    const halfNetMonthly = Math.max(0, halfBaseMonthly - halfAppliedCard);
     return {
       startMonth,
       endMonth,
@@ -6566,7 +6574,10 @@ export default function BenefitCalculator({ onBack }) {
       baseMonthly,
       targetCard,
       appliedCard,
-      netMonthly
+      netMonthly,
+      halfBaseMonthly,
+      halfAppliedCard,
+      halfNetMonthly
     };
   });
 
@@ -6754,6 +6765,17 @@ export default function BenefitCalculator({ onBack }) {
   // 구독료 즉시할인 총액: 기본구독총액 - 할인구독총액 - 선납금 총액 (선납금액 완벽 제외)
   const subFeeDiscountTotal = Math.max(0, subBaseGrossTotal - subMonthlyGrossTotal - effectiveSubPrepay);
   const subGrossTotal = subBaseGrossTotal;
+  // 초반 7개월(2~8개월차, 1개월차 일할 제외) 할인구독료 50% 반값 프로모션
+  const subHalfMonthlySavings = subHalfPricePromo
+    ? activePlans.reduce((sum, p) => sum + Math.round((p.rowMonthly || 0) * 0.5), 0)
+    : 0;
+  const subHalfPriceTotalDiscount = subHalfPricePromo
+    ? activePlans.reduce((sum, p) => {
+        const m = Number(p.months) || 72;
+        const halfM = Math.max(0, Math.min(m, 8) - 1);
+        return sum + Math.round((p.rowMonthly || 0) * 0.5) * halfM;
+      }, 0)
+    : 0;
 
   // 복수 제휴카드 연산 (카드명이 입력되었거나 월 청구할인 금액 > 0)
   const activeCards = subCards.filter(
@@ -6831,8 +6853,20 @@ export default function BenefitCalculator({ onBack }) {
       const segDiscounts = subSegments.reduce((sum, seg) => {
         if (seg.startMonth > cardLimitMonths) return sum;
         const activeDuration = Math.max(0, Math.min(seg.endMonth, cardLimitMonths) - seg.startMonth + 1);
-        return sum + seg.appliedCard * activeDuration;
+        const halfOverlap = subHalfPricePromo && seg.startMonth === 1
+          ? Math.max(0, Math.min(seg.endMonth, cardLimitMonths, 8) - 1)
+          : 0;
+        const normalDuration = Math.max(0, activeDuration - halfOverlap);
+        return sum + seg.halfAppliedCard * halfOverlap + seg.appliedCard * normalDuration;
       }, 0);
+      const seg0 = subSegments[0];
+      const seg0HalfOverlap = subHalfPricePromo && seg0
+        ? Math.max(0, Math.min(seg0.endMonth, cardLimitMonths, 8) - 1)
+        : 0;
+      const adjustedLines =
+        seg0 && seg0HalfOverlap > 0 && seg0.halfAppliedCard !== seg0.appliedCard
+          ? [...cardSubLines, `2~8개월 반값기간: 월 -${formatWon(seg0.halfAppliedCard)} (${seg0HalfOverlap}개월 적용)`]
+          : cardSubLines;
       return {
         card: c,
         company,
@@ -6842,13 +6876,23 @@ export default function BenefitCalculator({ onBack }) {
         totalDiscount: segDiscounts,
         planMonthlyFee: isMixedMode ? mixedSubMonthlyFeeTotal : effectiveMonthlyBase,
         cardMonths: cardLimitMonths,
+        normalAppliedMonthly: seg0?.appliedCard || 0,
+        halfAppliedMonthly: seg0?.halfAppliedCard || 0,
         targetModelTitle: '',
-        lines: cardSubLines,
+        lines: adjustedLines,
         isMultiLine: true
       };
     }
 
-    const totalDiscount = monthlyNum * cardMonths;
+    const normalApplied = planMonthlyFee > 0 ? Math.min(planMonthlyFee, monthlyNum) : monthlyNum;
+    const halfFee = Math.max(0, planMonthlyFee - Math.round(planMonthlyFee * 0.5));
+    const halfTarget = (isSamsung && halfFee < 70000 && monthlyNum > 16000) ? 16000 : monthlyNum;
+    const halfApplied = planMonthlyFee > 0 ? Math.min(halfFee, halfTarget) : 0;
+    const halfOverlap = subHalfPricePromo && planMonthlyFee > 0
+      ? Math.max(0, Math.min(cardMonths, 8) - 1)
+      : 0;
+    const normalMonths = Math.max(0, cardMonths - halfOverlap);
+    const totalDiscount = halfApplied * halfOverlap + normalApplied * normalMonths;
 
     let effectiveSpend = c.minSpend || (isSamsung ? (planMonthlyFee >= 70000 ? '70만' : '30만') : (trimmedName.includes('롯데') || trimmedName.includes('로카') ? '50만' : '30만'));
     if (isSamsung && planMonthlyFee < 70000 && isSpend70kOrMore(effectiveSpend)) {
@@ -6856,7 +6900,12 @@ export default function BenefitCalculator({ onBack }) {
     }
     const spendDesc = getDeductedSpendDesc(effectiveSpend, planMonthlyFee, trimmedName);
 
-    const discountText = monthlyNum > 0 ? `(-${formatWon(monthlyNum)} X ${cardMonths}개월)` : '';
+    const discountText =
+      halfOverlap > 0 && halfApplied !== normalApplied
+        ? `(-${formatWon(normalApplied)}×${normalMonths}개월 / 반값 ${halfOverlap}개월 -${formatWon(halfApplied)})`
+        : monthlyNum > 0
+          ? `(-${formatWon(normalApplied)} X ${cardMonths}개월)`
+          : '';
     const lineText = [spendDesc, discountText].filter(Boolean).join(' ');
 
     return {
@@ -6868,6 +6917,8 @@ export default function BenefitCalculator({ onBack }) {
       totalDiscount,
       planMonthlyFee,
       cardMonths,
+      normalAppliedMonthly: normalApplied,
+      halfAppliedMonthly: halfApplied,
       targetModelTitle,
       lines: lineText ? [lineText] : [],
       isMultiLine: false
@@ -6918,6 +6969,12 @@ export default function BenefitCalculator({ onBack }) {
       : cardDetails.reduce((sum, d) => sum + (Number(d.card.monthly) || (d.isSamsung ? (d.planMonthlyFee >= 70000 ? 26000 : 16000) : 0)), 0);
 
   const subMonthlyAfterCard = Math.max(0, effectiveMonthlyBase - startingTotalCardMonthly);
+  const halfPeriodTotalCardMonthly = effectiveCards.length === 0
+    ? 0
+    : (isSingleCardMode && isSamsungCard && isMultiPeriod)
+      ? (subSegments[0]?.halfAppliedCard || 0)
+      : cardDetails.reduce((sum, d) => sum + (d.halfAppliedMonthly ?? 0), 0);
+  const subHalfMonthlyAfterCard = Math.max(0, (effectiveMonthlyBase - subHalfMonthlySavings) - halfPeriodTotalCardMonthly);
 
   // 무상수리 연장 이용료 총액: 1번 계산기(!isMixedMode)에서는 subPlans의 품목별 설정(약정기간과 100% 일치)에서 직접 파생
   const activeSubFreeItems = isMixedMode
@@ -7169,16 +7226,18 @@ export default function BenefitCalculator({ onBack }) {
 
   const subCashBenefitTotal =
     (subFeeDiscountTotal || 0) +
+    subHalfPriceTotalDiscount +
     subCardTotalDiscount +
     (Number(subPurchaseBenefit) || 0) +
     (applyExtraToFinal ? totalExtraAffiliateDiscount : 0);
-  // 총 혜택 합계: 구독료 즉시할인 + 제휴카드 청구할인 + 캐시백 + 제휴연계혜택
+  // 총 혜택 합계: 구독료 즉시할인 + 초반 7개월 반값 할인 + 제휴카드 청구할인 + 캐시백 + 제휴연계혜택
   const subTotalBenefitSum = subCashBenefitTotal;
 
-  // 삼성AI구독 최종 체감가: (선납금 + 월할인구독료 총액) - 제휴카드할인 - 캐시백 - (서비스 혜택 가치) - 제휴연계혜택
+  // 삼성AI구독 최종 체감가: (선납금 + 월할인구독료 총액) - 초반 7개월 반값 할인 - 제휴카드할인 - 캐시백 - (서비스 혜택 가치) - 제휴연계혜택
   const subFinalPrice = Math.max(
     0,
     subNetGrossTotal -
+      subHalfPriceTotalDiscount -
       subCardTotalDiscount -
       (Number(subPurchaseBenefit) || 0) -
       (includeServiceInFinal ? subServiceTotal : 0) -
@@ -7700,6 +7759,25 @@ export default function BenefitCalculator({ onBack }) {
     0
   );
 
+  // 초반 7개월(2~8개월차, 1개월차 일할 제외) 할인구독료 50% 반값 프로모션 (전 품목 통합)
+  const mixedSubHalfMonthlySavings = subHalfPricePromo
+    ? validMixedSubItems.reduce((sum, it) => {
+        const c = getMixedSubItemCalc(it);
+        return sum + Math.round(c.monthly * c.qty * 0.5);
+      }, 0)
+    : 0;
+  const mixedSubHalfPriceTotalDiscount = subHalfPricePromo
+    ? validMixedSubItems.reduce((sum, it) => {
+        const c = getMixedSubItemCalc(it);
+        const halfM = Math.max(0, Math.min(c.months || 72, 8) - 1);
+        return sum + Math.round(c.monthly * c.qty * 0.5) * halfM;
+      }, 0)
+    : 0;
+  const mixedSubEffectiveDiscountedGrossTotal = Math.max(
+    0,
+    mixedSubDiscountedGrossTotal - mixedSubHalfPriceTotalDiscount
+  );
+
   // 해당 모델들 선납금 총액
   const mixedSubPrepayTotal = mixedSubItems.reduce(
     (sum, it) => sum + getMixedSubItemCalc(it).prepay,
@@ -7710,6 +7788,10 @@ export default function BenefitCalculator({ onBack }) {
   const mixedSubMonthlyTotalSum = mixedSubItems.reduce(
     (sum, it) => sum + getMixedSubItemCalc(it).monthlyTotal,
     0
+  );
+  const mixedSubEffectiveMonthlyTotalSum = Math.max(
+    0,
+    mixedSubMonthlyTotalSum - mixedSubHalfPriceTotalDiscount
   );
 
   // 무상수리(A/S) 혜택 총액 (월 이용금액 × 개월수 × 대수)
@@ -7772,13 +7854,13 @@ export default function BenefitCalculator({ onBack }) {
     return Object.values(map).sort((a, b) => b.months - a.months);
   })();
 
-  // 구독 총 혜택 (카드 청구할인 + 구독료 할인만 합산! 무상수리 및 케어서비스는 제외)
-  const mixedSubOnlyDiscount = subCardTotalDiscount + mixedSubFeeDiscountTotal;
+  // 구독 총 혜택 (카드 청구할인 + 구독료 할인 + 초반 7개월 반값 할인만 합산! 무상수리 및 케어서비스는 제외)
+  const mixedSubOnlyDiscount = subCardTotalDiscount + mixedSubFeeDiscountTotal + mixedSubHalfPriceTotalDiscount;
 
-  // 구독 최종 체감 소계: 선납금 + 할인 월구독료 합계 - 제휴카드 할인 - (서비스혜택)
+  // 구독 최종 체감 소계: 선납금 + 할인 월구독료 합계 - 초반 7개월 반값 할인 - 제휴카드 할인 - (서비스혜택)
   const mixedSubPerceivedPrice = Math.max(
     0,
-    mixedSubDiscountedGrossTotal - subCardTotalDiscount - (includeServiceInFinal ? mixedSubServiceBenefit : 0)
+    mixedSubEffectiveDiscountedGrossTotal - subCardTotalDiscount - (includeServiceInFinal ? mixedSubServiceBenefit : 0)
   );
 
   // 구독 최종 체감 소계 (선납금 포함)
@@ -7786,6 +7868,7 @@ export default function BenefitCalculator({ onBack }) {
 
   // 월 카드 적용 후 실납부액
   const mixedSubMonthlyAfterCard = Math.max(0, mixedSubMonthlyFeeTotal - startingTotalCardMonthly);
+  const mixedSubHalfMonthlyAfterCard = Math.max(0, (mixedSubMonthlyFeeTotal - mixedSubHalfMonthlySavings) - halfPeriodTotalCardMonthly);
 
   // 통합 캐시백 및 상품권 지급액 (항목군 합산)
   const validMixedCashbackItems = mixedCashbackItems.filter(
@@ -8224,6 +8307,7 @@ export default function BenefitCalculator({ onBack }) {
         subCareServiceItems,
         subCareServiceAmount,
         includeServiceInFinal,
+        subHalfPricePromo,
         extraSangjo,
         extraTelecom,
         applyExtraToFinal,
@@ -8429,6 +8513,7 @@ export default function BenefitCalculator({ onBack }) {
       ]);
     }
     setIncludeServiceInFinal(d.includeServiceInFinal !== undefined ? Boolean(d.includeServiceInFinal) : true);
+    setSubHalfPricePromo(Boolean(d.subHalfPricePromo));
     setRecommendMode(d.recommendMode || 'auto');
     setCalculatorMode(canAccessLv2 && d.calculatorMode === 'mixed' ? 'mixed' : 'compare');
     setMixedEventType(d.mixedEventType || 'wedding');
@@ -18814,10 +18899,10 @@ export default function BenefitCalculator({ onBack }) {
                         </span>
                         <strong
                           style={{
-                            color: mixedSubFeeDiscountTotal > 0 ? '#64748b' : '#0f172a',
+                            color: (mixedSubFeeDiscountTotal > 0 || mixedSubHalfPriceTotalDiscount > 0) ? '#64748b' : '#0f172a',
                             fontSize: '0.85rem',
                             fontWeight: 800,
-                            textDecoration: mixedSubFeeDiscountTotal > 0 ? 'line-through' : 'none'
+                            textDecoration: (mixedSubFeeDiscountTotal > 0 || mixedSubHalfPriceTotalDiscount > 0) ? 'line-through' : 'none'
                           }}
                         >
                           {formatWon(mixedSubGrossTotal)}
@@ -18838,8 +18923,22 @@ export default function BenefitCalculator({ onBack }) {
                         </div>
                       )}
 
+                      {/* 2-1) 초반 7개월 반값 할인 (전 품목 통합 1줄 표시) */}
+                      {mixedSubHalfPriceTotalDiscount > 0 && (
+                        <div className="a4-benefit-row" style={{ alignItems: 'center', fontSize: '0.78rem' }}>
+                          <span>
+                            <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
+                            <strong style={{ fontWeight: 900, color: '#1e40af' }}>초반 7개월 반값 할인</strong>
+                            <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 600, marginLeft: '5px' }}>(2~8개월차 50% · 1개월차 일할 제외)</span>
+                          </span>
+                          <strong className="a4-minus-blue" style={{ fontSize: '0.84rem', fontWeight: 900 }}>
+                            - {formatWon(mixedSubHalfPriceTotalDiscount)}
+                          </strong>
+                        </div>
+                      )}
+
                       {/* 3) 할인 후 구독 총금액 (선납금 포함) */}
-                      {(mixedSubPrepayTotal > 0 || mixedSubFeeDiscountTotal > 0) && (
+                      {(mixedSubPrepayTotal > 0 || mixedSubFeeDiscountTotal > 0 || mixedSubHalfPriceTotalDiscount > 0) && (
                         <div className="a4-benefit-row" style={{ alignItems: 'center', fontSize: '0.78rem' }}>
                           <span>
                             <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
@@ -18849,7 +18948,7 @@ export default function BenefitCalculator({ onBack }) {
                             )}
                           </span>
                           <strong style={{ color: '#1e40af', fontSize: '0.84rem', fontWeight: 900 }}>
-                            {formatWon(mixedSubDiscountedGrossTotal)}
+                            {formatWon(mixedSubEffectiveDiscountedGrossTotal)}
                           </strong>
                         </div>
                       )}
@@ -18875,10 +18974,12 @@ export default function BenefitCalculator({ onBack }) {
                             <span>
                               <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
                               <strong style={{ fontWeight: 900, color: '#0f172a' }}>구독료 합계</strong>
-                              <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 600, marginLeft: '5px' }}>(약정기간별 개별 합산)</span>
+                              <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 600, marginLeft: '5px' }}>
+                                (약정기간별 개별 합산{mixedSubHalfPriceTotalDiscount > 0 ? ' · 2~8개월 반값 반영' : ''})
+                              </span>
                             </span>
                             <strong style={{ color: '#1d4ed8', fontSize: '0.84rem', fontWeight: 900 }}>
-                              {formatWon(mixedSubMonthlyTotalSum)}
+                              {formatWon(mixedSubEffectiveMonthlyTotalSum)}
                             </strong>
                           </div>
                           {/* 약정기간별 상세 내역 (들여쓰기) */}
@@ -18910,10 +19011,12 @@ export default function BenefitCalculator({ onBack }) {
                           <span>
                             <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
                             <strong style={{ fontWeight: 900, color: '#0f172a' }}>구독료 합계</strong>
-                            <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 600, marginLeft: '5px' }}>(월 {formatWon(mixedSubMonthlyFeeTotal)} × {mixedSubPeriodSummary}개월)</span>
+                            <span style={{ fontSize: '0.67rem', color: '#64748b', fontWeight: 600, marginLeft: '5px' }}>
+                              (월 {formatWon(mixedSubMonthlyFeeTotal)} × {mixedSubPeriodSummary}개월{mixedSubHalfPriceTotalDiscount > 0 ? ' · 2~8개월 반값 반영' : ''})
+                            </span>
                           </span>
                           <strong style={{ color: '#1d4ed8', fontSize: '0.84rem', fontWeight: 900 }}>
-                            {formatWon(mixedSubMonthlyTotalSum)}
+                            {formatWon(mixedSubEffectiveMonthlyTotalSum)}
                           </strong>
                         </div>
                       )}
@@ -19113,12 +19216,33 @@ export default function BenefitCalculator({ onBack }) {
                         <span style={{ fontSize: '0.72rem', color: '#1e3a8a', fontWeight: 800 }}>
                           {subCardTotalDiscount > 0 ? '제휴카드 적용 실납부액' : '월 납부액'}
                         </span>
+                        {mixedSubHalfPriceTotalDiscount > 0 && (() => {
+                          const halfGrossMonthly = Math.max(0, mixedSubMonthlyFeeTotal - mixedSubHalfMonthlySavings);
+                          const hasHalfCardDiff = subCardTotalDiscount > 0 && halfGrossMonthly > mixedSubHalfMonthlyAfterCard;
+                          return (
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.32rem' }}>
+                              <span style={{ fontSize: '0.68rem', color: '#b45309', fontWeight: 800, background: '#fef3c7', border: '1px solid #fde68a', borderRadius: '4px', padding: '0 4px' }}>
+                                2~8개월 반값
+                              </span>
+                              {hasHalfCardDiff && (
+                                <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, textDecoration: 'line-through' }}>
+                                  {formatWon(halfGrossMonthly)}
+                                </span>
+                              )}
+                              <strong style={{ fontSize: '1.08rem', fontWeight: 900, color: '#b45309', letterSpacing: '-0.02em' }}>
+                                월 {formatWon(mixedSubHalfMonthlyAfterCard)}
+                              </strong>
+                            </div>
+                          );
+                        })()}
                         {subSegments.length > 1 ? (
                           subSegments.map((seg, sIdx) => {
                             const segBase = seg.baseMonthly || 0;
                             const segNet = seg.netMonthly;
                             const hasCardDiff = segBase > segNet;
-                            const periodLabel = sIdx === 0 ? `1~${seg.endMonth}개월` : `${seg.startMonth}~${seg.endMonth}개월`;
+                            const periodLabel = sIdx === 0
+                              ? (mixedSubHalfPriceTotalDiscount > 0 ? `9~${seg.endMonth}개월` : `1~${seg.endMonth}개월`)
+                              : `${seg.startMonth}~${seg.endMonth}개월`;
                             return (
                               <div key={seg.endMonth} style={{ display: 'flex', alignItems: 'baseline', gap: '0.32rem' }}>
                                 <span style={{ fontSize: '0.70rem', color: sIdx === 0 ? '#1e3a8a' : '#64748b', fontWeight: 700 }}>
@@ -19144,6 +19268,11 @@ export default function BenefitCalculator({ onBack }) {
                           })
                         ) : (
                           <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
+                            {mixedSubHalfPriceTotalDiscount > 0 && (
+                              <span style={{ fontSize: '0.70rem', color: '#1e3a8a', fontWeight: 700 }}>
+                                [9~{subMonths}개월]
+                              </span>
+                            )}
                             {subCardTotalDiscount > 0 && mixedSubMonthlyFeeTotal > mixedSubMonthlyAfterCard && (
                               <span style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 600, textDecoration: 'line-through' }}>
                                 {formatWon(mixedSubMonthlyFeeTotal)}
@@ -19151,7 +19280,7 @@ export default function BenefitCalculator({ onBack }) {
                             )}
                             <strong
                               style={{
-                                fontSize: '1.14rem',
+                                fontSize: mixedSubHalfPriceTotalDiscount > 0 ? '1.02rem' : '1.14rem',
                                 fontWeight: 900,
                                 color: '#1d4ed8',
                                 letterSpacing: '-0.02em',
@@ -19174,7 +19303,7 @@ export default function BenefitCalculator({ onBack }) {
                         wordBreak: 'keep-all'
                       }}
                     >
-                      ※ 구독료는 제품 설치 후 청구되며, 첫 달은 일할 계산되어 안내된 청구료 및 청구할인 내용과 다를 수 있습니다.
+                      ※ 구독료는 제품 설치 후 청구되며, 1개월차는 설치일 기준 일할 계산되어 안내된 청구료 및 청구할인 내용과 다를 수 있습니다.
                     </div>
                   </div>
                 </div>
@@ -19669,6 +19798,24 @@ export default function BenefitCalculator({ onBack }) {
                       </div>
                     )}
 
+                    {/* ===== [초반 7개월 반값 할인 (전 품목 통합 1줄 표시)] ===== */}
+                    {subHalfPriceTotalDiscount > 0 && (
+                      <div className="a4-benefit-row" style={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                        <div style={{ flex: 1, minWidth: 0, paddingRight: '6px' }}>
+                          <span style={{ fontSize: '0.78rem' }}>
+                            <span style={{ color: '#2563eb', marginRight: '4px', fontWeight: 800 }}>•</span>
+                            <strong style={{ fontWeight: 900, color: '#0f172a' }}>초반 7개월 반값 할인</strong>
+                          </span>
+                          <div style={{ fontSize: '0.64rem', color: '#2563eb', fontWeight: 700, marginLeft: '9px', marginTop: '1px' }}>
+                            (2~8개월차 할인구독료 50% · 1개월차 일할 제외)
+                          </div>
+                        </div>
+                        <strong className="a4-minus-blue" style={{ fontSize: '0.84rem', fontWeight: 900, flexShrink: 0, whiteSpace: 'nowrap' }}>
+                          - {formatWon(subHalfPriceTotalDiscount)}
+                        </strong>
+                      </div>
+                    )}
+
                     {/* ===== [두번째 혜택: 무상수리 연장 이용료 (갯수와 금액만 표시)] ===== */}
                     {isCombinedFreeService ? (
                       <>
@@ -19879,6 +20026,29 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
 
                   <div className="a4-footer-sub-box sub-box-blue" style={{ padding: '0.45rem 0.65rem' }}>
+                    {subHalfPriceTotalDiscount > 0 && (
+                      <div
+                        className="a4-footer-sub-main"
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          marginBottom: '0.2rem'
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <strong style={{ fontSize: '0.78rem', fontWeight: 900, color: '#b45309' }}>
+                            2~8개월차 반값 월 실납부액
+                          </strong>
+                          <span style={{ fontSize: '0.64rem', color: '#92400e', fontWeight: 600 }}>
+                            (1개월차 일할 제외)
+                          </span>
+                        </span>
+                        <strong style={{ fontSize: '1.02rem', fontWeight: 900, color: '#b45309' }}>
+                          월 {formatWon(subHalfMonthlyAfterCard)}
+                        </strong>
+                      </div>
+                    )}
                     {isMultiPeriod ? (
                       subSegments.map((seg, idx) => (
                         <div
@@ -19893,10 +20063,14 @@ export default function BenefitCalculator({ onBack }) {
                         >
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                             <strong style={{ fontSize: '0.78rem', fontWeight: 800, color: '#1e3a8a' }}>
-                              {idx === 0 ? `${seg.duration}개월간 월 실납부액` : `잔여 ${seg.duration}개월 월 실납부액`}
+                              {idx === 0
+                                ? (subHalfPriceTotalDiscount > 0 ? `9~${seg.endMonth}개월 월 실납부액` : `${seg.duration}개월간 월 실납부액`)
+                                : `잔여 ${seg.duration}개월 월 실납부액`}
                             </strong>
                             <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 500 }}>
-                              ({idx === 0 ? `1~${seg.endMonth}개월` : `${seg.startMonth}~${seg.endMonth}개월`})
+                              ({idx === 0
+                                ? (subHalfPriceTotalDiscount > 0 ? `9~${seg.endMonth}개월` : `1~${seg.endMonth}개월`)
+                                : `${seg.startMonth}~${seg.endMonth}개월`})
                             </span>
                           </span>
                           <strong className="sub-strong-blue" style={{ fontSize: '1.02rem', fontWeight: 900 }}>
@@ -19907,7 +20081,9 @@ export default function BenefitCalculator({ onBack }) {
                     ) : (
                       <div className="a4-footer-sub-main" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <strong style={{ fontSize: '0.78rem', fontWeight: 800, color: '#1e3a8a' }}>
-                          {subCardTotalDiscount > 0 ? '제휴카드 적용 월 실납부액' : '월 실납부액'}
+                          {subHalfPriceTotalDiscount > 0
+                            ? `9~${subMonths}개월 월 실납부액`
+                            : (subCardTotalDiscount > 0 ? '제휴카드 적용 월 실납부액' : '월 실납부액')}
                         </strong>
                         <strong className="sub-strong-blue" style={{ fontSize: '1.02rem', fontWeight: 900 }}>월 {formatWon(subMonthlyAfterCard)}</strong>
                       </div>
@@ -23876,6 +24052,26 @@ export default function BenefitCalculator({ onBack }) {
                       <Video size={12} />
                       <span>🎬 케어영상 QR 허브 (12종)</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setSubHalfPricePromo((prev) => !prev)}
+                      title="구독 전 품목 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '0.24rem 0.65rem',
+                        borderRadius: '6px',
+                        background: subHalfPricePromo ? 'rgba(245, 158, 11, 0.24)' : 'rgba(255, 255, 255, 0.06)',
+                        border: subHalfPricePromo ? '1.5px solid #f59e0b' : '1px solid rgba(255, 255, 255, 0.2)',
+                        color: subHalfPricePromo ? '#fde68a' : '#cbd5e1',
+                        fontSize: '0.74rem',
+                        fontWeight: 800,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <span>🔥 2~8개월 반값 (7개월 50%) {subHalfPricePromo ? 'ON' : 'OFF'}</span>
+                    </button>
                     <label
                       className={`calc-service-reflect-toggle ${includeServiceInFinal ? 'active' : ''}`}
                       title="체크 시 무상수리·방문케어·소모품 등 서비스 혜택 금액을 최종 체감가에서 차감하여 반영합니다."
@@ -24342,6 +24538,26 @@ export default function BenefitCalculator({ onBack }) {
                       >
                         <Video size={12} />
                         <span>🎬 케어영상 QR 허브 (12종)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSubHalfPricePromo((prev) => !prev)}
+                        title="구독 전 품목 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '0.24rem 0.65rem',
+                          borderRadius: '6px',
+                          background: subHalfPricePromo ? 'rgba(245, 158, 11, 0.24)' : 'rgba(255, 255, 255, 0.06)',
+                          border: subHalfPricePromo ? '1.5px solid #f59e0b' : '1px solid rgba(255, 255, 255, 0.2)',
+                          color: subHalfPricePromo ? '#fde68a' : '#cbd5e1',
+                          fontSize: '0.74rem',
+                          fontWeight: 800,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <span>🔥 2~8개월 반값 (7개월 50%) {subHalfPricePromo ? 'ON' : 'OFF'}</span>
                       </button>
                       <label
                         className={`calc-service-reflect-toggle ${includeServiceInFinal ? 'active' : ''}`}
@@ -26891,6 +27107,12 @@ export default function BenefitCalculator({ onBack }) {
                     <strong style={{ color: '#60a5fa' }}>- {formatWon(mixedSubFeeDiscountTotal)}</strong>
                   </div>
                 )}
+                {mixedSubHalfPriceTotalDiscount > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.28rem', color: '#fde68a' }}>
+                    <span>• 초반 7개월 반값 (2~8개월차 50% · 1개월차 일할 제외)</span>
+                    <strong style={{ color: '#fbbf24' }}>- {formatWon(mixedSubHalfPriceTotalDiscount)}</strong>
+                  </div>
+                )}
                 {mixedSubPrepayTotal > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.28rem', color: '#cbd5e1' }}>
                     <span>3. 선납금 합계 (계약 시 일부 결제)</span>
@@ -26902,8 +27124,8 @@ export default function BenefitCalculator({ onBack }) {
                     {mixedSubPrepayTotal > 0 ? '4. ' : ''}구독료 합계 (월 {formatWon(mixedSubMonthlyFeeTotal)} × {mixedSubPeriodSummary}개월)
                   </span>
                   <strong style={{ color: '#e2e8f0' }}>
-                    {formatWon(mixedSubMonthlyTotalSum)}
-                    {mixedSubPrepayTotal > 0 ? ` (선납포함 ${formatWon(mixedSubDiscountedGrossTotal)})` : ''}
+                    {formatWon(mixedSubEffectiveMonthlyTotalSum)}
+                    {mixedSubPrepayTotal > 0 ? ` (선납포함 ${formatWon(mixedSubEffectiveDiscountedGrossTotal)})` : ''}
                   </strong>
                 </div>
                 {subCardTotalDiscount > 0 && (
@@ -26912,8 +27134,14 @@ export default function BenefitCalculator({ onBack }) {
                     <strong style={{ color: '#60a5fa' }}>- {formatWon(subCardTotalDiscount)}</strong>
                   </div>
                 )}
+                {mixedSubHalfPriceTotalDiscount > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.28rem', color: '#fde68a' }}>
+                    <span>★ 2~8개월 반값 실납부</span>
+                    <strong style={{ color: '#fbbf24' }}>월 {formatWon(mixedSubHalfMonthlyAfterCard)}</strong>
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', marginBottom: '0.28rem', color: '#cbd5e1' }}>
-                  <span>{subCardTotalDiscount > 0 ? '• 제휴카드 적용 월 실납부액' : '• 월 실납부액'}</span>
+                  <span>{mixedSubHalfPriceTotalDiscount > 0 ? `• 9~${subMonths}개월 실납부액` : (subCardTotalDiscount > 0 ? '• 제휴카드 적용 월 실납부액' : '• 월 실납부액')}</span>
                   <strong style={{ color: 'white' }}>월 {formatWon(mixedSubMonthlyAfterCard)}</strong>
                 </div>
                 {mixedSubServiceBenefit > 0 && (
@@ -26926,29 +27154,63 @@ export default function BenefitCalculator({ onBack }) {
                 )}
               </>
             ) : isMultiPeriod ? (
-              subSegments.map((seg, idx) => (
-                <div
-                  key={seg.endMonth}
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', marginBottom: '0.24rem' }}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <strong style={{ color: '#f8fafc', fontWeight: 800 }}>
-                      {idx === 0
-                        ? `${seg.duration}개월간 월 실납부액`
-                        : `나머지 ${seg.duration}개월 월 실납부액`}
-                    </strong>
-                    <span style={{ fontSize: '0.70rem', color: '#94a3b8', fontWeight: 500 }}>
-                      ({idx === 0 ? `1~${seg.endMonth}개월` : `${seg.startMonth}~${seg.endMonth}개월`})
+              <>
+                {subHalfPriceTotalDiscount > 0 && (
+                  <>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.24rem', color: '#fde68a' }}>
+                      <span>• 초반 7개월 반값 (2~8개월차 50% · 1개월차 일할 제외)</span>
+                      <strong style={{ color: '#fbbf24' }}>- {formatWon(subHalfPriceTotalDiscount)}</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.24rem', color: '#fde68a' }}>
+                      <strong style={{ fontWeight: 800 }}>★ 2~8개월 반값 월 실납부액</strong>
+                      <strong style={{ color: '#fbbf24', fontSize: '0.94rem', fontWeight: 900 }}>월 {formatWon(subHalfMonthlyAfterCard)}</strong>
+                    </div>
+                  </>
+                )}
+                {subSegments.map((seg, idx) => (
+                  <div
+                    key={seg.endMonth}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', marginBottom: '0.24rem' }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <strong style={{ color: '#f8fafc', fontWeight: 800 }}>
+                        {idx === 0
+                          ? (subHalfPriceTotalDiscount > 0 ? `9~${seg.endMonth}개월 월 실납부액` : `${seg.duration}개월간 월 실납부액`)
+                          : `나머지 ${seg.duration}개월 월 실납부액`}
+                      </strong>
+                      <span style={{ fontSize: '0.70rem', color: '#94a3b8', fontWeight: 500 }}>
+                        ({idx === 0
+                          ? (subHalfPriceTotalDiscount > 0 ? `9~${seg.endMonth}개월` : `1~${seg.endMonth}개월`)
+                          : `${seg.startMonth}~${seg.endMonth}개월`})
+                      </span>
                     </span>
-                  </span>
-                  <strong style={{ color: 'white', fontSize: '0.94rem', fontWeight: 900 }}>월 {formatWon(seg.netMonthly)}</strong>
-                </div>
-              ))
+                    <strong style={{ color: 'white', fontSize: '0.94rem', fontWeight: 900 }}>월 {formatWon(seg.netMonthly)}</strong>
+                  </div>
+                ))}
+              </>
             ) : (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.86rem', marginBottom: '0.28rem' }}>
-                <strong style={{ color: '#f8fafc', fontWeight: 800 }}>{subCardTotalDiscount > 0 ? '제휴카드 적용 월 실납부액' : '월 실납부액'}</strong>
-                <strong style={{ color: 'white', fontSize: '0.94rem', fontWeight: 900 }}>월 {formatWon(subMonthlyAfterCard)}</strong>
-              </div>
+              <>
+                {subHalfPriceTotalDiscount > 0 && (
+                  <>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.24rem', color: '#fde68a' }}>
+                      <span>• 초반 7개월 반값 (2~8개월차 50% · 1개월차 일할 제외)</span>
+                      <strong style={{ color: '#fbbf24' }}>- {formatWon(subHalfPriceTotalDiscount)}</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.24rem', color: '#fde68a' }}>
+                      <strong style={{ fontWeight: 800 }}>★ 2~8개월 반값 월 실납부액</strong>
+                      <strong style={{ color: '#fbbf24', fontSize: '0.94rem', fontWeight: 900 }}>월 {formatWon(subHalfMonthlyAfterCard)}</strong>
+                    </div>
+                  </>
+                )}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.86rem', marginBottom: '0.28rem' }}>
+                  <strong style={{ color: '#f8fafc', fontWeight: 800 }}>
+                    {subHalfPriceTotalDiscount > 0
+                      ? `9~${subMonths}개월 월 실납부액`
+                      : (subCardTotalDiscount > 0 ? '제휴카드 적용 월 실납부액' : '월 실납부액')}
+                  </strong>
+                  <strong style={{ color: 'white', fontSize: '0.94rem', fontWeight: 900 }}>월 {formatWon(subMonthlyAfterCard)}</strong>
+                </div>
+              </>
             )}
             {!isMixedMode && (
               <>
