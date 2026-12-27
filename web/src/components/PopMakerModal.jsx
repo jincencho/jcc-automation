@@ -278,41 +278,29 @@ function drawStrike(c, t, x, y, s, wt, max, color) {
   c.fillRect(x - tw / 2, y - s * 0.36, tw, 0.8);
 }
 
-function drawSamsungLogo(c, x, baselineY, h, color = '#ffffff') {
-  const letters = ['S', 'A', 'M', 'S', 'U', 'N', 'G'];
-  const fontSize = h * 1.18;
-  const xScale = 0.9;
-  const tracking = h * 0.08;
+// 공식 Samsung 워드마크 SVG path (simple-icons/samsung, viewBox 0 0 24 24)
+const SAMSUNG_WORDMARK_PATH =
+  'M19.8166 10.2808l.0459 2.6934h-.023l-.7793-2.6934h-1.2837v3.3925h.8481l-.0458-2.785h.023l.8366 2.785h1.2264v-3.3925zm-16.149 0l-.6418 3.427h.9284l.4699-3.1175h.0229l.4585 3.1174h.9169l-.6304-3.4269zm5.1805 0l-.424 2.6132h-.023l-.424-2.6132H6.5788l-.0688 3.427h.8596l.023-3.0832h.0114l.573 3.0831h.8711l.5731-3.083h.023l.0228 3.083h.8596l-.0802-3.4269zm-7.2664 2.4527c.0343.0802.0229.1949.0114.2522-.0229.1146-.1031.2292-.3324.2292-.2177 0-.3438-.126-.3438-.3095v-.3323H0v.2636c0 .7679.6074.9971 1.2493.9971.6189 0 1.1346-.2178 1.2149-.7794.0458-.298.0114-.4928 0-.5616-.1605-.722-1.467-.9283-1.5588-1.3295-.0114-.0688-.0114-.1375 0-.1834.023-.1146.1032-.2292.3095-.2292.2063 0 .321.126.321.3095v.2063h.8595v-.2407c0-.745-.6762-.8596-1.1576-.8596-.6074 0-1.1117.2063-1.2034.7564-.023.149-.0344.2866.0114.4585.1376.7106 1.364.9169 1.5358 1.3524m11.152 0c.0343.0803.0228.1834.0114.2522-.023.1146-.1032.2292-.3324.2292-.2178 0-.3438-.126-.3438-.3095v-.3323h-.917v.2636c0 .7564.596.9857 1.2379.9857.6189 0 1.1232-.2063 1.2034-.7794.0459-.298.0115-.4814 0-.5616-.1375-.7106-1.4327-.9284-1.5243-1.318-.0115-.0688-.0115-.1376 0-.1835.0229-.1146.1031-.2292.3094-.2292.1948 0 .321.126.321.3095v.2063h.848v-.2407c0-.745-.6647-.8596-1.146-.8596-.6075 0-1.1004.1948-1.192.7564-.023.149-.023.2866.0114.4585.1376.7106 1.341.9054 1.513 1.3524m2.8882.4585c.2407 0 .3094-.1605.3323-.2522.0115-.0343.0115-.0917.0115-.126v-2.533h.871v2.4642c0 .0688 0 .1948-.0114.2292-.0573.6419-.5616.8482-1.192.8482-.6303 0-1.1346-.2063-1.192-.8482 0-.0344-.0114-.1604-.0114-.2292v-2.4642h.871v2.533c0 .0458 0 .0916.0115.126 0 .0917.0688.2522.3095.2522m7.1518-.0344c.2522 0 .3324-.1605.3553-.2522.0115-.0343.0115-.0917.0115-.126v-.4929h-.3553v-.5043H24v.917c0 .0687 0 .1145-.0115.2292-.0573.6303-.596.8481-1.2034.8481-.6075 0-1.1461-.2178-1.2034-.8481-.0115-.1147-.0115-.1605-.0115-.2293v-1.444c0-.0574.0115-.172.0115-.2293.0802-.6419.596-.8482 1.2034-.8482s1.1347.2063 1.2034.8482c.0115.1031.0115.2292.0115.2292v.1146h-.8596v-.1948s0-.0803-.0115-.1261c-.0114-.0802-.0802-.2521-.3438-.2521-.2521 0-.321.1604-.3438.2521-.0115.0458-.0115.1032-.0115.1605v1.5702c0 .0458 0 .0916.0115.126 0 .0917.0917.2522.3323.2522';
+
+function drawSamsungLogo(c, x, topY, targetWidth = 52, color = '#ffffff', withShadow = false) {
+  const scale = targetWidth / 24;
   c.save();
+  if (withShadow) {
+    c.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    c.shadowBlur = 1.5;
+    c.shadowOffsetY = 0.35;
+  }
   c.fillStyle = color;
-  c.strokeStyle = color;
-  c.translate(x, baselineY);
-  c.scale(xScale, 1);
-  c.font = `900 ${fontSize}px 'Arial Black','Helvetica Neue','Noto Sans KR',sans-serif`;
-  c.textAlign = 'left';
-  c.textBaseline = 'alphabetic';
-  let curX = 0;
-  for (const ch of letters) {
-    if (ch === 'A') {
-      const m = c.measureText('A');
-      const aw = m.width;
-      const topY = -h * 0.86;
-      const stroke = h * 0.225;
-      c.save();
-      c.lineWidth = stroke;
-      c.lineCap = 'butt';
-      c.lineJoin = 'miter';
-      c.beginPath();
-      c.moveTo(curX + stroke * 0.55, 0);
-      c.lineTo(curX + aw / 2, topY + stroke * 0.1);
-      c.lineTo(curX + aw - stroke * 0.55, 0);
-      c.stroke();
-      c.restore();
-      curX += aw + tracking;
-    } else {
-      c.fillText(ch, curX, 0);
-      curX += c.measureText(ch).width + tracking;
-    }
+  c.translate(x, topY - 10.17 * scale);
+  c.scale(scale, scale);
+  if (typeof Path2D !== 'undefined') {
+    const path = new Path2D(SAMSUNG_WORDMARK_PATH);
+    c.fill(path);
+  } else {
+    c.font = `900 3.4px 'Arial','Noto Sans KR',sans-serif`;
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    c.fillText('SAMSUNG', 0, 13.6);
   }
   c.restore();
 }
@@ -565,7 +553,7 @@ function calcTotal(items, count, pkgPrice, subPkgFee = '', subPkgMonths = '', su
   };
 }
 
-function drawPopCanvas(cv, width, state, images) {
+function drawPopCanvas(cv, width, state, images, themeBgImg = null) {
   cv.width = width;
   cv.height = Math.round((width * 420) / 297);
   const c = cv.getContext('2d');
@@ -585,7 +573,9 @@ function drawPopCanvas(cv, width, state, images) {
     subIncludeCare,
     subCareText,
     subCash,
-    subCond
+    subCond,
+    themeBgDim = 35,
+    themeBgFit = 'cover'
   } = state;
   const isSubPkg = num(subPkgFee) > 0;
   const gold = monthly.gold || '#e3c27a';
@@ -595,6 +585,26 @@ function drawPopCanvas(cv, width, state, images) {
   bg.addColorStop(1, '#080d26');
   c.fillStyle = bg;
   c.fillRect(0, 0, 297, 420);
+
+  if (themeBgImg && themeBgImg.naturalWidth && themeBgImg.naturalHeight) {
+    const iw = themeBgImg.naturalWidth;
+    const ih = themeBgImg.naturalHeight;
+    const k = themeBgFit === 'contain' ? Math.min(297 / iw, 420 / ih) : Math.max(297 / iw, 420 / ih);
+    const dw = iw * k;
+    const dh = ih * k;
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, 297, 420);
+    c.clip();
+    c.drawImage(themeBgImg, (297 - dw) / 2, (420 - dh) / 2, dw, dh);
+    const alpha = Math.min(0.85, Math.max(0, Number(themeBgDim) || 0) / 100);
+    if (alpha > 0) {
+      c.fillStyle = `rgba(6, 12, 34, ${alpha})`;
+      c.fillRect(0, 0, 297, 420);
+    }
+    c.restore();
+  }
+
   c.textBaseline = 'alphabetic';
   c.strokeStyle = gold;
   c.lineWidth = 0.7;
@@ -602,7 +612,7 @@ function drawPopCanvas(cv, width, state, images) {
   c.lineWidth = 0.25;
   c.strokeRect(8, 8, 281, 404);
 
-  drawSamsungLogo(c, 16, 22.5, 8.6, '#ffffff');
+  drawSamsungLogo(c, 16, 14.2, 52, '#ffffff', Boolean(themeBgImg));
   drawLine(c, monthly.month, 281, 22, 8.2, 800, 95, gold, 'right');
   c.fillStyle = gold;
   c.fillRect(16, 27.5, 265, 0.35);
@@ -778,6 +788,13 @@ export default function PopMakerModal({
   const [savingJpg, setSavingJpg] = useState(false);
   const [imgTick, setImgTick] = useState(0);
 
+  // 커스텀 배경 테마 이미지 상태
+  const themeBgRef = useRef(null);
+  const [themeBgTick, setThemeBgTick] = useState(0);
+  const [themeBgDim, setThemeBgDim] = useState(35);
+  const [themeBgFit, setThemeBgFit] = useState('cover');
+  const [themeBgMsg, setThemeBgMsg] = useState('');
+
   // 보관함 · 수정 · 팀 클라우드/파일/이미지 공유 상태
   const [popTitle, setPopTitle] = useState('');
   const [activePopId, setActivePopId] = useState(null);
@@ -873,6 +890,22 @@ export default function PopMakerModal({
       })
       .catch(() => {});
 
+    idbOp(dbPromise, 'readonly', (s) => s.get('settings/themeBg'))
+      .then(async (bgData) => {
+        if (!active || !bgData) return;
+        if (typeof bgData.dim === 'number') setThemeBgDim(bgData.dim);
+        if (bgData.fit === 'contain' || bgData.fit === 'cover') setThemeBgFit(bgData.fit);
+        if (bgData.dataUrl) {
+          try {
+            const img = await loadImg(bgData.dataUrl);
+            if (!active) return;
+            themeBgRef.current = img;
+            setThemeBgTick((t) => t + 1);
+          } catch (_) {}
+        }
+      })
+      .catch(() => {});
+
     loadCloudPops(true);
 
     return () => {
@@ -894,7 +927,9 @@ export default function PopMakerModal({
     subIncludeCare,
     subCareText,
     subCash,
-    subCond
+    subCond,
+    themeBgDim,
+    themeBgFit
   };
 
   // 실시간 미리보기 캔버스 렌더링 + 폰트 로드 후 선명 재렌더
@@ -902,7 +937,7 @@ export default function PopMakerModal({
     const cv = canvasRef.current;
     if (!cv) return;
     const myTick = ++drawTickRef.current;
-    drawPopCanvas(cv, 1188, currentState, imagesRef.current);
+    drawPopCanvas(cv, 1188, currentState, imagesRef.current, themeBgRef.current);
 
     const sampleText =
       JSON.stringify([
@@ -917,7 +952,7 @@ export default function PopMakerModal({
       '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
     loadNotoFonts(sampleText).then(() => {
       if (myTick === drawTickRef.current && canvasRef.current) {
-        drawPopCanvas(canvasRef.current, 1188, currentState, imagesRef.current);
+        drawPopCanvas(canvasRef.current, 1188, currentState, imagesRef.current, themeBgRef.current);
       }
     });
   }, [
@@ -935,6 +970,9 @@ export default function PopMakerModal({
     subCareText,
     subCash,
     subCond,
+    themeBgDim,
+    themeBgFit,
+    themeBgTick,
     imgTick
   ]);
 
@@ -1052,12 +1090,54 @@ export default function PopMakerModal({
     return `A3 POP (${formatNowShort()})`;
   };
 
+  const persistThemeBg = async (dataUrl, dimVal, fitVal) => {
+    if (!dbRef.current) return;
+    try {
+      await idbOp(dbRef.current, 'readwrite', (s) =>
+        s.put({ dataUrl, dim: dimVal, fit: fitVal }, 'settings/themeBg')
+      );
+    } catch (_) {}
+  };
+
+  const handleUseThemeBgFile = async (file) => {
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      setThemeBgMsg('이미지 파일이 아닙니다.');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImg(url);
+      themeBgRef.current = img;
+      setThemeBgTick((t) => t + 1);
+      const savedUrl = serializePopImage(img, 1400);
+      await persistThemeBg(savedUrl, themeBgDim, themeBgFit);
+      setThemeBgMsg('✅ 배경 테마를 적용하고 이 PC에 저장했습니다.');
+    } catch (_) {
+      URL.revokeObjectURL(url);
+      setThemeBgMsg('배경 이미지를 열 수 없습니다.');
+    }
+  };
+
+  const handleClearThemeBg = async () => {
+    themeBgRef.current = null;
+    setThemeBgTick((t) => t + 1);
+    setThemeBgMsg('기본 삼성 네이비 배경으로 복원했습니다.');
+    if (dbRef.current) {
+      try {
+        await idbOp(dbRef.current, 'readwrite', (s) => s.delete('settings/themeBg'));
+      } catch (_) {}
+    }
+  };
+
   const buildPopSnapshot = () => {
     const serializedImgs = [0, 1, 2, 3].map((i) => serializePopImage(imagesRef.current[i], 900));
     return {
       count,
       items: items.map((it) => ({ ...it })),
       imageDataUrls: serializedImgs,
+      themeBgDataUrl: serializePopImage(themeBgRef.current, 1400),
+      themeBgDim,
+      themeBgFit,
       pkgName,
       pkgPrice,
       pkgCash,
@@ -1119,6 +1199,20 @@ export default function PopMakerModal({
     setItemMsgs(
       [0, 1, 2, 3].map((i) => (nextImgs[i] ? '저장된 이미지를 불러왔습니다.' : ''))
     );
+
+    if (typeof snap.themeBgDim === 'number') setThemeBgDim(snap.themeBgDim);
+    if (snap.themeBgFit === 'contain' || snap.themeBgFit === 'cover') setThemeBgFit(snap.themeBgFit);
+    if (snap.themeBgDataUrl) {
+      try {
+        const bgImg = await loadImg(snap.themeBgDataUrl);
+        themeBgRef.current = bgImg;
+        setThemeBgTick((tick) => tick + 1);
+        setThemeBgMsg('저장된 배경 테마를 불러왔습니다.');
+      } catch (_) {}
+    } else {
+      themeBgRef.current = null;
+      setThemeBgTick((tick) => tick + 1);
+    }
 
     if (entry?.id && scope) {
       setActivePopId(entry.id);
@@ -1311,7 +1405,7 @@ export default function PopMakerModal({
         '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
       await loadNotoFonts(sampleText);
       const cv = document.createElement('canvas');
-      drawPopCanvas(cv, 1800, currentState, imagesRef.current);
+      drawPopCanvas(cv, 1800, currentState, imagesRef.current, themeBgRef.current);
       const blob = await new Promise((resolve, reject) =>
         cv.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png')
       );
@@ -1393,7 +1487,7 @@ export default function PopMakerModal({
         '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
       await loadNotoFonts(sampleText);
       const cv = document.createElement('canvas');
-      drawPopCanvas(cv, 3508, currentState, imagesRef.current);
+      drawPopCanvas(cv, 3508, currentState, imagesRef.current, themeBgRef.current);
       const blob = await new Promise((resolve, reject) =>
         cv.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/jpeg', 0.95)
       );
@@ -1821,6 +1915,82 @@ export default function PopMakerModal({
               onChange={(e) => setSubCond(e.target.value)}
             />
             <div className="pop-msg" role="status" style={{ fontWeight: 700, color: '#1428a0' }}>{sumText}</div>
+          </section>
+
+          <section className="pop-section">
+            <h2>🎨 POP 배경 테마 (이미지 업로드)</h2>
+            <div className="pop-msg" style={{ marginTop: 0 }}>
+              행사 테마 이미지를 올리면 POP 배경으로 자동 적용·저장됩니다. (미업로드 시 기본 네이비 배경)
+            </div>
+            <div
+              className="pop-drop"
+              tabIndex={0}
+              onPaste={(e) => {
+                e.preventDefault();
+                const file = Array.from(e.clipboardData?.files || [])[0];
+                handleUseThemeBgFile(file);
+              }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const file = e.dataTransfer?.files?.[0];
+                handleUseThemeBgFile(file);
+              }}
+            >
+              여기를 누르고 Ctrl+V (배경 테마 이미지 붙여넣기 / 드래그)
+            </div>
+            <input
+              type="file"
+              accept="image/*"
+              aria-label="배경 테마 이미지 파일 선택"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleUseThemeBgFile(file);
+                e.target.value = '';
+              }}
+              style={{ marginTop: '6px' }}
+            />
+            {themeBgRef.current && (
+              <>
+                <label htmlFor="pop-bg-dim">배경 어둡기 (글자 가독성): {themeBgDim}%</label>
+                <input
+                  id="pop-bg-dim"
+                  type="range"
+                  min={0}
+                  max={85}
+                  step={5}
+                  value={themeBgDim}
+                  onChange={(e) => {
+                    const nextDim = Number(e.target.value);
+                    setThemeBgDim(nextDim);
+                    persistThemeBg(serializePopImage(themeBgRef.current, 1400), nextDim, themeBgFit);
+                  }}
+                  style={{ width: '100%', padding: 0, cursor: 'pointer' }}
+                />
+                <label htmlFor="pop-bg-fit">배경 채우기 방식</label>
+                <select
+                  id="pop-bg-fit"
+                  value={themeBgFit}
+                  onChange={(e) => {
+                    const nextFit = e.target.value === 'contain' ? 'contain' : 'cover';
+                    setThemeBgFit(nextFit);
+                    persistThemeBg(serializePopImage(themeBgRef.current, 1400), themeBgDim, nextFit);
+                  }}
+                >
+                  <option value="cover">A3 꽉 채우기 (중앙 크롭 · 추천)</option>
+                  <option value="contain">이미지 전체 보이기 (비율 유지)</option>
+                </select>
+                <button
+                  type="button"
+                  className="pop-btn-danger"
+                  style={{ width: '100%', marginTop: '8px' }}
+                  onClick={handleClearThemeBg}
+                >
+                  🗑️ 기본 배경으로 초기화
+                </button>
+              </>
+            )}
+            <div className="pop-msg" role="status">{themeBgMsg}</div>
           </section>
 
           <section className="pop-section">
