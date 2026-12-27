@@ -4129,11 +4129,12 @@ export default function BenefitCalculator({ onBack }) {
   const isSmallScreen = windowWidth <= 860;
   const mobileSheetScale = Math.min(1, Math.max(0.38, (windowWidth - 32) / 820));
 
-  // PC용 오프라인 HTML 전용: 삼성스토어 진주 A3 POP 제작기 노출 가드
+  // PC용 오프라인 HTML 전용: 삼성스토어 진주 A3 POP 제작기 노출 가드 (로컬 개발 미리보기 허용)
   const isPcOfflineHtml = (() => {
     if (typeof window === 'undefined') return false;
     const isOfflineFile = Boolean(window.__JCC_IS_OFFLINE__) || window.location.protocol === 'file:';
-    if (!isOfflineFile) return false;
+    const isLocalDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (!isOfflineFile && !isLocalDev) return false;
     const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
     const isMobileOrTablet = /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua);
     const isIpadDesktop = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
@@ -22573,11 +22574,12 @@ export default function BenefitCalculator({ onBack }) {
                           <input
                             type="text"
                             maxLength={15}
+                            autoCapitalize="characters"
                             value={item.name || ''}
-                            onChange={(e) => handleUpdateMixedLumpItem(item.id, 'name', e.target.value.slice(0, 15))}
+                            onChange={(e) => handleUpdateMixedLumpItem(item.id, 'name', e.target.value.slice(0, 15).toUpperCase())}
                             placeholder="모델명 입력 (예: RF85DB90F1AP · 최대 15자)"
                             className="calc-input-editable"
-                            style={{ height: '38px', padding: '0 0.75rem', fontSize: '0.86rem', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                            style={{ height: '38px', padding: '0 0.75rem', fontSize: '0.86rem', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textTransform: 'uppercase' }}
                           />
                           <div style={{ width: '80px', flexShrink: 0, position: 'relative' }}>
                             <input
@@ -24583,11 +24585,12 @@ export default function BenefitCalculator({ onBack }) {
                           <input
                             type="text"
                             maxLength={15}
+                            autoCapitalize="characters"
                             value={item.name || ''}
-                            onChange={(e) => handleUpdateMixedSubItem(item.id, 'name', e.target.value.slice(0, 15))}
+                            onChange={(e) => handleUpdateMixedSubItem(item.id, 'name', e.target.value.slice(0, 15).toUpperCase())}
                             placeholder="모델명 입력 (예: RF85DB90F1AP · 최대 15자)"
                             className="calc-input-editable"
-                            style={{ height: '38px', padding: '0 0.75rem', fontSize: '0.86rem', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                            style={{ height: '38px', padding: '0 0.75rem', fontSize: '0.86rem', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textTransform: 'uppercase' }}
                           />
                           {(() => {
                             const matchedVideo = matchCareServiceVideo(item.name);
@@ -25162,8 +25165,9 @@ export default function BenefitCalculator({ onBack }) {
                                   <input
                                     type="text"
                                     maxLength={15}
+                                    autoCapitalize="characters"
                                     value={plan.name || ''}
-                                    onChange={(e) => handleUpdateSubPlan(plan.id, { name: e.target.value.slice(0, 15) })}
+                                    onChange={(e) => handleUpdateSubPlan(plan.id, { name: e.target.value.slice(0, 15).toUpperCase() })}
                                     placeholder="모델명 직접입력 (예: RF85DB90F1AP · 최대 15자)"
                                     className="calc-input-editable"
                                     style={{
@@ -25174,7 +25178,8 @@ export default function BenefitCalculator({ onBack }) {
                                       fontSize: '0.88rem',
                                       overflow: 'hidden',
                                       textOverflow: 'ellipsis',
-                                      whiteSpace: 'nowrap'
+                                      whiteSpace: 'nowrap',
+                                      textTransform: 'uppercase'
                                     }}
                                   />
                                   {(() => {
