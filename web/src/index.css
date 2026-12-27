@@ -4251,7 +4251,7 @@ body.theme-light-store select:not(:disabled):not(:is(.a4-print-sheet *, .a4-shee
 
 /* 1) 체크박스 네모 자체 확대 (태블릿 터치 편의성 + 고대비) */
 :is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
-  input[type="checkbox"]:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  input[type="checkbox"]:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) {
   width: 18px !important;
   height: 18px !important;
   min-width: 18px;
@@ -4269,7 +4269,7 @@ body.theme-light-store select:not(:disabled):not(:is(.a4-print-sheet *, .a4-shee
 
 /* 2) 체크박스 OFF (미체크) 상태 — 배경에 묻히지 않는 뚜렷한 옵션 칩 */
 :is(body.theme-dark-contrast, body.theme-focus-dark)
-  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) {
   padding: 0.36rem 0.78rem !important;
   border-radius: 10px !important;
   background: #1e293b !important;
@@ -4280,13 +4280,13 @@ body.theme-light-store select:not(:disabled):not(:is(.a4-print-sheet *, .a4-shee
 }
 
 :is(body.theme-dark-contrast, body.theme-focus-dark)
-  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover {
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)):hover {
   border-color: #38bdf8 !important;
   background: #26354d !important;
 }
 
 body.theme-gold-dark
-  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) {
   padding: 0.36rem 0.78rem !important;
   border-radius: 10px !important;
   background: #23262f !important;
@@ -4297,13 +4297,13 @@ body.theme-gold-dark
 }
 
 body.theme-gold-dark
-  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover {
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)):hover {
   border-color: #fde047 !important;
   background: #2c2f3a !important;
 }
 
 body.theme-light-store
-  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) {
   padding: 0.36rem 0.78rem !important;
   border-radius: 10px !important;
   background: #ffffff !important;
@@ -4314,7 +4314,7 @@ body.theme-light-store
 }
 
 body.theme-light-store
-  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover {
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)):hover {
   border-color: #2563eb !important;
   background: #f8fafc !important;
 }
@@ -4329,7 +4329,7 @@ body.theme-light-store
 
 /* 3) 체크박스 ON (체크됨) 상태 — 칩 전체 에메랄드 그린 반전 */
 :is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
-  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) {
   padding: 0.36rem 0.78rem !important;
   border-radius: 10px !important;
   background: linear-gradient(135deg, #059669, #10b981) !important;
@@ -4339,11 +4339,11 @@ body.theme-light-store
 }
 
 body.theme-light-store #root
-  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)),
 body.theme-light-store #root
-  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) :is(span, strong, div),
+  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) :is(span, strong, div),
 :is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark)
-  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) :is(span, strong, div) {
+  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) :is(span, strong, div) {
   color: #ffffff !important;
 }
 
@@ -4734,23 +4734,48 @@ body .pop-maker-root label {
   box-shadow: none !important;
 }
 
-body .pop-maker-root label.pop-sub-check {
+body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .theme-focus-dark, .theme-light-store, body) .pop-maker-root label.pop-sub-check,
+body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .theme-focus-dark, .theme-light-store, body) .pop-maker-root label.pop-care-check {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
-  font-size: 14px !important;
-  color: #14161c !important;
-  font-weight: 700 !important;
+  gap: 8px !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
   margin-top: 10px !important;
-  padding: 4px 0 !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
+  padding: 7px 12px !important;
+  border-radius: 8px !important;
+  background: #f1f5f9 !important;
+  border: 2px solid #94a3b8 !important;
+  color: #1e293b !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
   cursor: pointer !important;
 }
 
-body .pop-maker-root label.pop-sub-check span {
-  color: #14161c !important;
+body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .theme-focus-dark, .theme-light-store, body) .pop-maker-root label.pop-sub-check span,
+body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .theme-focus-dark, .theme-light-store, body) .pop-maker-root label.pop-care-check span {
+  color: #1e293b !important;
+}
+
+body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .theme-focus-dark, .theme-light-store, body) .pop-maker-root label.pop-sub-check:has(> input:checked) {
+  background: #c4161c !important;
+  border: 2px solid #991b1b !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(196, 22, 28, 0.35) !important;
+}
+
+body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .theme-focus-dark, .theme-light-store, body) .pop-maker-root label.pop-sub-check:has(> input:checked) span {
+  color: #ffffff !important;
+}
+
+body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .theme-focus-dark, .theme-light-store, body) .pop-maker-root label.pop-care-check:has(> input:checked) {
+  background: #1428a0 !important;
+  border: 2px solid #0b1438 !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(20, 40, 160, 0.3) !important;
+}
+
+body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .theme-focus-dark, .theme-light-store, body) .pop-maker-root label.pop-care-check:has(> input:checked) span {
+  color: #ffffff !important;
 }
 
 body .pop-maker-root input:not([type="checkbox"]):not([type="file"]):not([type="color"]),

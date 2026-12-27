@@ -177,7 +177,7 @@ function drawCentered(c, text, x, y, w, s, wt, color, maxLines = 2) {
   l.forEach((t, i) => c.fillText(t, x, y + i * s * 1.3));
 }
 
-function drawItemTexts(c, it, cx, y, w, k) {
+function drawItemTexts(c, it, cx, y, w, k, isSubPkg = false) {
   const q = num(it.qty) || 1;
   const many = q > 1 ? ` × ${q}대` : '';
   drawLine(c, it.name + many, cx, y + 8 * k, 8 * k, 900, w, '#10162f');
@@ -192,6 +192,17 @@ function drawItemTexts(c, it, cx, y, w, k) {
       cx,
       y + (num(it.was) ? 31 : 23) * k,
       6.4 * k,
+      900,
+      w,
+      '#c4161c'
+    );
+  } else if (it.sub && isSubPkg) {
+    drawLine(
+      c,
+      '패키지 구독 포함',
+      cx,
+      y + (num(it.was) ? 31 : 23) * k,
+      6.1 * k,
       900,
       w,
       '#c4161c'
@@ -226,14 +237,33 @@ function drawPanel(c, x, w, p, gold) {
   c.strokeStyle = gold;
   c.lineWidth = 1;
   c.stroke();
+
+  const hasSubTop = Boolean(p.subTop);
+  const hasCare = Boolean(p.care);
+  const hasCash = Boolean(p.cash);
+
   if (p.top) {
-    (p.struck ? drawStrike : drawLine)(c, p.top, cx, y + 13, 8.5, 700, w - 12, '#4a5072');
+    (p.struck ? drawStrike : drawLine)(
+      c,
+      p.top,
+      cx,
+      y + (hasSubTop ? 10.5 : 13),
+      hasSubTop ? 7.6 : 8.5,
+      700,
+      w - 12,
+      '#4a5072'
+    );
   }
-  drawLine(c, p.label, cx, y + 27, 8.5, 900, w - 10, '#10162f');
+  drawLine(c, p.label, cx, y + (hasSubTop ? 20.5 : 25.5), hasSubTop ? 7.8 : 8.5, 900, w - 10, '#10162f');
+  if (hasSubTop) {
+    drawLine(c, p.subTop, cx, y + 28.5, w > 200 ? 6.6 : 5.4, 900, w - 10, '#b3261e');
+  }
+
   if (p.price) {
     const n = p.price.toLocaleString('ko-KR');
     const pre = p.prefix || '';
-    let sz = w > 200 ? 30 : 26;
+    const priceY = hasSubTop ? y + 48.5 : y + 48;
+    let sz = hasSubTop ? (w > 200 ? 27 : 22) : w > 200 ? 30 : 25;
     const measure = () => {
       setFont(c, sz, 900);
       const a = c.measureText(n).width;
@@ -251,24 +281,48 @@ function drawPanel(c, x, w, p, gold) {
     c.fillStyle = '#0b1438';
     if (pre) {
       setFont(c, sz * 0.45, 900);
-      c.fillText(pre, left, y + 53);
+      c.fillText(pre, left, priceY);
       left += v.b;
     }
     setFont(c, sz, 900);
-    c.fillText(n, left, y + 53);
-    setFont(c, sz * 0.45, 900);
-    c.fillText('원', left + v.a + 1.5, y + 53);
+    c.fillText(n, left, priceY);
+    fontUnitDraw(c, sz, left + v.a + 1.5, priceY);
   }
+
   if (p.pill) {
+    const compactBottom = hasCare || hasCash;
+    const pillY = y + (hasSubTop ? 53.5 : 55);
+    const pillH = compactBottom ? 14 : 17;
     c.fillStyle = p.pillColor;
-    drawBox(c, x + 8, y + 58, w - 16, p.cash ? 15 : 18, p.cash ? 7.5 : 9);
+    drawBox(c, x + 7, pillY, w - 14, pillH, pillH / 2);
     c.fill();
-    drawLine(c, p.pill, cx, y + (p.cash ? 69 : 70.5), p.cash ? 9.5 : 11, 900, w - 26, '#fff');
+    drawLine(
+      c,
+      p.pill,
+      cx,
+      pillY + pillH * 0.69,
+      w > 200 ? (compactBottom ? 8.8 : 10.5) : 7.0,
+      900,
+      w - 22,
+      '#fff'
+    );
   }
-  if (p.cash) {
-    drawLine(c, p.cash, cx, y + 81, 7.2, 900, w - 10, '#c4161c');
+
+  if (hasCare && hasCash) {
+    drawLine(c, p.care, cx, y + 74.5, w > 200 ? 6.0 : 4.8, 900, w - 10, '#1428a0');
+    drawLine(c, p.cash, cx, y + 81.5, w > 200 ? 6.4 : 5.0, 900, w - 10, '#c4161c');
+  } else if (hasCare) {
+    drawLine(c, p.care, cx, y + 76.5, w > 200 ? 6.8 : 5.2, 900, w - 10, '#1428a0');
+  } else if (hasCash) {
+    drawLine(c, p.cash, cx, y + 77.5, w > 200 ? 7.0 : 5.5, 900, w - 10, '#c4161c');
   }
-  drawCentered(c, p.cond, cx, y + 88, w - 8, 4.4, 400, '#3c4263', 1);
+
+  drawCentered(c, p.cond, cx, y + 88, w - 8, w > 200 ? 4.3 : 3.9, 600, '#3c4263', 1);
+}
+
+function fontUnitDraw(c, sz, x, y) {
+  setFont(c, sz * 0.45, 900);
+  c.fillText('원', x, y);
 }
 
 function cashText(v, price) {
@@ -276,17 +330,51 @@ function cashText(v, price) {
   return n ? `+ 캐시백 ${w_(n)}${price > n ? `  (반영 시 ${w_(price - n)})` : ''}` : '';
 }
 
-function calcTotal(items, count, pkgPrice) {
+function calcTotal(items, count, pkgPrice, subPkgFee = '', subPkgMonths = '', subCardDisc = '') {
   const list = items.slice(0, count);
   const q = (i) => num(i.qty) || 1;
   const gen = list.filter((i) => !i.sub);
   const subs = list.filter((i) => i.sub);
+
   const sum = gen.every((i) => num(i.was)) ? gen.reduce((a, i) => a + num(i.was) * q(i), 0) : 0;
   const pkg = gen.length ? num(pkgPrice) : 0;
   const save = sum && pkg && sum > pkg ? sum - pkg : 0;
-  const ok = subs.every((i) => num(i.fee) && num(i.months));
-  const month = ok ? subs.reduce((a, i) => a + num(i.fee) * q(i), 0) : 0;
-  const all = ok ? subs.reduce((a, i) => a + num(i.fee) * num(i.months) * q(i), 0) : 0;
+
+  const subSum = subs.reduce((a, i) => a + num(i.was) * q(i), 0);
+  const subAllWasEntered = subs.length > 0 && subs.every((i) => num(i.was) > 0);
+  const pkgSubFeeNum = num(subPkgFee);
+  const pkgSubMonthsNum = num(subPkgMonths);
+  const distinctItemMonths = [...new Set(subs.map((i) => num(i.months)).filter((v) => v > 0))];
+  const isSubPkgMode = subs.length > 0 && pkgSubFeeNum > 0;
+
+  let month = 0;
+  let all = 0;
+  let effectiveMonths = 0;
+  let mixedTerm = false;
+
+  if (isSubPkgMode) {
+    month = pkgSubFeeNum;
+    effectiveMonths = pkgSubMonthsNum || (distinctItemMonths.length === 1 ? distinctItemMonths[0] : 0);
+    all = effectiveMonths > 0 ? month * effectiveMonths : 0;
+  } else if (subs.length > 0) {
+    const ok = subs.every((i) => num(i.fee) && num(i.months));
+    month = ok ? subs.reduce((a, i) => a + num(i.fee) * q(i), 0) : 0;
+    all = ok ? subs.reduce((a, i) => a + num(i.fee) * num(i.months) * q(i), 0) : 0;
+    mixedTerm = distinctItemMonths.length > 1;
+    effectiveMonths = distinctItemMonths.length === 1 ? distinctItemMonths[0] : 0;
+  }
+
+  const cardMonthly = subs.length > 0 ? num(subCardDisc) : 0;
+  const finalMonth = month > 0 ? Math.max(0, month - cardMonthly) : 0;
+  const cardTotal = cardMonthly > 0 && effectiveMonths > 0 ? cardMonthly * effectiveMonths : 0;
+  const finalAll = all > 0 ? Math.max(0, all - cardTotal) : 0;
+
+  const displayMonth = cardMonthly > 0 && month > 0 ? finalMonth : month;
+  const displayAll = cardTotal > 0 && all > 0 ? finalAll : all;
+  const subSaveBase = subSum > 0 && all > 0 && subSum > all ? subSum - all : 0;
+  const subSaveFinal = subSum > 0 && displayAll > 0 && subSum > displayAll ? subSum - displayAll : 0;
+  const subPctFinal = subSaveFinal > 0 ? Math.floor((subSaveFinal / subSum) * 100) : 0;
+
   return {
     gen: gen.length,
     subs: subs.length,
@@ -294,9 +382,22 @@ function calcTotal(items, count, pkgPrice) {
     pkg,
     save,
     pct: save ? Math.floor((save / sum) * 100) : 0,
+    isSubPkgMode,
+    subSum,
+    subAllWasEntered,
     month,
     all,
-    mixedTerm: new Set(subs.map((i) => num(i.months))).size > 1
+    effectiveMonths,
+    mixedTerm,
+    cardMonthly,
+    cardTotal,
+    finalMonth,
+    finalAll,
+    displayMonth,
+    displayAll,
+    subSaveBase,
+    subSaveFinal,
+    subPctFinal
   };
 }
 
@@ -306,7 +407,24 @@ function drawPopCanvas(cv, width, state, images) {
   const c = cv.getContext('2d');
   c.scale(width / 297, width / 297);
 
-  const { monthly, count, items, staff, pkgName, pkgPrice, pkgCash, pkgCond, subCash, subCond } = state;
+  const {
+    monthly,
+    count,
+    items,
+    staff,
+    pkgName,
+    pkgPrice,
+    pkgCash,
+    pkgCond,
+    subPkgFee,
+    subPkgMonths,
+    subCardDisc,
+    subIncludeCare,
+    subCareText,
+    subCash,
+    subCond
+  } = state;
+  const isSubPkg = num(subPkgFee) > 0;
   const gold = monthly.gold || '#e3c27a';
   const bg = c.createLinearGradient(0, 0, 0, 420);
   bg.addColorStop(0, '#0b1438');
@@ -356,17 +474,17 @@ function drawPopCanvas(cv, width, state, images) {
     c.stroke();
     if (n === 4) {
       drawPicture(c, images[i], x + 4, y + 4, w * 0.38, h - 8);
-      drawItemTexts(c, it, x + w * 0.69, y + h / 2 - (it.sub && num(it.was) ? 17 : 13), w * 0.56, 1);
+      drawItemTexts(c, it, x + w * 0.69, y + h / 2 - (it.sub && num(it.was) ? 17 : 13), w * 0.56, 1, isSubPkg);
     } else {
       const k = n === 1 ? 1.3 : n === 2 ? 1.1 : 0.9;
       const th = (it.sub && num(it.was) ? 37 : 30) * k;
       drawPicture(c, images[i], x + 5, y + 5, w - 10, h - th - 8);
-      drawItemTexts(c, it, x + w / 2, y + h - th, w - 8, k);
+      drawItemTexts(c, it, x + w / 2, y + h - th, w - 8, k, isSubPkg);
     }
     if (it.sub) drawSubBadge(c, x + 3, y + 3);
   });
 
-  const t = calcTotal(items, count, pkgPrice);
+  const t = calcTotal(items, count, pkgPrice, subPkgFee, subPkgMonths, subCardDisc);
   const mix = t.gen && t.subs;
   const pwPanel = mix ? 130.5 : 265;
   if (t.gen) {
@@ -388,19 +506,44 @@ function drawPopCanvas(cv, width, state, images) {
     );
   }
   if (t.subs) {
+    const termTag = t.effectiveMonths ? ` (${t.effectiveMonths}개월)` : '';
+    const subTopText =
+      t.cardMonthly > 0 && t.month > 0
+        ? `월 ${w_(t.month)} → 제휴카드 월 -${w_(t.cardMonthly)} 청구할인`
+        : '';
+    let subPillText = '';
+    let subPillColor = '#1b2a6b';
+    if (t.displayAll > 0 && t.subSaveFinal > 0) {
+      subPillColor = '#c4161c';
+      subPillText = mix
+        ? `총 ${w_(t.displayAll)} (${t.subPctFinal}%↓ · -${Math.round(t.subSaveFinal / 10000).toLocaleString('ko-KR')}만)`
+        : `총 ${w_(t.displayAll)} · 정상가 대비 ${w_(t.subSaveFinal)} 혜택 (${t.subPctFinal}%↓)`;
+    } else if (t.displayAll > 0) {
+      subPillText = `총 납입액 ${w_(t.displayAll)}`;
+    }
+    const careLine = subIncludeCare && String(subCareText || '').trim() ? `★ ${String(subCareText).trim()}` : '';
+    const autoCond =
+      t.cardMonthly > 0 && t.all > 0
+        ? `카드할인 전 월 ${w_(t.month)} · 총 ${w_(t.all)}`
+        : '';
+    const mergedCond = [String(subCond || '').trim(), autoCond].filter(Boolean).join('  /  ');
+
     drawPanel(
       c,
       mix ? 150.5 : 16,
       pwPanel,
       {
-        top: t.mixedTerm ? '품목별 구독 기간이 다릅니다' : '',
-        label: mix ? '구독 월 납부액' : `${pkgName || '우리 매장 준비 패키지'} 구독`,
-        price: t.month,
+        top: t.subSum > 0 ? `정상가 합계  ${w_(t.subSum)}` : t.mixedTerm ? '품목별 구독 기간이 다릅니다' : '',
+        struck: t.subSum > 0 && t.subSaveFinal > 0,
+        label: mix ? `구독 월 납부액${termTag}` : `${pkgName || '우리 매장 준비 패키지'} 구독${termTag}`,
+        subTop: subTopText,
+        price: t.displayMonth,
         prefix: '월',
-        pill: t.all ? `총 납입액 ${w_(t.all)}` : '',
-        pillColor: '#1b2a6b',
+        pill: subPillText,
+        pillColor: subPillColor,
+        care: careLine,
         cash: cashText(subCash, 0),
-        cond: subCond
+        cond: mergedCond
       },
       gold
     );
@@ -440,6 +583,11 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
   const [pkgPrice, setPkgPrice] = useState('');
   const [pkgCash, setPkgCash] = useState('');
   const [pkgCond, setPkgCond] = useState('');
+  const [subPkgFee, setSubPkgFee] = useState('');
+  const [subPkgMonths, setSubPkgMonths] = useState('72');
+  const [subCardDisc, setSubCardDisc] = useState('');
+  const [subIncludeCare, setSubIncludeCare] = useState(true);
+  const [subCareText, setSubCareText] = useState('약정기간 무상수리 · 전문 구독 케어서비스 포함');
   const [subCash, setSubCash] = useState('');
   const [subCond, setSubCond] = useState('');
   const [monthly, setMonthly] = useState(() => ({ ...DEFAULT_MONTHLY }));
@@ -516,6 +664,11 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
     pkgPrice,
     pkgCash,
     pkgCond,
+    subPkgFee,
+    subPkgMonths,
+    subCardDisc,
+    subIncludeCare,
+    subCareText,
     subCash,
     subCond
   };
@@ -528,14 +681,40 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
     drawPopCanvas(cv, 1188, currentState, imagesRef.current);
 
     const sampleText =
-      JSON.stringify([monthly, STORE, items.map((i) => i.name), staff, pkgName, pkgCond, subCond]) +
-      '캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원상담정상가합계우리매장준비패키지특별대비혜택할인';
+      JSON.stringify([
+        monthly,
+        STORE,
+        items.map((i) => i.name),
+        staff,
+        pkgName,
+        pkgCond,
+        subCond,
+        subCareText
+      ]) +
+      '패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원상담정상가합계우리매장준비특별대비혜택할인카드할인전';
     loadNotoFonts(sampleText).then(() => {
       if (myTick === drawTickRef.current && canvasRef.current) {
         drawPopCanvas(canvasRef.current, 1188, currentState, imagesRef.current);
       }
     });
-  }, [monthly, count, items, staff, pkgName, pkgPrice, pkgCash, pkgCond, subCash, subCond, imgTick]);
+  }, [
+    monthly,
+    count,
+    items,
+    staff,
+    pkgName,
+    pkgPrice,
+    pkgCash,
+    pkgCond,
+    subPkgFee,
+    subPkgMonths,
+    subCardDisc,
+    subIncludeCare,
+    subCareText,
+    subCash,
+    subCond,
+    imgTick
+  ]);
 
   const recallByModel = useCallback(
     async (idx, modelVal) => {
@@ -638,7 +817,30 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
     }
   };
 
-  const t = calcTotal(items, count, pkgPrice);
+  const t = calcTotal(items, count, pkgPrice, subPkgFee, subPkgMonths, subCardDisc);
+  const subSummaryMsg = (() => {
+    if (!t.subs) return '';
+    if (!t.month) return '구독 품목의 월 구독료·기간 또는 아래 [구독 패키지 월 납부액]을 입력해 주세요.';
+    const parts = [];
+    if (t.subSum > 0) parts.push(`정상가 합계 ${w_(t.subSum)}`);
+    if (t.all > 0) {
+      parts.push(`구독 총 납입액 ${w_(t.all)}${t.effectiveMonths ? ` (${t.effectiveMonths}개월)` : ''}`);
+    } else {
+      parts.push(`구독 월 ${w_(t.month)}`);
+    }
+    if (t.cardMonthly > 0) {
+      parts.push(
+        `제휴카드 적용 월 ${w_(t.displayMonth)}${t.displayAll > 0 ? ` · 총 ${w_(t.displayAll)}` : ''}`
+      );
+    }
+    if (t.subSaveFinal > 0) {
+      parts.push(`정상가 대비 ${w_(t.subSaveFinal)} 혜택 (${t.subPctFinal}%↓)`);
+    } else if (t.subSaveBase > 0) {
+      parts.push(`정상가 대비 ${w_(t.subSaveBase)} 절감`);
+    }
+    return parts.join(' · ');
+  })();
+
   const sumText = [
     t.gen
       ? t.sum
@@ -651,11 +853,7 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
           }`
         : '일반구매 품목의 정상가격을 모두 입력해 주세요.'
       : '',
-    t.subs
-      ? t.month
-        ? `구독 월 ${w_(t.month)} · 총 납입액 ${w_(t.all)}`
-        : '구독 품목의 월 구독료와 기간을 모두 입력해 주세요.'
-      : ''
+    subSummaryMsg
   ]
     .filter(Boolean)
     .join(' / ');
@@ -824,18 +1022,19 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
 
                 {it.sub && (
                   <>
-                    <label htmlFor={`pop-fee-${i}`}>월 구독료 (1대, 원)</label>
+                    <label htmlFor={`pop-fee-${i}`}>월 구독료 (1대, 원 · 세트 일괄 시 비워두세요)</label>
                     <input
                       id={`pop-fee-${i}`}
                       inputMode="numeric"
+                      placeholder="세트 패키지 월 구독료로 일괄 입력 가능"
                       value={it.fee}
                       onChange={(e) => handleItemChange(i, 'fee', e.target.value)}
                     />
-                    <label htmlFor={`pop-months-${i}`}>구독 기간 (개월)</label>
+                    <label htmlFor={`pop-months-${i}`}>구독 기간 (개월 · 세트 일괄 시 비워두세요)</label>
                     <input
                       id={`pop-months-${i}`}
                       inputMode="numeric"
-                      placeholder="예: 60"
+                      placeholder="예: 60 또는 72"
                       value={it.months}
                       onChange={(e) => handleItemChange(i, 'months', e.target.value)}
                     />
@@ -875,6 +1074,57 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
               value={pkgCond}
               onChange={(e) => setPkgCond(e.target.value)}
             />
+            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px dashed #c9ccd6' }}>
+              <div style={{ fontSize: '12px', fontWeight: 900, color: '#c4161c', marginBottom: '2px' }}>
+                구독 패키지(세트) · 제휴카드 · 케어 혜택
+              </div>
+              <div className="pop-msg" style={{ marginTop: 0 }}>
+                2~4개 제품을 한 번에 구독할 때 세트 총 월 구독료만 입력하세요. (비워두면 개별 구독료 합산)
+              </div>
+            </div>
+            <label htmlFor="pop-subPkgFee">구독 패키지 월 납부액 (원, 세트 일괄 입력 시)</label>
+            <input
+              id="pop-subPkgFee"
+              inputMode="numeric"
+              placeholder="예: 140000 (미입력 시 개별 합산)"
+              value={subPkgFee}
+              onChange={(e) => setSubPkgFee(e.target.value)}
+            />
+            <label htmlFor="pop-subPkgMonths">구독 패키지 기간 (개월)</label>
+            <input
+              id="pop-subPkgMonths"
+              inputMode="numeric"
+              placeholder="예: 72"
+              value={subPkgMonths}
+              onChange={(e) => setSubPkgMonths(e.target.value)}
+            />
+            <label htmlFor="pop-subCardDisc">제휴카드 월 청구할인 (원, 선택)</label>
+            <input
+              id="pop-subCardDisc"
+              inputMode="numeric"
+              placeholder="예: 26000"
+              value={subCardDisc}
+              onChange={(e) => setSubCardDisc(e.target.value)}
+            />
+            <label htmlFor="pop-subIncludeCare" className="pop-care-check">
+              <input
+                id="pop-subIncludeCare"
+                type="checkbox"
+                checked={subIncludeCare}
+                onChange={(e) => setSubIncludeCare(e.target.checked)}
+              />
+              <span>무상수리 · 구독케어 혜택 POP 표시</span>
+            </label>
+            {subIncludeCare && (
+              <>
+                <label htmlFor="pop-subCareText">무상수리 · 구독케어 문구</label>
+                <input
+                  id="pop-subCareText"
+                  value={subCareText}
+                  onChange={(e) => setSubCareText(e.target.value)}
+                />
+              </>
+            )}
             <label htmlFor="pop-subCash">구독 캐시백 (원, 선택)</label>
             <input
               id="pop-subCash"
@@ -889,7 +1139,7 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
               value={subCond}
               onChange={(e) => setSubCond(e.target.value)}
             />
-            <div className="pop-msg" role="status">{sumText}</div>
+            <div className="pop-msg" role="status" style={{ fontWeight: 700, color: '#1428a0' }}>{sumText}</div>
           </section>
 
           <section className="pop-section">
