@@ -3160,21 +3160,89 @@ export default function BenefitCalculator({ onBack }) {
   const quoteScrollRef = React.useRef(null);
   const quoteDragRef = React.useRef({ isDown: false, startX: 0, scrollLeft: 0, hasMoved: false });
 
-  // 계산기 테마 모드 ('dark' | 'light') - 사용자 선택 로컬 저장 및 즉시 반영
+  // 계산기 4종 선택형 테마 정의 (샘플 비교용: 반전 다크 / 골드 다크 / 포커스 다크 / 매장 라이트)
+  const CALC_THEMES = [
+    {
+      id: 'dark-contrast',
+      shortLabel: '1. 반전 다크',
+      badge: '검정+아이보리칸',
+      desc: '딥 블랙 배경 + 반대색 아이보리 입력칸 (최고 시인성)',
+      isLight: false,
+      bodyClass: 'theme-dark-contrast',
+      accentBg: 'linear-gradient(135deg, #1e293b, #334155)',
+      accentBorder: '#38bdf8'
+    },
+    {
+      id: 'gold-dark',
+      shortLabel: '2. 골드 다크',
+      badge: '블랙+웜아이보리',
+      desc: '매트 블랙 + 웜 아이보리 입력칸 + 샴페인 골드',
+      isLight: false,
+      bodyClass: 'theme-gold-dark',
+      accentBg: 'linear-gradient(135deg, #78350f, #b45309)',
+      accentBorder: '#fbbf24'
+    },
+    {
+      id: 'focus-dark',
+      shortLabel: '3. 포커스 다크',
+      badge: '입력칸만 반전',
+      desc: '차분한 3단 다크 + 터치/클릭한 입력칸만 순백 반전',
+      isLight: false,
+      bodyClass: 'theme-focus-dark',
+      accentBg: 'linear-gradient(135deg, #1e3a8a, #2563eb)',
+      accentBorder: '#60a5fa'
+    },
+    {
+      id: 'light-store',
+      shortLabel: '4. 매장 라이트',
+      badge: '그레이+크림칸',
+      desc: '밝은 매장 조명용 소프트 그레이 배경 + 화이트 카드 + 크림 입력칸',
+      isLight: true,
+      bodyClass: 'theme-light-store',
+      accentBg: 'linear-gradient(135deg, #d97706, #f59e0b)',
+      accentBorder: '#fbbf24'
+    }
+  ];
+
+  const ALL_THEME_BODY_CLASSES = [
+    'theme-light',
+    'theme-light-store',
+    'theme-dark-contrast',
+    'theme-gold-dark',
+    'theme-focus-dark'
+  ];
+
+  const normalizeThemeMode = (raw) => {
+    if (raw === 'light' || raw === 'light-store') return 'light-store';
+    if (raw === 'gold-dark' || raw === 'focus-dark' || raw === 'dark-contrast') return raw;
+    return 'dark-contrast';
+  };
+
+  // 계산기 테마 모드 - 사용자 선택 로컬 저장 및 즉시 반영
   const [themeMode, setThemeMode] = useState(() => {
     try {
-      return localStorage.getItem('jcc_calc_theme') || 'dark';
+      return normalizeThemeMode(localStorage.getItem('jcc_calc_theme'));
     } catch {
-      return 'dark';
+      return 'dark-contrast';
     }
   });
 
-  const handleToggleTheme = () => {
-    const next = themeMode === 'light' ? 'dark' : 'light';
-    setThemeMode(next);
+  const activeThemeMeta = CALC_THEMES.find((t) => t.id === themeMode) || CALC_THEMES[0];
+  const isLightTheme = activeThemeMeta.isLight;
+  const themeSectionClass = isLightTheme ? 'theme-light theme-light-store' : `theme-dark ${activeThemeMeta.bodyClass}`;
+
+  const handleSelectTheme = (nextId) => {
+    const normalized = normalizeThemeMode(nextId);
+    setThemeMode(normalized);
     try {
-      localStorage.setItem('jcc_calc_theme', next);
+      localStorage.setItem('jcc_calc_theme', normalized);
     } catch {}
+  };
+
+  const handleToggleTheme = () => {
+    const idx = CALC_THEMES.findIndex((t) => t.id === themeMode);
+    const next = CALC_THEMES[(idx + 1) % CALC_THEMES.length].id;
+    handleSelectTheme(next);
   };
 
   // HTML 오프라인 단일 파일 & 온라인 서버 OTA 최신 기능 동기화 상태
@@ -3481,17 +3549,21 @@ export default function BenefitCalculator({ onBack }) {
   // 화면 전환 ('input' | 'result')
   const [step, setStep] = useState('input');
 
-  // 밝은 테마는 로그인 화면(!isAuthenticated) 및 혜택계산기 입력 화면(step === 'input')에서만 적용 (견적서 결과/출력 및 홈·타 메뉴는 다크모드 원형 강제 유지)
+  // 4종 선택형 테마는 로그인 화면(!isAuthenticated) 및 혜택계산기 입력 화면(step === 'input')에서만 적용 (견적서 결과/출력 및 홈·타 메뉴는 다크모드 원형 강제 유지)
   useEffect(() => {
     try {
       if (typeof document !== 'undefined') {
-        const shouldUseLight =
-          themeMode === 'light' && (!isAuthenticated || (step === 'input' && !isScreenLocked));
-        if (shouldUseLight) {
-          document.body.classList.add('theme-light');
-          document.documentElement.setAttribute('data-theme', 'light');
+        ALL_THEME_BODY_CLASSES.forEach((cls) => document.body.classList.remove(cls));
+        const shouldApplyInputTheme = !isAuthenticated || (step === 'input' && !isScreenLocked);
+        if (shouldApplyInputTheme) {
+          if (isLightTheme) {
+            document.body.classList.add('theme-light', 'theme-light-store');
+            document.documentElement.setAttribute('data-theme', 'light');
+          } else {
+            document.body.classList.add(activeThemeMeta.bodyClass);
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
         } else {
-          document.body.classList.remove('theme-light');
           document.documentElement.setAttribute('data-theme', 'dark');
         }
       }
@@ -3499,12 +3571,12 @@ export default function BenefitCalculator({ onBack }) {
     return () => {
       try {
         if (typeof document !== 'undefined') {
-          document.body.classList.remove('theme-light');
+          ALL_THEME_BODY_CLASSES.forEach((cls) => document.body.classList.remove(cls));
           document.documentElement.setAttribute('data-theme', 'dark');
         }
       } catch {}
     };
-  }, [themeMode, step, isAuthenticated, isScreenLocked]);
+  }, [themeMode, step, isAuthenticated, isScreenLocked, isLightTheme, activeThemeMeta.bodyClass]);
   // 계산기 모드 ('compare': 일반구매 vs 구독 비교 계산기 | 'mixed': 일반+구독 혼합 견적기)
   const [calculatorMode, setCalculatorMode] = useState('compare');
   // Lv.1 계정은 어떠한 경우에도 2번 계산기(isMixedMode)가 활성화되거나 노출되지 않도록 원천 차단
@@ -9671,14 +9743,14 @@ export default function BenefitCalculator({ onBack }) {
   };
 
   const handlePrint = () => {
-    // 밝은 테마에서 인쇄 시에도 다크모드 견적서 원형 색상 강제 고정 (자동 색상 변형 방지)
-    const hadLightTheme = document.body.classList.contains('theme-light');
-    if (hadLightTheme) {
-      document.body.classList.remove('theme-light');
+    // 인쇄 시에도 다크모드 견적서 원형 색상 강제 고정 (4종 테마 클래스 임시 해제 후 복원)
+    const activeClasses = ALL_THEME_BODY_CLASSES.filter((cls) => document.body.classList.contains(cls));
+    if (activeClasses.length > 0) {
+      activeClasses.forEach((cls) => document.body.classList.remove(cls));
     }
     const restoreTheme = () => {
-      if (hadLightTheme) {
-        document.body.classList.add('theme-light');
+      if (activeClasses.length > 0) {
+        activeClasses.forEach((cls) => document.body.classList.add(cls));
       }
       window.removeEventListener('afterprint', restoreTheme);
     };
@@ -16171,7 +16243,7 @@ export default function BenefitCalculator({ onBack }) {
   // ============================================================================
   if (!isAuthenticated) {
     return (
-      <section className={`container ${themeMode === 'light' ? 'theme-light' : 'theme-dark'}`} style={{ paddingTop: '2.5rem', minHeight: '82vh' }}>
+      <section className={`container ${themeSectionClass}`} style={{ paddingTop: '2.5rem', minHeight: '82vh' }}>
         {otaState.status === 'ready_to_apply' && (
           <div
             style={{
@@ -16280,82 +16352,83 @@ export default function BenefitCalculator({ onBack }) {
             <div
               style={{
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.45rem',
-                padding: '0.35rem 0.5rem',
+                flexDirection: 'column',
+                gap: '0.42rem',
+                padding: '0.5rem 0.55rem',
                 marginBottom: '1rem',
                 borderRadius: '10px',
-                background: themeMode === 'light' ? '#e2e8f0' : 'rgba(2, 6, 23, 0.58)',
-                border: themeMode === 'light' ? '1px solid #cbd5e1' : '1px solid rgba(255, 255, 255, 0.1)'
+                background: isLightTheme ? '#e2e8f0' : 'rgba(2, 6, 23, 0.62)',
+                border: isLightTheme ? '1px solid #cbd5e1' : '1px solid rgba(255, 255, 255, 0.12)'
               }}
             >
-              <span
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 800,
-                  color: themeMode === 'light' ? '#334155' : '#94a3b8',
-                  paddingLeft: '0.25rem',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                화면 테마
-              </span>
-              <div style={{ display: 'inline-flex', gap: '0.32rem', flex: 1, justifyContent: 'flex-end' }}>
-                <button
-                  type="button"
-                  className={themeMode === 'dark' ? 'calc-filled-white-btn' : ''}
-                  onClick={() => {
-                    setThemeMode('dark');
-                    try { localStorage.setItem('jcc_calc_theme', 'dark'); } catch {}
-                  }}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 0.15rem', gap: '0.4rem', flexWrap: 'wrap' }}>
+                <span
                   style={{
-                    height: '30px',
-                    padding: '0 0.72rem',
-                    borderRadius: '7px',
-                    border: themeMode === 'dark' ? '1px solid #60a5fa' : '1px solid transparent',
-                    background: themeMode === 'dark' ? 'linear-gradient(135deg, #1e3a8a, #3b82f6)' : 'transparent',
-                    color: themeMode === 'dark' ? '#ffffff' : '#64748b',
-                    fontSize: '0.76rem',
+                    fontSize: '0.74rem',
                     fontWeight: 800,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.18s ease'
+                    color: isLightTheme ? '#334155' : '#cbd5e1',
+                    whiteSpace: 'nowrap'
                   }}
                 >
-                  <Moon size={13} />
-                  <span>다크 테마</span>
-                </button>
-                <button
-                  type="button"
-                  className={themeMode === 'light' ? 'calc-filled-white-btn' : ''}
-                  onClick={() => {
-                    setThemeMode('light');
-                    try { localStorage.setItem('jcc_calc_theme', 'light'); } catch {}
-                  }}
+                  🎨 화면 테마
+                </span>
+                <span
                   style={{
-                    height: '30px',
-                    padding: '0 0.72rem',
-                    borderRadius: '7px',
-                    border: themeMode === 'light' ? '1px solid #fbbf24' : '1px solid transparent',
-                    background: themeMode === 'light' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'transparent',
-                    color: themeMode === 'light' ? '#ffffff' : '#94a3b8',
-                    fontSize: '0.76rem',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.18s ease'
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    color: isLightTheme ? '#475569' : '#94a3b8'
                   }}
                 >
-                  <Sun size={13} />
-                  <span>밝은 테마</span>
-                </button>
+                  {activeThemeMeta.badge}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.32rem', flexWrap: 'wrap' }}>
+                {CALC_THEMES.map((t) => {
+                  const isActive = themeMode === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`calc-theme-pill no-rainbow-border ${isActive ? 'active calc-filled-white-btn' : ''}`}
+                      onClick={() => handleSelectTheme(t.id)}
+                      title={t.desc}
+                      style={{
+                        flex: '1 1 calc(50% - 0.32rem)',
+                        minWidth: '128px',
+                        height: '32px',
+                        padding: '0 0.55rem',
+                        borderRadius: '8px',
+                        border: isActive
+                          ? `1.5px solid ${t.accentBorder}`
+                          : isLightTheme
+                            ? '1px solid #cbd5e1'
+                            : '1px solid rgba(148, 163, 184, 0.25)',
+                        background: isActive
+                          ? t.accentBg
+                          : isLightTheme
+                            ? '#ffffff'
+                            : 'rgba(255, 255, 255, 0.05)',
+                        color: isActive
+                          ? '#ffffff'
+                          : isLightTheme
+                            ? '#334155'
+                            : '#cbd5e1',
+                        fontSize: '0.74rem',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.28rem',
+                        whiteSpace: 'nowrap',
+                        transition: 'all 0.16s ease'
+                      }}
+                    >
+                      {t.isLight ? <Sun size={12} /> : <Moon size={12} />}
+                      <span>{t.shortLabel}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -16783,7 +16856,7 @@ export default function BenefitCalculator({ onBack }) {
   // ============================================================================
   if (isScreenLocked) {
     return (
-      <section className={`container ${themeMode === 'light' ? 'theme-light' : 'theme-dark'}`} style={{ paddingTop: '3.5rem', minHeight: '82vh' }}>
+      <section className={`container ${themeSectionClass}`} style={{ paddingTop: '3.5rem', minHeight: '82vh' }}>
         {onBack && (
           <button onClick={onBack} className="btn-back">
             <span>←</span> 홈으로 돌아가기
@@ -17225,6 +17298,102 @@ export default function BenefitCalculator({ onBack }) {
           </button>
         </div>
       </div>
+
+      {/* 🎨 4종 테마 샘플 즉시 비교 선택 바 (입력 화면 전용) */}
+      {step === 'input' && (
+        <div
+          className="calc-modal-dialog no-print"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
+            padding: '0.48rem 0.85rem',
+            background: isLightTheme ? '#eef2f6' : 'rgba(15, 23, 42, 0.88)',
+            border: isLightTheme ? '1px solid #cbd5e1' : '1px solid rgba(148, 163, 184, 0.25)',
+            borderRadius: '10px'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <span
+              style={{
+                fontSize: '0.76rem',
+                fontWeight: 900,
+                color: isLightTheme ? '#0f172a' : '#e2e8f0',
+                marginRight: '0.15rem',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              🎨 화면 테마
+            </span>
+            {CALC_THEMES.map((t) => {
+              const isActive = themeMode === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`calc-theme-pill no-rainbow-border ${isActive ? 'active calc-filled-white-btn' : ''}`}
+                  onClick={() => handleSelectTheme(t.id)}
+                  title={t.desc}
+                  style={{
+                    height: '30px',
+                    padding: '0 0.72rem',
+                    borderRadius: '8px',
+                    border: isActive
+                      ? `1.5px solid ${t.accentBorder}`
+                      : isLightTheme
+                        ? '1px solid #94a3b8'
+                        : '1px solid rgba(148, 163, 184, 0.35)',
+                    background: isActive
+                      ? t.accentBg
+                      : isLightTheme
+                        ? '#ffffff'
+                        : 'rgba(255, 255, 255, 0.06)',
+                    color: isActive
+                      ? '#ffffff'
+                      : isLightTheme
+                        ? '#1e293b'
+                        : '#cbd5e1',
+                    fontSize: '0.75rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.32rem',
+                    whiteSpace: 'nowrap',
+                    transition: 'all 0.16s ease',
+                    boxShadow: isActive ? '0 2px 10px rgba(0,0,0,0.28)' : 'none'
+                  }}
+                >
+                  {t.isLight ? <Sun size={12} /> : <Moon size={12} />}
+                  <span>{t.shortLabel}</span>
+                  <span
+                    style={{
+                      fontSize: '0.67rem',
+                      fontWeight: 700,
+                      opacity: isActive ? 0.92 : 0.72,
+                      color: isActive ? '#f8fafc' : isLightTheme ? '#475569' : '#94a3b8'
+                    }}
+                  >
+                    ({t.badge})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <span
+            style={{
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              color: isLightTheme ? '#334155' : '#94a3b8',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            {activeThemeMeta.desc}
+          </span>
+        </div>
+      )}
 
       {/* 관리자 전용: 미확인 기능개선요구 알림 메모 배너 */}
       {isAdminUser && unreadFeatureRequests.length > 0 && (
@@ -20534,7 +20703,7 @@ export default function BenefitCalculator({ onBack }) {
   // 3. 혜택 조건 입력 화면 ('input')
   // ============================================================================
   return (
-    <section className={`container benefit-calc-container ${themeMode === 'light' ? 'theme-light' : 'theme-dark'}`} style={{ paddingTop: '1.5rem', paddingBottom: '6rem', maxWidth: '1140px' }}>
+    <section className={`container benefit-calc-container ${themeSectionClass}`} style={{ paddingTop: '1.5rem', paddingBottom: '6rem', maxWidth: '1140px' }}>
       {/* 계산기 카테고리 전환 상단 탭 바 */}
       {renderModeTabs()}
 
@@ -22161,7 +22330,7 @@ export default function BenefitCalculator({ onBack }) {
               className="calc-input-editable"
               style={{
                 cursor: 'pointer',
-                colorScheme: themeMode === 'light' ? 'light' : 'dark',
+                colorScheme: isLightTheme ? 'light' : 'dark',
                 width: '100%'
               }}
             />
@@ -24148,7 +24317,7 @@ export default function BenefitCalculator({ onBack }) {
                       <span>🎬 케어영상 QR 허브 (12종)</span>
                     </button>
                     <label
-                      className={`calc-service-reflect-toggle ${subHalfPricePromo ? 'active' : ''}`}
+                      className={`calc-service-reflect-toggle promo-amber ${subHalfPricePromo ? 'active' : ''}`}
                       title="체크 시 구독 전 품목 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
                     >
                       <input
@@ -24626,7 +24795,7 @@ export default function BenefitCalculator({ onBack }) {
                         <span>🎬 케어영상 QR 허브 (12종)</span>
                       </button>
                       <label
-                        className={`calc-service-reflect-toggle ${subHalfPricePromo ? 'active' : ''}`}
+                        className={`calc-service-reflect-toggle promo-amber ${subHalfPricePromo ? 'active' : ''}`}
                         title="체크 시 구독 전 품목 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
                       >
                         <input
@@ -27961,12 +28130,13 @@ export default function BenefitCalculator({ onBack }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
           <button
             type="button"
+            className="no-rainbow-border"
             onClick={handleToggleTheme}
-            title={themeMode === 'light' ? '어두운 다크 테마로 전환합니다.' : '밝은 라이트 테마로 전환합니다.'}
+            title={`현재: ${activeThemeMeta.shortLabel} — 클릭하여 다음 테마로 전환 (${activeThemeMeta.desc})`}
             style={{
-              background: themeMode === 'light' ? '#ffffff' : 'rgba(255, 255, 255, 0.1)',
-              border: themeMode === 'light' ? '1.5px solid #2563eb' : '1px solid rgba(253, 224, 71, 0.5)',
-              color: themeMode === 'light' ? '#1e3a8a' : '#fde047',
+              background: isLightTheme ? '#ffffff' : activeThemeMeta.accentBg,
+              border: isLightTheme ? '1.5px solid #2563eb' : `1.5px solid ${activeThemeMeta.accentBorder}`,
+              color: isLightTheme ? '#1e3a8a' : '#f8fafc',
               padding: '0.52rem 0.9rem',
               borderRadius: '50px',
               fontSize: '0.82rem',
@@ -27979,15 +28149,15 @@ export default function BenefitCalculator({ onBack }) {
               transition: 'all 0.2s'
             }}
           >
-            {themeMode === 'light' ? (
+            {isLightTheme ? (
               <>
                 <Sun size={14} style={{ color: '#d97706' }} />
-                <span>☀️ 밝은 테마</span>
+                <span>🎨 {activeThemeMeta.shortLabel}</span>
               </>
             ) : (
               <>
-                <Moon size={14} style={{ color: '#38bdf8' }} />
-                <span>🌙 다크 테마</span>
+                <Moon size={14} style={{ color: activeThemeMeta.accentBorder }} />
+                <span>🎨 {activeThemeMeta.shortLabel}</span>
               </>
             )}
           </button>

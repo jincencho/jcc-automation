@@ -3264,5 +3264,1208 @@ body.theme-light #customer-survey-a4-sheet,
   }
 }
 
+/* =====================================================================
+ * B2B 대외영업 안내 & 16명 실적관리 포털 전용 스타일
+ * (.glass-panel:hover 의 translateY(-8px) 튐 방지를 위해 독립 클래스 사용)
+ * ===================================================================== */
+.nav-links::-webkit-scrollbar {
+  display: none;
+}
+
+.b2b-card {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 18px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+}
+
+.b2b-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.b2b-badge-gold {
+  background: rgba(212, 175, 55, 0.18);
+  border: 1px solid rgba(212, 175, 55, 0.48);
+  color: #fde68a;
+}
+
+.b2b-badge-blue {
+  background: rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(59, 130, 246, 0.48);
+  color: #93c5fd;
+}
+
+.b2b-badge-green {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(16, 185, 129, 0.48);
+  color: #6ee7b7;
+}
+
+.b2b-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.b2b-mini-stat {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 0.8rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.b2b-mini-stat strong {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #fde68a;
+}
+
+.b2b-mini-stat span {
+  font-size: 0.76rem;
+  color: #cbd5e1;
+}
+
+.b2b-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.b2b-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.b2b-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.b2b-kpi-card {
+  padding: 1.1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.b2b-kpi-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.b2b-kpi-value {
+  font-size: clamp(1.3rem, 2.8vw, 1.75rem);
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.b2b-kpi-sub {
+  font-size: 0.76rem;
+  color: #cbd5e1;
+}
+
+.b2b-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin: 0.15rem 0;
+}
+
+.b2b-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.b2b-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  margin-bottom: 0.38rem;
+}
+
+.b2b-input {
+  width: 100%;
+  padding: 0.68rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 0.94rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.b2b-input:focus {
+  border-color: #d4af37;
+}
+
+.b2b-input option {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.b2b-tabs-bar {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.b2b-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.b2b-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.62rem 1rem;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-weight: 700;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.b2b-tab:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+.b2b-tab.active {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(59, 130, 246, 0.26));
+  border-color: rgba(212, 175, 55, 0.68);
+  color: #ffffff;
+}
+
+.b2b-pill {
+  padding: 0.4rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.b2b-pill.active {
+  background: rgba(212, 175, 55, 0.22);
+  border-color: #d4af37;
+  color: #fde68a;
+}
+
+.b2b-btn-sm {
+  padding: 0.42rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.b2b-btn-sm:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.b2b-staff-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.b2b-staff-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.58rem 0.4rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.b2b-staff-chip small {
+  font-size: 0.65rem;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+}
+
+.b2b-staff-chip.selected {
+  background: rgba(212, 175, 55, 0.25);
+  border-color: #d4af37;
+  color: #fde68a;
+}
+
+.b2b-branch-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.b2b-branch-tag.main {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+.b2b-branch-tag.gal {
+  background: rgba(139, 92, 246, 0.22);
+  color: #c4b5fd;
+}
+
+.b2b-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.b2b-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.b2b-table th,
+.b2b-table td {
+  padding: 0.68rem 0.6rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.b2b-table th {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-weight: 800;
+  white-space: nowrap;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+@media (max-width: 960px) {
+  .b2b-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .b2b-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .b2b-grid-2,
+  .b2b-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .b2b-staff-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* =====================================================================
+ * B2B 모바일 앱 수준 최적화 (iOS/안드로이드 강제 줌 방지, 48px+ 터치, 하단 고정 바)
+ * ===================================================================== */
+.b2b-input,
+.b2b-tab,
+.b2b-pill,
+.b2b-btn-sm,
+.b2b-staff-chip,
+.b2b-cat-btn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.b2b-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 0.5rem;
+}
+
+.b2b-cat-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 50px;
+  padding: 0.72rem 0.78rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.b2b-cat-btn.selected {
+  border: 1.5px solid #d4af37;
+  background: rgba(212, 175, 55, 0.24);
+  color: #fde68a;
+  font-weight: 900;
+}
+
+.b2b-my-stats-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(59, 130, 246, 0.14));
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.b2b-tel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #fde68a;
+  font-weight: 800;
+  text-decoration: none;
+  padding: 0.22rem 0.55rem;
+  border-radius: 8px;
+  background: rgba(212, 175, 55, 0.14);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+.b2b-tel-link:hover {
+  background: rgba(212, 175, 55, 0.24);
+}
+
+.b2b-desktop-only {
+  display: block;
+}
+
+.b2b-mobile-cards {
+  display: none;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.b2b-mobile-card {
+  padding: 0.95rem;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.58rem;
+}
+
+.b2b-mobile-keyman-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+}
+
+.b2b-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .b2b-root {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .b2b-header-card {
+    padding: 0.75rem 0.85rem !important;
+    margin-bottom: 0.75rem !important;
+  }
+
+  .b2b-header-card .b2b-tabs-bar {
+    display: none !important;
+  }
+
+  /* iOS/안드로이드 자동 확대 방지 (16px 고정) */
+  .b2b-root .b2b-input {
+    font-size: 16px !important;
+    min-height: 48px;
+    padding: 0.7rem 0.88rem;
+  }
+
+  .b2b-staff-chip {
+    min-height: 48px;
+    font-size: 0.92rem;
+  }
+
+  .b2b-pill {
+    min-height: 38px;
+    padding: 0.46rem 0.82rem;
+    font-size: 0.84rem;
+  }
+
+  .b2b-btn-sm {
+    min-height: 40px;
+    padding: 0.48rem 0.82rem;
+    font-size: 0.84rem;
+  }
+
+  .b2b-submit-cta {
+    min-height: 54px !important;
+    font-size: 1.06rem !important;
+    width: 100%;
+  }
+
+  .b2b-cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .b2b-cat-btn {
+    min-height: 52px;
+    padding: 0.68rem 0.7rem;
+    font-size: 0.86rem;
+  }
+
+  .b2b-desktop-only {
+    display: none !important;
+  }
+
+  .b2b-mobile-cards {
+    display: flex !important;
+  }
+
+  .b2b-bottom-nav {
+    display: flex !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4000;
+    background: rgba(11, 17, 32, 0.96);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 0.4rem 0.35rem calc(0.42rem + env(safe-area-inset-bottom));
+    justify-content: space-around;
+    align-items: stretch;
+    gap: 0.2rem;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .b2b-bottom-nav-btn {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 50px;
+    padding: 0.28rem 0.2rem;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .b2b-bottom-nav-btn .nav-ico {
+    font-size: 1.25rem;
+    line-height: 1.1;
+  }
+
+  .b2b-bottom-nav-btn.active {
+    color: #fde68a;
+    background: rgba(212, 175, 55, 0.14);
+  }
+
+  .b2b-bottom-badge {
+    position: absolute;
+    top: 3px;
+    right: 12%;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #f43f5e;
+    color: #fff;
+    font-size: 0.64rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .b2b-toast-floating {
+    bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+  }
+}
 
 
+
+
+
+
+/* ============================================================================
+   BENEFIT CALCULATOR 4-THEME SAMPLE SYSTEM
+   1) .theme-dark-contrast : 검정 배경 + 반대색 아이보리 입력칸 (최고 시인성)
+   2) .theme-gold-dark     : 매트 블랙 + 웜 아이보리 입력칸 + 샴페인 골드
+   3) .theme-focus-dark    : 차분한 3단 다크 + 포커스된 입력칸만 순백 반전
+   4) .theme-light-store   : 매장 조명 특화 라이트 (소프트 그레이 + 화이트 카드 + 크림 입력칸)
+   ============================================================================ */
+
+/* 공통: 4종 테마 선택 시 4색 무지개 깜빡임 테두리 해제 (핵심 .pulse / 홀로그램 제외) + 숫자 고정폭 정렬 */
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  :is(
+    button:not(.pulse):not(:disabled),
+    .calc-btn-interactive:not(.pulse),
+    .calc-select-clickable,
+    select:not(:disabled),
+    .calc-input-editable,
+    .calc-money-wrapper,
+    input:not([type="hidden"]):not([type="file"]):not(.calc-money-input-field):not(:disabled):not([readonly]),
+    textarea:not(:disabled):not([readonly]),
+    label.calc-clickable-label,
+    label:has(> input[type="checkbox"]:not(:disabled)),
+    label:has(> input[type="radio"]:not(:disabled))
+  ):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  animation: none !important;
+}
+
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  :is(.calc-money-input-field, .calc-input-editable) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 테마 선택 pill 활성화 시 라이트 테마에서도 흰색 글씨 보장 */
+body.theme-light #root .calc-theme-pill.active,
+body.theme-light #root .calc-theme-pill.active *,
+body.theme-light #root .calc-theme-pill.active span {
+  color: #ffffff !important;
+}
+
+/* ============================================================================
+   1안: .theme-dark-contrast (딥 블랙 배경 + 반대색 쿨 아이보리 입력칸)
+   ============================================================================ */
+body.theme-dark-contrast {
+  background: #070b14 !important;
+}
+
+body.theme-dark-contrast .glass-panel {
+  background: #111827 !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
+  box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+body.theme-dark-contrast button:not(:disabled):not(.calc-theme-pill):not(.calc-btn-hologram):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-dark-contrast label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-dark-contrast label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  border-width: 1.5px !important;
+  box-shadow: none !important;
+}
+
+body.theme-dark-contrast .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-dark-contrast .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-dark-contrast input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-dark-contrast textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  background: #f8fafc !important;
+  border: 2px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  caret-color: #0f172a !important;
+  color-scheme: light !important;
+  font-weight: 800 !important;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.14) !important;
+}
+
+body.theme-dark-contrast .calc-input-editable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+body.theme-dark-contrast .calc-money-wrapper:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+body.theme-dark-contrast textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
+  background: #ffffff !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25) !important;
+}
+
+body.theme-dark-contrast .calc-input-editable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus,
+body.theme-dark-contrast .calc-money-wrapper:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus-within,
+body.theme-dark-contrast input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus,
+body.theme-dark-contrast textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus {
+  background: #fefce8 !important;
+  border-color: #f59e0b !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.38) !important;
+}
+
+body.theme-dark-contrast .calc-money-input-field:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+  color: #0f172a !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.theme-dark-contrast .calc-money-unit-label:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+  color: #334155 !important;
+  font-weight: 900 !important;
+}
+
+body.theme-dark-contrast :is(.calc-input-editable, .calc-money-input-field, textarea)::placeholder {
+  color: #64748b !important;
+  font-weight: 600 !important;
+}
+
+body.theme-dark-contrast .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+body.theme-dark-contrast select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  background-color: #e0f2fe !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230c4a6e' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.7rem center !important;
+  background-size: 14px !important;
+  border: 2px solid #0284c7 !important;
+  color: #0c4a6e !important;
+  color-scheme: light !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.2) !important;
+}
+
+body.theme-dark-contrast .calc-select-clickable:hover,
+body.theme-dark-contrast select:not(:disabled):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
+  background-color: #bae6fd !important;
+  border-color: #0369a1 !important;
+}
+
+body.theme-dark-contrast :is(.calc-select-clickable, select) option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+body.theme-dark-contrast .calc-display-readonly:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+  background: #1e293b !important;
+  border: 1px dashed rgba(148, 163, 184, 0.42) !important;
+  color: #e2e8f0 !important;
+}
+
+/* ============================================================================
+   2안: .theme-gold-dark (매트 블랙 + 웜 아이보리 입력칸 + 샴페인 골드)
+   ============================================================================ */
+body.theme-gold-dark {
+  background: #0a0b0e !important;
+}
+
+body.theme-gold-dark .glass-panel {
+  background: #14161c !important;
+  border: 1.5px solid rgba(212, 175, 55, 0.34) !important;
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(253, 224, 71, 0.08) !important;
+}
+
+body.theme-gold-dark button:not(:disabled):not(.calc-theme-pill):not(.calc-btn-hologram):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-gold-dark label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-gold-dark label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  border-width: 1.5px !important;
+  box-shadow: none !important;
+}
+
+body.theme-gold-dark .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-gold-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-gold-dark input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-gold-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  background: #faf6ee !important;
+  border: 2px solid #c9a227 !important;
+  color: #18181b !important;
+  caret-color: #18181b !important;
+  color-scheme: light !important;
+  font-weight: 800 !important;
+  box-shadow: inset 0 1px 3px rgba(24, 24, 27, 0.14) !important;
+}
+
+body.theme-gold-dark .calc-input-editable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+body.theme-gold-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+body.theme-gold-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
+  background: #fffdf7 !important;
+  border-color: #eab308 !important;
+  box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.28) !important;
+}
+
+body.theme-gold-dark .calc-input-editable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus,
+body.theme-gold-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus-within,
+body.theme-gold-dark input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus,
+body.theme-gold-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus {
+  background: #fef9c3 !important;
+  border-color: #d97706 !important;
+  color: #18181b !important;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.35) !important;
+}
+
+body.theme-gold-dark .calc-money-input-field:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+  color: #18181b !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.theme-gold-dark .calc-money-unit-label:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+  color: #57534e !important;
+  font-weight: 900 !important;
+}
+
+body.theme-gold-dark :is(.calc-input-editable, .calc-money-input-field, textarea)::placeholder {
+  color: #78716c !important;
+  font-weight: 600 !important;
+}
+
+body.theme-gold-dark .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+body.theme-gold-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  background-color: #f3ebd8 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2378350f' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.7rem center !important;
+  background-size: 14px !important;
+  border: 2px solid #b48a1e !important;
+  color: #292524 !important;
+  color-scheme: light !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 6px rgba(212, 175, 55, 0.2) !important;
+}
+
+body.theme-gold-dark .calc-select-clickable:hover,
+body.theme-gold-dark select:not(:disabled):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
+  background-color: #e9dec4 !important;
+  border-color: #eab308 !important;
+}
+
+body.theme-gold-dark :is(.calc-select-clickable, select) option {
+  background-color: #faf6ee !important;
+  color: #18181b !important;
+  font-weight: 700 !important;
+}
+
+body.theme-gold-dark .calc-display-readonly:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+  background: #1c1f26 !important;
+  border: 1px dashed rgba(212, 175, 55, 0.38) !important;
+  color: #f5f5f4 !important;
+}
+
+/* ============================================================================
+   3안: .theme-focus-dark (차분한 3단 다크 + 누른 입력칸만 순백 반전)
+   ============================================================================ */
+body.theme-focus-dark {
+  background: #060b14 !important;
+}
+
+body.theme-focus-dark .glass-panel {
+  background: #111827 !important;
+  border: 1.5px solid rgba(96, 165, 250, 0.25) !important;
+  box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+body.theme-focus-dark button:not(:disabled):not(.calc-theme-pill):not(.calc-btn-hologram):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-focus-dark label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-focus-dark label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  border-width: 1.5px !important;
+  box-shadow: none !important;
+}
+
+body.theme-focus-dark .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-focus-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-focus-dark input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-focus-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  background: #243247 !important;
+  border: 2px solid #38bdf8 !important;
+  color: #ffffff !important;
+  color-scheme: dark !important;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease !important;
+}
+
+body.theme-focus-dark .calc-money-input-field:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+  color: #fde047 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.theme-focus-dark .calc-money-unit-label:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+  color: #cbd5e1 !important;
+}
+
+body.theme-focus-dark .calc-input-editable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus,
+body.theme-focus-dark .calc-money-wrapper:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus-within,
+body.theme-focus-dark input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus,
+body.theme-focus-dark textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus {
+  background: #ffffff !important;
+  border: 2.5px solid #fbbf24 !important;
+  color: #0f172a !important;
+  caret-color: #0f172a !important;
+  color-scheme: light !important;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.38) !important;
+}
+
+body.theme-focus-dark .calc-money-wrapper:focus-within .calc-money-input-field {
+  color: #0f172a !important;
+}
+
+body.theme-focus-dark .calc-money-wrapper:focus-within .calc-money-unit-label {
+  color: #334155 !important;
+}
+
+body.theme-focus-dark .calc-input-editable:focus::placeholder,
+body.theme-focus-dark textarea:focus::placeholder {
+  color: #64748b !important;
+}
+
+body.theme-focus-dark .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+body.theme-focus-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  background-color: #1d3557 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237dd3fc' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.7rem center !important;
+  background-size: 14px !important;
+  border: 2px solid #60a5fa !important;
+  color: #f0f9ff !important;
+  color-scheme: dark !important;
+}
+
+body.theme-focus-dark .calc-select-clickable:focus,
+body.theme-focus-dark select:not(:disabled):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus {
+  background-color: #ffffff !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  border-color: #fbbf24 !important;
+  color: #0f172a !important;
+  color-scheme: light !important;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.35) !important;
+}
+
+body.theme-focus-dark :is(.calc-select-clickable, select) option {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+/* ============================================================================
+   4안: .theme-light-store (매장 조명 특화 라이트 — 소프트 그레이 + 화이트 카드 + 크림 입력칸)
+   ============================================================================ */
+body.theme-light-store {
+  background: #dde5ef !important;
+}
+
+body.theme-light-store .glass-panel {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.1) !important;
+}
+
+body.theme-light-store button:not(:disabled):not(.calc-theme-pill):not(.calc-btn-hologram):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-light-store label:has(> input[type="checkbox"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-light-store label:has(> input[type="radio"]:not(:disabled)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  border-width: 1.5px !important;
+  box-shadow: none !important;
+}
+
+body.theme-light-store .calc-input-editable:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-light-store .calc-money-wrapper:not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-light-store input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-light-store textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  background: #fffbeb !important;
+  border: 2px solid #1e3a8a !important;
+  color: #020617 !important;
+  caret-color: #020617 !important;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+}
+
+body.theme-light-store .calc-input-editable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+body.theme-light-store .calc-money-wrapper:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover,
+body.theme-light-store textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
+  background: #fef9c3 !important;
+  border-color: #2563eb !important;
+}
+
+body.theme-light-store .calc-input-editable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus,
+body.theme-light-store .calc-money-wrapper:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus-within,
+body.theme-light-store input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not(.calc-money-input-field):not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus,
+body.theme-light-store textarea:not(:disabled):not([readonly]):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus {
+  background: #fef08a !important;
+  border-color: #1d4ed8 !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25) !important;
+}
+
+body.theme-light-store .calc-money-input-field:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)) {
+  color: #020617 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.theme-light-store .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
+body.theme-light-store select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  background-color: #e0f2fe !important;
+  border: 2px solid #0369a1 !important;
+  color: #0c4a6e !important;
+}
+
+/* ============================================================================
+   4종 테마 고도화: 체크박스 ON/OFF 색상 반전 칩 + 컬러 채움 추가 CTA + 밝은 케어 퀵 칩
+   ============================================================================ */
+
+/* 1) 체크박스 네모 자체 확대 (태블릿 터치 편의성 + 고대비) */
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  input[type="checkbox"]:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px;
+  accent-color: #10b981 !important;
+  color-scheme: light !important;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  label.calc-service-reflect-toggle.promo-amber
+  input[type="checkbox"]:not(:disabled) {
+  accent-color: #f59e0b !important;
+}
+
+/* 2) 체크박스 OFF (미체크) 상태 — 배경에 묻히지 않는 뚜렷한 옵션 칩 */
+:is(body.theme-dark-contrast, body.theme-focus-dark)
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  padding: 0.36rem 0.78rem !important;
+  border-radius: 10px !important;
+  background: #1e293b !important;
+  border: 2px solid #94a3b8 !important;
+  color: #f8fafc !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+  transition: all 0.16s ease !important;
+}
+
+:is(body.theme-dark-contrast, body.theme-focus-dark)
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover {
+  border-color: #38bdf8 !important;
+  background: #26354d !important;
+}
+
+body.theme-gold-dark
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  padding: 0.36rem 0.78rem !important;
+  border-radius: 10px !important;
+  background: #23262f !important;
+  border: 2px solid #c9a227 !important;
+  color: #faf6ee !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42) !important;
+  transition: all 0.16s ease !important;
+}
+
+body.theme-gold-dark
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover {
+  border-color: #fde047 !important;
+  background: #2c2f3a !important;
+}
+
+body.theme-light-store
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  padding: 0.36rem 0.78rem !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  border: 2px solid #64748b !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1) !important;
+  transition: all 0.16s ease !important;
+}
+
+body.theme-light-store
+  label:has(> input[type="checkbox"]:not(:disabled)):not(:has(> input[type="checkbox"]:checked)):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)):hover {
+  border-color: #2563eb !important;
+  background: #f8fafc !important;
+}
+
+/* 대형 토글(.calc-service-reflect-toggle) OFF 시에도 뚜렷한 점선 외곽선 유지 */
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  label.calc-service-reflect-toggle:not(.active) {
+  border-style: dashed !important;
+  border-width: 2px !important;
+  padding: 0.45rem 0.95rem !important;
+}
+
+/* 3) 체크박스 ON (체크됨) 상태 — 칩 전체 에메랄드 그린 반전 */
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+  padding: 0.36rem 0.78rem !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #059669, #10b981) !important;
+  border: 2px solid #6ee7b7 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4) !important;
+}
+
+body.theme-light-store #root
+  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)),
+body.theme-light-store #root
+  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) :is(span, strong, div),
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark)
+  label:has(> input[type="checkbox"]:checked):not(.promo-amber):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) :is(span, strong, div) {
+  color: #ffffff !important;
+}
+
+/* 대형 프로모션 토글(2~8개월 반값) ON 상태 — 앰버/오렌지 반전으로 에메랄드 토글과 구분 */
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  #root label.calc-service-reflect-toggle.promo-amber.active {
+  padding: 0.45rem 0.95rem !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #d97706, #f59e0b) !important;
+  border: 2px solid #fde68a !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45) !important;
+}
+
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  #root label.calc-service-reflect-toggle.promo-amber.active :is(span, strong, div) {
+  color: #ffffff !important;
+}
+
+/* 4) 메인 추가입력 버튼 (.calc-btn-hologram — 방식 A: 선명한 컬러 채움 CTA) */
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  .calc-btn-hologram::before {
+  display: none !important;
+}
+
+:is(body.theme-dark-contrast, body.theme-focus-dark) .calc-btn-hologram {
+  background: linear-gradient(135deg, #0284c7, #2563eb) !important;
+  border: 2px solid #7dd3fc !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.42) !important;
+}
+
+:is(body.theme-dark-contrast, body.theme-focus-dark) .calc-btn-hologram:hover {
+  background: linear-gradient(135deg, #0369a1, #1d4ed8) !important;
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.5) !important;
+}
+
+body.theme-gold-dark .calc-btn-hologram {
+  background: linear-gradient(135deg, #b45309, #d97706) !important;
+  border: 2px solid #fde68a !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.42) !important;
+}
+
+body.theme-gold-dark .calc-btn-hologram:hover {
+  background: linear-gradient(135deg, #92400e, #b45309) !important;
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 18px rgba(251, 191, 36, 0.48) !important;
+}
+
+body.theme-light-store #root .calc-btn-hologram {
+  background: linear-gradient(135deg, #1d4ed8, #2563eb) !important;
+  border: 2px solid #1e3a8a !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3) !important;
+}
+
+body.theme-light-store #root .calc-btn-hologram:hover {
+  background: linear-gradient(135deg, #1e40af, #1d4ed8) !important;
+  color: #ffffff !important;
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.38) !important;
+}
+
+body.theme-light-store #root .calc-btn-hologram * {
+  color: #ffffff !important;
+}
+
+/* 5) 케어서비스 퀵 추가 버튼 ([data-care-preset-btn], [data-care-quick-btn]) */
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  :is([data-care-preset-btn], [data-care-quick-btn]) {
+  height: 29px !important;
+  padding: 0 0.72rem !important;
+  font-size: 0.75rem !important;
+  font-weight: 900 !important;
+  border-radius: 999px !important;
+  transition: transform 0.14s ease, filter 0.14s ease, background-color 0.14s ease !important;
+}
+
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  :is([data-care-preset-btn], [data-care-quick-btn]):hover {
+  transform: translateY(-1px);
+}
+
+:is(body.theme-dark-contrast, body.theme-light-store)
+  :is([data-care-preset-btn], [data-care-quick-btn]) {
+  background: #e0f2fe !important;
+  border: 1.5px solid #0284c7 !important;
+  color: #0c4a6e !important;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.2) !important;
+}
+
+:is(body.theme-dark-contrast, body.theme-light-store)
+  :is([data-care-preset-btn], [data-care-quick-btn]):hover {
+  background: #bae6fd !important;
+  border-color: #0369a1 !important;
+}
+
+body.theme-gold-dark :is([data-care-preset-btn], [data-care-quick-btn]) {
+  background: #faf0d7 !important;
+  border: 1.5px solid #c9a227 !important;
+  color: #78350f !important;
+  box-shadow: 0 2px 6px rgba(212, 175, 55, 0.2) !important;
+}
+
+body.theme-gold-dark :is([data-care-preset-btn], [data-care-quick-btn]):hover {
+  background: #f3e1b4 !important;
+  border-color: #eab308 !important;
+}
+
+body.theme-focus-dark :is([data-care-preset-btn], [data-care-quick-btn]) {
+  background: #1e3a8a !important;
+  border: 1.5px solid #60a5fa !important;
+  color: #f0f9ff !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25) !important;
+}
+
+body.theme-focus-dark :is([data-care-preset-btn], [data-care-quick-btn]):hover {
+  background: #2563eb !important;
+  border-color: #93c5fd !important;
+}
