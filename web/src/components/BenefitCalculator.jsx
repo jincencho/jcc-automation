@@ -9010,28 +9010,48 @@ export default function BenefitCalculator({ onBack }) {
   const [mobileFitMode, setMobileFitMode] = useState(false);
 
   const captureElementToPng = async (node, customOptions = {}) => {
-    // 1차 시도: html2canvas
-    // SVG foreignObject를 거치지 않고 순수 2D Canvas 메서드로 렌더링하므로
-    // 모바일 브라우저(삼성인터넷, 안드로이드 크롬)의 Late-stage 다크모드/야간모드 셰이더 반전 필터를 100% 원천 우회합니다.
+    // 캡처 전 웹폰트 로드 완료 대기 (한글 획 깨짐·폴백 폰트 방지, 최대 800ms)
     try {
-      const isSheet = node.classList && node.classList.contains('a4-print-sheet');
-      const targetWidth = customOptions.width || (isSheet ? 820 : 790);
+      if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+        await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 800))]);
+      }
+    } catch (_) {}
+
+    const targetScale = customOptions.scale || 3;
+    const isSheet = node.classList && node.classList.contains('a4-print-sheet');
+    const targetWidth = customOptions.width || (isSheet ? 820 : 790);
+
+    // 태블릿/모바일 화면 맞춤 보기(mobileFitMode)에서 걸린 transform: scale(...) 축소 왜곡 방지
+    const prevTransform = node.style.transform;
+    const prevTransformOrigin = node.style.transformOrigin;
+    const prevMarginBottom = node.style.marginBottom;
+    try {
+      node.style.transform = 'none';
+      node.style.transformOrigin = 'top left';
+      node.style.marginBottom = '0px';
+
+      // 1차 시도: html2canvas (3x DPI 인쇄급 해상도 + 모바일 다크모드 반전 원천 차단)
       const canvas = await html2canvas(node, {
-        scale: 2,
+        scale: targetScale,
         backgroundColor: '#ffffff',
         useCORS: true,
         allowTaint: true,
         logging: false,
         width: targetWidth,
-        windowWidth: targetWidth + 50,
+        windowWidth: Math.max(targetWidth + 120, 1200),
         onclone: (clonedDoc, clonedEl) => {
           clonedEl.style.transform = 'none';
+          clonedEl.style.transformOrigin = 'top left';
           clonedEl.style.margin = '0';
           clonedEl.style.boxShadow = 'none';
           clonedEl.style.backgroundColor = '#ffffff';
           clonedEl.style.color = '#0f172a';
           clonedEl.style.colorScheme = 'only light';
           clonedEl.style.forcedColorAdjust = 'none';
+          clonedEl.style.webkitFontSmoothing = 'antialiased';
+          if (clonedEl.classList) {
+            clonedEl.classList.add('a4-export-crisp');
+          }
           if (clonedEl.classList && clonedEl.classList.contains('a4-page-1')) {
             clonedEl.style.justifyContent = 'flex-start';
           }
@@ -9051,11 +9071,9 @@ export default function BenefitCalculator({ onBack }) {
       return canvas.toDataURL('image/png');
     } catch (h2cErr) {
       console.warn('html2canvas 실행 실패, htmlToImage로 대체 실행합니다:', h2cErr);
-      const isSheet = node.classList && node.classList.contains('a4-print-sheet');
-      const targetWidth = customOptions.width || (isSheet ? 820 : 790);
       return await htmlToImage.toPng(node, {
-        quality: 0.98,
-        pixelRatio: 2,
+        quality: 1.0,
+        pixelRatio: targetScale,
         width: targetWidth,
         backgroundColor: '#ffffff',
         skipFonts: true,
@@ -9075,6 +9093,10 @@ export default function BenefitCalculator({ onBack }) {
           ...(customOptions.style || {})
         }
       });
+    } finally {
+      node.style.transform = prevTransform;
+      node.style.transformOrigin = prevTransformOrigin;
+      node.style.marginBottom = prevMarginBottom;
     }
   };
 
@@ -9236,7 +9258,7 @@ export default function BenefitCalculator({ onBack }) {
         renderW = renderH / ratio;
       }
       const xOffset = (pageW - renderW) / 2;
-      pdf.addImage(dataUrl, 'PNG', xOffset, margin, renderW, renderH, undefined, 'FAST');
+      pdf.addImage(dataUrl, 'PNG', xOffset, margin, renderW, renderH, undefined, 'SLOW');
 
       const safeCustomer = (customerName || '소중한고객님').trim().replace(/[^a-zA-Z0-9가-힣_-]/g, '');
       const safeDate = (consultDate || getLocalTodayString()).replace(/[^0-9-]/g, '');
@@ -9695,7 +9717,26 @@ export default function BenefitCalculator({ onBack }) {
 
           const dataUrl = await captureElementToPng(node);
           if (dataUrl) {
-            pdf.addImage(dataUrl, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+            const img = new Image();
+            await new Promise((resolve, reject) => {
+              img.onload = resolve;
+              img.onerror = reject;
+              img.src = dataUrl;
+            });
+            const pageW = 210;
+            const pageH = 297;
+            const margin = 2;
+            const maxW = pageW - margin * 2;
+            const maxH = pageH - margin * 2;
+            const ratio = (img.naturalHeight || img.height) / (img.naturalWidth || img.width);
+            let renderW = maxW;
+            let renderH = renderW * ratio;
+            if (renderH > maxH) {
+              renderH = maxH;
+              renderW = renderH / ratio;
+            }
+            const xOffset = (pageW - renderW) / 2;
+            pdf.addImage(dataUrl, 'PNG', xOffset, margin, renderW, renderH, undefined, 'SLOW');
           }
         } finally {
           node.style.backgroundColor = prevBg;

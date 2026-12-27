@@ -4469,3 +4469,131 @@ body.theme-focus-dark :is([data-care-preset-btn], [data-care-quick-btn]):hover {
   background: #2563eb !important;
   border-color: #93c5fd !important;
 }
+
+/* ============================================================================
+   A4 PRINT / TABLET PDF CRISP READABILITY UPGRADE
+   - 태블릿 고화질 PDF/PNG 캡처 및 인쇄 시 글자 대비·굵기·최소 가독 크기 상향
+   - 어두운 배경 섹션(.a4-manager-card, .a4-mixed-sec-header, .a4-plan-header 등)은 제외
+   ============================================================================ */
+.a4-print-sheet,
+#pos-cashier-print-area {
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+}
+
+.a4-print-sheet .a4-row {
+  font-size: 0.83rem;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.a4-print-sheet .a4-row-base {
+  font-size: 0.88rem;
+  color: #020617;
+  font-weight: 700;
+}
+
+.a4-print-sheet .a4-benefit-row {
+  font-size: 0.79rem;
+  line-height: 1.4;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.a4-print-sheet .a4-benefit-note {
+  color: #334155;
+  font-weight: 700;
+}
+
+.a4-print-sheet .a4-divider-label {
+  font-size: 0.75rem;
+  color: #334155;
+  font-weight: 800;
+}
+
+.a4-print-sheet .a4-benefit-total-row {
+  font-size: 0.85rem;
+  color: #020617;
+}
+
+.a4-print-sheet .a4-doc-subtitle {
+  color: #334155;
+  font-weight: 600;
+}
+
+.a4-print-sheet .a4-meta-label {
+  color: #334155;
+  font-weight: 700;
+}
+
+.a4-print-sheet :is(
+  .a4-footer-sub-note,
+  .a4-disclaimer,
+  .a4-checkpoint-item,
+  .a4-memo-content,
+  .a4-card-policy-meta,
+  .a4-card-feature-label
+) {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+/* 흰 배경 위 연회색 인라인 텍스트 자동 진하게 보정 (어두운 카드/헤더 내부 제외) */
+:is(.a4-print-sheet, #pos-cashier-print-area)
+  [style*="color: #64748b"]:not(:is(
+    .a4-manager-card, .a4-manager-card *,
+    .a4-mixed-sec-header, .a4-mixed-sec-header *,
+    .a4-plan-header, .a4-plan-header *,
+    [style*="background: #0f172a"] *,
+    [style*="background: #1e293b"] *,
+    [style*="background: #1e3a8a"] *,
+    [style*="linear-gradient(135deg, #0f172a"] *,
+    [style*="linear-gradient(135deg, #1e3a8a"] *,
+    [style*="linear-gradient(135deg, #1e293b"] *
+  )) {
+  color: #334155 !important;
+  font-weight: 600;
+}
+
+:is(.a4-print-sheet, #pos-cashier-print-area)
+  [style*="color: #94a3b8"]:not(:is(
+    .a4-manager-card, .a4-manager-card *,
+    .a4-mixed-sec-header, .a4-mixed-sec-header *,
+    .a4-plan-header, .a4-plan-header *,
+    [style*="background: #0f172a"] *,
+    [style*="background: #1e293b"] *,
+    [style*="background: #1e3a8a"] *,
+    [style*="linear-gradient(135deg, #0f172a"] *,
+    [style*="linear-gradient(135deg, #1e3a8a"] *,
+    [style*="linear-gradient(135deg, #1e293b"] *
+  )) {
+  color: #475569 !important;
+  font-weight: 600;
+}
+
+:is(.a4-print-sheet, #pos-cashier-print-area)
+  [style*="color: #475569"]:not(:is(
+    .a4-manager-card, .a4-manager-card *,
+    .a4-mixed-sec-header, .a4-mixed-sec-header *,
+    .a4-plan-header, .a4-plan-header *,
+    [style*="background: #0f172a"] *,
+    [style*="background: #1e293b"] *,
+    [style*="background: #1e3a8a"] *,
+    [style*="linear-gradient(135deg, #0f172a"] *,
+    [style*="linear-gradient(135deg, #1e3a8a"] *,
+    [style*="linear-gradient(135deg, #1e293b"] *
+  )) {
+  color: #1e293b !important;
+}
+
+/* 초소형 인라인 글자 최소 가독 크기 하한선 보정 (태블릿 캡처 시 뭉개짐 방지) */
+.a4-print-sheet :is(
+  [style*="font-size: 0.62rem"],
+  [style*="font-size: 0.64rem"],
+  [style*="font-size: 0.65rem"],
+  [style*="font-size: 0.66rem"]
+) {
+  font-size: 0.7rem !important;
+}
