@@ -1,5 +1,57 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  fetchCloudPopDesigns,
+  saveCloudPopDesign,
+  deleteCloudPopDesign
+} from '../utils/cloudQuoteService';
+
+const SAVED_POPS_KEY = 'saved_pops_v1';
+
+function formatNowShort() {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+}
+
+function sanitizeFilenamePart(str) {
+  return String(str || 'POP')
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, '')
+    .replace(/\s+/g, '_')
+    .slice(0, 40) || 'POP';
+}
+
+function serializePopImage(img, maxDim = 900) {
+  if (!img || !img.naturalWidth || !img.naturalHeight) return null;
+  try {
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    // 투명 배경 PNG 유지 시 크기가 작으면 PNG, 아니면 경량 JPEG 0.85
+    const pngUrl = cv.toDataURL('image/png');
+    if (pngUrl.length <= 280000) return pngUrl;
+    const cvJpg = document.createElement('canvas');
+    cvJpg.width = w;
+    cvJpg.height = h;
+    const ctxJpg = cvJpg.getContext('2d');
+    ctxJpg.fillStyle = '#ffffff';
+    ctxJpg.fillRect(0, 0, w, h);
+    ctxJpg.drawImage(img, 0, 0, w, h);
+    return cvJpg.toDataURL('image/jpeg', 0.85);
+  } catch (_) {
+    return null;
+  }
+}
 
 const VERSION = 'v5.1 PC 파일판 (2026-12-27)';
 const STORE = {
@@ -574,7 +626,12 @@ async function loadNotoFonts(sampleText) {
   } catch (_) {}
 }
 
-export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
+export default function PopMakerModal({
+  onClose,
+  defaultStaffName = '',
+  currentUser = null,
+  isAdminUser = false
+}) {
   const [count, setCount] = useState(1);
   const [staff, setStaff] = useState(defaultStaffName || '');
   const [items, setItems] = useState(() => [0, 1, 2, 3].map(createEmptyItem));
@@ -595,6 +652,25 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
   const [dlmsg, setDlmsg] = useState('');
   const [savingJpg, setSavingJpg] = useState(false);
   const [imgTick, setImgTick] = useState(0);
+
+  // 보관함 · 수정 · 팀 클라우드/파일/이미지 공유 상태
+  const [popTitle, setPopTitle] = useState('');
+  const [activePopId, setActivePopId] = useState(null);
+  const [activePopScope, setActivePopScope] = useState(null); // 'local' | 'cloud' | null
+  const [localPops, setLocalPops] = useState([]);
+  const [cloudPops, setCloudPops] = useState([]);
+  const [popLibTab, setPopLibTab] = useState('local'); // 'local' | 'cloud'
+  const [popSearch, setPopSearch] = useState('');
+  const [libMsg, setLibMsg] = useState('');
+  const [isSyncingLib, setIsSyncingLib] = useState(false);
+  const [isSavingPop, setIsSavingPop] = useState(false);
+  const importFileRef = useRef(null);
+
+  const creatorLabel =
+    (isAdminUser ? '관리자' : '') ||
+    (currentUser?.name ? String(currentUser.name).trim() : '') ||
+    defaultStaffName ||
+    '매니저';
 
   const canvasRef = useRef(null);
   const imagesRef = useRef([null, null, null, null]);
@@ -629,7 +705,22 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
     };
   }, [onClose]);
 
-  // IndexedDB 초기화 및 저장된 이달의 행사 불러오기
+  const loadCloudPops = useCallback(async (silent = true) => {
+    setIsSyncingLib(true);
+    try {
+      const res = await fetchCloudPopDesigns();
+      if (res.success) {
+        setCloudPops(res.data || []);
+        if (!silent) setLibMsg(`☁️ 팀 공유 보관함 동기화 완료 (${(res.data || []).length}건)`);
+      } else if (!silent) {
+        setLibMsg(`팀 공유 불러오기 실패: ${res.error || '네트워크 확인 필요'}`);
+      }
+    } finally {
+      setIsSyncingLib(false);
+    }
+  }, []);
+
+  // IndexedDB 초기화 및 저장된 이달의 행사 + 로컬/팀 공유 POP 보관함 불러오기
   useEffect(() => {
     let active = true;
     const dbPromise = openJinjuPopDb();
@@ -650,10 +741,19 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
         if (active) setMmsg('저장된 이달 내용을 불러오지 못했습니다.');
       });
 
+    idbOp(dbPromise, 'readonly', (s) => s.get(SAVED_POPS_KEY))
+      .then((list) => {
+        if (!active) return;
+        if (Array.isArray(list)) setLocalPops(list);
+      })
+      .catch(() => {});
+
+    loadCloudPops(true);
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadCloudPops]);
 
   const currentState = {
     monthly,
@@ -817,6 +917,304 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
     }
   };
 
+  /* ---- POP 보관함 저장 · 불러오기 · 수정 · 삭제 · 공유 핸들러 ---- */
+  const resolveDefaultTitle = () => {
+    const trimmed = popTitle.trim();
+    if (trimmed) return trimmed;
+    if (pkgName.trim()) return pkgName.trim();
+    const firstNames = items
+      .slice(0, count)
+      .map((it) => (it.name || it.model || '').trim())
+      .filter(Boolean);
+    if (firstNames.length > 0) return firstNames.slice(0, 2).join(' + ') + (firstNames.length > 2 ? ` 외 ${firstNames.length - 2}종` : '');
+    return `A3 POP (${formatNowShort()})`;
+  };
+
+  const buildPopSnapshot = () => {
+    const serializedImgs = [0, 1, 2, 3].map((i) => serializePopImage(imagesRef.current[i], 900));
+    return {
+      count,
+      staff,
+      items: items.map((it) => ({ ...it })),
+      imageDataUrls: serializedImgs,
+      pkgName,
+      pkgPrice,
+      pkgCash,
+      pkgCond,
+      subPkgFee,
+      subPkgMonths,
+      subCardDisc,
+      subIncludeCare,
+      subCareText,
+      subCash,
+      subCond,
+      monthly: { ...monthly },
+      creatorName: creatorLabel
+    };
+  };
+
+  const applyPopSnapshot = async (entry, scope = null) => {
+    const snap = entry?.data || entry;
+    if (!snap || typeof snap !== 'object') return;
+    setCount(Math.min(4, Math.max(1, Number(snap.count) || 1)));
+    setStaff(typeof snap.staff === 'string' ? snap.staff : '');
+    const restoredItems = [0, 1, 2, 3].map((i) => ({
+      ...createEmptyItem(),
+      ...(Array.isArray(snap.items) && snap.items[i] ? snap.items[i] : {})
+    }));
+    setItems(restoredItems);
+    setPkgName(snap.pkgName || '');
+    setPkgPrice(snap.pkgPrice || '');
+    setPkgCash(snap.pkgCash || '');
+    setPkgCond(snap.pkgCond || '');
+    setSubPkgFee(snap.subPkgFee || '');
+    setSubPkgMonths(snap.subPkgMonths !== undefined ? String(snap.subPkgMonths) : '72');
+    setSubCardDisc(snap.subCardDisc || '');
+    setSubIncludeCare(snap.subIncludeCare !== undefined ? Boolean(snap.subIncludeCare) : true);
+    setSubCareText(
+      typeof snap.subCareText === 'string'
+        ? snap.subCareText
+        : '약정기간 무상수리 · 전문 구독 케어서비스 포함'
+    );
+    setSubCash(snap.subCash || '');
+    setSubCond(snap.subCond || '');
+    if (snap.monthly && typeof snap.monthly === 'object') {
+      dirtyMonthlyRef.current = true;
+      setMonthly((prev) => ({ ...prev, ...snap.monthly }));
+    }
+
+    // 이미지 복원
+    const urls = Array.isArray(snap.imageDataUrls) ? snap.imageDataUrls : [];
+    const nextImgs = [null, null, null, null];
+    await Promise.all(
+      [0, 1, 2, 3].map(async (i) => {
+        if (!urls[i]) return;
+        try {
+          nextImgs[i] = await loadImg(urls[i]);
+        } catch (_) {}
+      })
+    );
+    imagesRef.current = nextImgs;
+    setImgTick((tick) => tick + 1);
+    setItemMsgs(
+      [0, 1, 2, 3].map((i) => (nextImgs[i] ? '저장된 이미지를 불러왔습니다.' : ''))
+    );
+
+    if (entry?.id && scope) {
+      setActivePopId(entry.id);
+      setActivePopScope(scope);
+      setPopTitle(entry.title || '');
+      setLibMsg(`📝 '${entry.title || 'POP'}' 불러오기 완료 — 수정 후 [수정저장]을 누르세요.`);
+    } else {
+      setActivePopId(null);
+      setActivePopScope(null);
+      setPopTitle(entry?.title || '');
+      setLibMsg(`📥 파일에서 '${entry?.title || 'POP'}'을 불러왔습니다.`);
+    }
+  };
+
+  const handleResetPopForm = () => {
+    setActivePopId(null);
+    setActivePopScope(null);
+    setPopTitle('');
+    setCount(1);
+    setStaff(defaultStaffName || '');
+    setItems([0, 1, 2, 3].map(createEmptyItem));
+    setItemMsgs(['', '', '', '']);
+    imagesRef.current = [null, null, null, null];
+    setPkgName('');
+    setPkgPrice('');
+    setPkgCash('');
+    setPkgCond('');
+    setSubPkgFee('');
+    setSubPkgMonths('72');
+    setSubCardDisc('');
+    setSubIncludeCare(true);
+    setSubCareText('약정기간 무상수리 · 전문 구독 케어서비스 포함');
+    setSubCash('');
+    setSubCond('');
+    setImgTick((tick) => tick + 1);
+    setLibMsg('✨ 새 POP 작성 상태로 초기화했습니다.');
+  };
+
+  const persistLocalPops = async (nextList) => {
+    setLocalPops(nextList);
+    if (dbRef.current) {
+      await idbOp(dbRef.current, 'readwrite', (s) => s.put(nextList, SAVED_POPS_KEY));
+    }
+  };
+
+  const handleSaveLocalPop = async () => {
+    setIsSavingPop(true);
+    try {
+      const title = resolveDefaultTitle();
+      const nowStr = formatNowShort();
+      const isOverwrite = activePopScope === 'local' && Boolean(activePopId);
+      const entry = {
+        id: isOverwrite ? activePopId : `pop_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        creatorName: creatorLabel,
+        savedAt: nowStr,
+        updatedAt: new Date().toISOString(),
+        data: buildPopSnapshot()
+      };
+      const nextList = [entry, ...localPops.filter((p) => p.id !== entry.id)].slice(0, 50);
+      await persistLocalPops(nextList);
+      setPopTitle(title);
+      setActivePopId(entry.id);
+      setActivePopScope('local');
+      setPopLibTab('local');
+      setLibMsg(`💾 '${title}' 내 PC 보관함에 ${isOverwrite ? '수정저장' : '저장'}했습니다.`);
+    } catch (_) {
+      setLibMsg('⚠️ 내 PC 저장 중 오류가 발생했습니다. 브라우저 저장 공간을 확인해 주세요.');
+    } finally {
+      setIsSavingPop(false);
+    }
+  };
+
+  const handleSaveCloudPop = async () => {
+    setIsSavingPop(true);
+    try {
+      const title = resolveDefaultTitle();
+      const nowStr = formatNowShort();
+      const isOverwrite = activePopScope === 'cloud' && Boolean(activePopId);
+      const entry = {
+        id: isOverwrite ? activePopId : `pop_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        creatorName: creatorLabel,
+        savedAt: nowStr,
+        updatedAt: new Date().toISOString(),
+        data: buildPopSnapshot()
+      };
+      const res = await saveCloudPopDesign(entry);
+      if (!res.success) {
+        setLibMsg(`⚠️ 팀 공유 저장 실패: ${res.error || '네트워크 확인 필요'}`);
+        return;
+      }
+      // 내 PC에도 동시 백업
+      const nextLocal = [entry, ...localPops.filter((p) => p.id !== entry.id)].slice(0, 50);
+      await persistLocalPops(nextLocal).catch(() => {});
+      setCloudPops((prev) => [entry, ...prev.filter((p) => p.id !== entry.id)].slice(0, 60));
+      setPopTitle(title);
+      setActivePopId(entry.id);
+      setActivePopScope('cloud');
+      setPopLibTab('cloud');
+      setLibMsg(`☁️ '${title}' 팀 공유 보관함에 ${isOverwrite ? '수정저장' : '저장'}했습니다. (다른 PC에서 불러오기 가능)`);
+    } catch (_) {
+      setLibMsg('⚠️ 팀 공유 저장 중 오류가 발생했습니다.');
+    } finally {
+      setIsSavingPop(false);
+    }
+  };
+
+  const handleDeletePop = async (entry, scope) => {
+    if (!window.confirm(`'${entry.title}' POP를 삭제하시겠습니까?`)) return;
+    if (scope === 'local') {
+      const nextList = localPops.filter((p) => p.id !== entry.id);
+      await persistLocalPops(nextList).catch(() => {});
+      if (activePopId === entry.id && activePopScope === 'local') {
+        setActivePopId(null);
+        setActivePopScope(null);
+      }
+      setLibMsg(`🗑️ '${entry.title}' 로컬 항목을 삭제했습니다.`);
+    } else {
+      const res = await deleteCloudPopDesign(entry.id);
+      if (res.success) {
+        setCloudPops((prev) => prev.filter((p) => p.id !== entry.id));
+        if (activePopId === entry.id && activePopScope === 'cloud') {
+          setActivePopId(null);
+          setActivePopScope(null);
+        }
+        setLibMsg(`🗑️ '${entry.title}' 팀 공유 항목을 삭제했습니다.`);
+      } else {
+        setLibMsg(`⚠️ 팀 공유 삭제 실패: ${res.error || '오류'}`);
+      }
+    }
+  };
+
+  const handleExportPopJson = (entryOrNull = null) => {
+    try {
+      const title = entryOrNull ? entryOrNull.title : resolveDefaultTitle();
+      const payload = {
+        type: 'jcc_pop_design_v1',
+        version: VERSION,
+        title,
+        creatorName: entryOrNull ? entryOrNull.creatorName || creatorLabel : creatorLabel,
+        savedAt: entryOrNull ? entryOrNull.savedAt || formatNowShort() : formatNowShort(),
+        data: entryOrNull ? entryOrNull.data : buildPopSnapshot()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = `POP_${sanitizeFilenamePart(title)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 30000);
+      setLibMsg(`📤 '${title}' 공유 파일(.json, 이미지 포함)을 저장했습니다. 카톡/메일로 전달하세요.`);
+    } catch (_) {
+      setLibMsg('⚠️ 파일 내보내기 중 오류가 발생했습니다.');
+    }
+  };
+
+  const handleImportPopJson = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const payload = parsed?.type === 'jcc_pop_design_v1' && parsed.data ? parsed : { title: file.name.replace(/\.json$/i, ''), data: parsed };
+        if (!payload?.data || typeof payload.data !== 'object') {
+          setLibMsg('⚠️ 올바른 POP 공유 파일(.json)이 아닙니다.');
+          return;
+        }
+        await applyPopSnapshot(payload, null);
+      } catch (_) {
+        setLibMsg('⚠️ POP 공유 파일(.json)을 읽을 수 없습니다.');
+      } finally {
+        e.target.value = '';
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  };
+
+  const handleCopyPopImage = async () => {
+    if (!navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
+      setLibMsg('⚠️ 이 브라우저에서는 클립보드 이미지 복사를 지원하지 않습니다. [A3 JPG 사진 저장]을 이용하세요.');
+      return;
+    }
+    setLibMsg('📋 공유용 이미지를 클립보드에 복사 중...');
+    try {
+      const sampleText =
+        JSON.stringify([monthly, STORE, items.map((i) => i.name), staff, pkgName, pkgCond, subCond, subCareText]) +
+        '패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원상담정상가합계우리매장준비특별대비혜택할인카드할인전';
+      await loadNotoFonts(sampleText);
+      const cv = document.createElement('canvas');
+      drawPopCanvas(cv, 1800, currentState, imagesRef.current);
+      const blob = await new Promise((resolve, reject) =>
+        cv.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png')
+      );
+      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+      setLibMsg('✅ POP 이미지가 클립보드에 복사되었습니다! 카카오톡/메신저에 바로 Ctrl+V 하세요.');
+    } catch (_) {
+      setLibMsg('⚠️ 이미지 복사에 실패했습니다. [A3 JPG 사진 저장]을 이용해 주세요.');
+    }
+  };
+
+  const activeLibList = popLibTab === 'cloud' ? cloudPops : localPops;
+  const filteredLibList = activeLibList.filter((entry) => {
+    const q = popSearch.trim().toLowerCase();
+    if (!q) return true;
+    const models = (entry.data?.items || []).map((it) => `${it.model || ''} ${it.name || ''}`).join(' ').toLowerCase();
+    return (
+      String(entry.title || '').toLowerCase().includes(q) ||
+      String(entry.creatorName || '').toLowerCase().includes(q) ||
+      models.includes(q)
+    );
+  });
+
   const t = calcTotal(items, count, pkgPrice, subPkgFee, subPkgMonths, subCardDisc);
   const subSummaryMsg = (() => {
     if (!t.subs) return '';
@@ -918,7 +1316,173 @@ export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
             <button type="button" className="pop-btn" onClick={handleSaveJpg} disabled={savingJpg}>
               A3 JPG 사진 저장
             </button>
+            <div className="pop-btn-row">
+              <button type="button" className="pop-btn-sub" onClick={handleCopyPopImage}>
+                📋 이미지 복사 (카톡)
+              </button>
+              <button type="button" className="pop-btn-ghost" onClick={handleResetPopForm}>
+                ✨ 새로 작성
+              </button>
+            </div>
             <div className="pop-msg" role="status">{dlmsg}</div>
+          </section>
+
+          <section className="pop-section">
+            <h2>POP 보관함 · 수정 · 공유</h2>
+            <label htmlFor="pop-title">POP 제목 (미입력 시 자동 생성)</label>
+            <input
+              id="pop-title"
+              placeholder="예: 신혼 냉장고+워시타워 세트"
+              value={popTitle}
+              onChange={(e) => setPopTitle(e.target.value)}
+            />
+            {activePopId && activePopScope && (
+              <div className="pop-editing-banner">
+                <span>
+                  📝 {activePopScope === 'cloud' ? '팀 공유' : '내 PC'} 수정 중: {popTitle || '제목 없음'}
+                </span>
+                <button
+                  type="button"
+                  className="pop-btn-ghost"
+                  style={{ padding: '2px 7px', fontSize: '11px' }}
+                  onClick={() => {
+                    setActivePopId(null);
+                    setActivePopScope(null);
+                  }}
+                >
+                  새로 저장 전환
+                </button>
+              </div>
+            )}
+            <div className="pop-btn-row">
+              <button
+                type="button"
+                className="pop-btn-emerald"
+                onClick={handleSaveLocalPop}
+                disabled={isSavingPop}
+              >
+                {activePopScope === 'local' && activePopId ? '💾 내 PC 수정저장' : '💾 내 PC 저장'}
+              </button>
+              <button
+                type="button"
+                className="pop-btn-amber"
+                onClick={handleSaveCloudPop}
+                disabled={isSavingPop}
+              >
+                {activePopScope === 'cloud' && activePopId ? '☁️ 팀 공유 수정저장' : '☁️ 팀 공유 저장'}
+              </button>
+            </div>
+            <div className="pop-btn-row">
+              <button type="button" className="pop-btn-sub" onClick={() => handleExportPopJson(null)}>
+                📤 파일 공유 (.json)
+              </button>
+              <button
+                type="button"
+                className="pop-btn-sub"
+                onClick={() => importFileRef.current && importFileRef.current.click()}
+              >
+                📥 파일 불러오기
+              </button>
+              <input
+                ref={importFileRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImportPopJson}
+                style={{ display: 'none' }}
+              />
+            </div>
+
+            <div className="pop-tab-bar">
+              <button
+                type="button"
+                className={`pop-tab-btn ${popLibTab === 'local' ? 'active' : ''}`}
+                onClick={() => setPopLibTab('local')}
+              >
+                💻 내 PC ({localPops.length})
+              </button>
+              <button
+                type="button"
+                className={`pop-tab-btn ${popLibTab === 'cloud' ? 'active' : ''}`}
+                onClick={() => setPopLibTab('cloud')}
+              >
+                ☁️ 팀 공유 ({cloudPops.length})
+              </button>
+              <button
+                type="button"
+                className="pop-btn-ghost"
+                style={{ padding: '6px 8px', fontSize: '12px', flex: '0 0 auto' }}
+                disabled={isSyncingLib}
+                onClick={() => loadCloudPops(false)}
+                title="팀 공유 보관함 새로고침"
+              >
+                🔄
+              </button>
+            </div>
+
+            <input
+              type="text"
+              placeholder="🔍 제목 · 모델명 · 작성자 검색..."
+              value={popSearch}
+              onChange={(e) => setPopSearch(e.target.value)}
+              style={{ marginTop: '6px' }}
+            />
+
+            <div className="pop-msg" role="status" style={{ fontWeight: 700, color: '#1428a0' }}>
+              {libMsg}
+            </div>
+
+            <div className="pop-saved-list">
+              {filteredLibList.length === 0 ? (
+                <div className="pop-msg" style={{ textAlign: 'center', padding: '10px 4px' }}>
+                  {popLibTab === 'cloud'
+                    ? '팀 공유 보관함에 저장된 POP가 없습니다.'
+                    : '내 PC에 저장된 POP가 없습니다.'}
+                </div>
+              ) : (
+                filteredLibList.map((entry) => {
+                  const isCurrent = activePopId === entry.id && activePopScope === popLibTab;
+                  const itemCount = Number(entry.data?.count) || 1;
+                  const hasSub = (entry.data?.items || []).slice(0, itemCount).some((it) => it.sub);
+                  const hasGen = (entry.data?.items || []).slice(0, itemCount).some((it) => !it.sub);
+                  const typeLabel = hasSub && hasGen ? '혼합' : hasSub ? '구독' : '일반';
+                  return (
+                    <div key={entry.id} className={`pop-saved-card ${isCurrent ? 'active' : ''}`}>
+                      <div className="pop-saved-card-title">{entry.title}</div>
+                      <div className="pop-saved-card-meta">
+                        [{typeLabel} · {itemCount}개] {entry.creatorName ? `${entry.creatorName} · ` : ''}
+                        {entry.savedAt || ''}
+                      </div>
+                      <div className="pop-saved-actions">
+                        <button
+                          type="button"
+                          className="pop-btn-sub"
+                          style={{ flex: '1 1 auto' }}
+                          onClick={() => applyPopSnapshot(entry, popLibTab)}
+                        >
+                          ✏️ 불러와 수정
+                        </button>
+                        <button
+                          type="button"
+                          className="pop-btn-ghost"
+                          onClick={() => handleExportPopJson(entry)}
+                          title="공유 파일(.json) 다운로드"
+                        >
+                          📤 파일
+                        </button>
+                        <button
+                          type="button"
+                          className="pop-btn-danger"
+                          onClick={() => handleDeletePop(entry, popLibTab)}
+                          title="삭제"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </section>
 
           <section className="pop-section">

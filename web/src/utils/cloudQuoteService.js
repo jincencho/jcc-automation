@@ -521,3 +521,105 @@ export async function saveCloudCustomerSurveys(ownerId, surveys) {
     return { success: false, error: err.message };
   }
 }
+
+/**
+ * 클라우드(Supabase)에서 팀 공유 A3 POP 제작물 목록 불러오기 (mode: 'pop_design')
+ */
+export async function fetchCloudPopDesigns() {
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, data: [], error: 'Supabase가 설정되지 않았습니다.' };
+  }
+  try {
+    const { data, error } = await supabase
+      .from('saved_quotes')
+      .select('*')
+      .eq('mode', 'pop_design')
+      .order('updated_at', { ascending: false })
+      .limit(60);
+
+    if (error) {
+      console.error('[CloudPop] Fetch error:', error);
+      return { success: false, data: [], error: error.message };
+    }
+
+    const formatted = (data || []).map((row) => ({
+      id: row.id,
+      title: row.title || 'POP 제작물',
+      creatorName: row.customer_name || row.data?.creatorName || '',
+      savedAt: row.saved_at || '',
+      updatedAt: row.updated_at || '',
+      data: row.data || {}
+    }));
+
+    return { success: true, data: formatted };
+  } catch (err) {
+    console.error('[CloudPop] Fetch exception:', err);
+    return { success: false, data: [], error: err.message };
+  }
+}
+
+/**
+ * 클라우드(Supabase)에 팀 공유 A3 POP 제작물 저장/수정 (upsert)
+ * @param {object} popEntry
+ */
+export async function saveCloudPopDesign(popEntry) {
+  if (isTestEnvironment()) {
+    return { success: true, isTest: true };
+  }
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, error: 'Supabase가 설정되지 않았습니다.' };
+  }
+  try {
+    const nowIso = new Date().toISOString();
+    const payload = {
+      id: popEntry.id,
+      mode: 'pop_design',
+      title: popEntry.title || 'POP 제작물',
+      customer_name: popEntry.creatorName || '',
+      saved_at: popEntry.savedAt || nowIso.slice(0, 16).replace('T', ' '),
+      data: popEntry.data || {},
+      updated_at: nowIso
+    };
+
+    const { error } = await supabase
+      .from('saved_quotes')
+      .upsert(payload, { onConflict: 'id' });
+
+    if (error) {
+      console.error('[CloudPop] Save error:', error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, updatedAt: nowIso };
+  } catch (err) {
+    console.error('[CloudPop] Save exception:', err);
+    return { success: false, error: err.message };
+  }
+}
+
+/**
+ * 클라우드(Supabase)에서 팀 공유 A3 POP 제작물 삭제
+ * @param {string} popId
+ */
+export async function deleteCloudPopDesign(popId) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, error: 'Supabase가 설정되지 않았습니다.' };
+  }
+  try {
+    const { error } = await supabase
+      .from('saved_quotes')
+      .delete()
+      .eq('id', popId)
+      .eq('mode', 'pop_design');
+
+    if (error) {
+      console.error('[CloudPop] Delete error:', error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true };
+  } catch (err) {
+    console.error('[CloudPop] Delete exception:', err);
+    return { success: false, error: err.message };
+  }
+}

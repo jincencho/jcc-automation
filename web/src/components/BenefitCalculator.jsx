@@ -20733,6 +20733,8 @@ export default function BenefitCalculator({ onBack }) {
           <PopMakerModal
             onClose={() => setShowPopMakerModal(false)}
             defaultStaffName={getManagerCardDisplayName(currentUser, isAdminUser)}
+            currentUser={currentUser}
+            isAdminUser={isAdminUser}
           />
         )}
       </section>
@@ -28381,6 +28383,8 @@ export default function BenefitCalculator({ onBack }) {
         <PopMakerModal
           onClose={() => setShowPopMakerModal(false)}
           defaultStaffName={getManagerCardDisplayName(currentUser, isAdminUser)}
+          currentUser={currentUser}
+          isAdminUser={isAdminUser}
         />
       )}
       {/* 견적 보관함 전체 목록 보기 대형 팝업 모달 */}
