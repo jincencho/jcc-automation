@@ -56,6 +56,7 @@ function serializePopImage(img, maxDim = 900) {
 const VERSION = 'v5.1 PC 파일판 (2026-12-27)';
 const STORE = {
   name: '삼성스토어 진주',
+  footerBrand: '삼성스토어 진주 / 갤러리아 진주',
   slogan: '우리 집에 맞는 가전, 상담부터 설치까지',
   footer: '자세한 구매 조건은 매장 담당자에게 문의해 주세요.'
 };
@@ -277,17 +278,108 @@ function drawStrike(c, t, x, y, s, wt, max, color) {
   c.fillRect(x - tw / 2, y - s * 0.36, tw, 0.8);
 }
 
+function drawSamsungLogo(c, x, baselineY, h, color = '#ffffff') {
+  const letters = ['S', 'A', 'M', 'S', 'U', 'N', 'G'];
+  const fontSize = h * 1.18;
+  const xScale = 0.9;
+  const tracking = h * 0.08;
+  c.save();
+  c.fillStyle = color;
+  c.strokeStyle = color;
+  c.translate(x, baselineY);
+  c.scale(xScale, 1);
+  c.font = `900 ${fontSize}px 'Arial Black','Helvetica Neue','Noto Sans KR',sans-serif`;
+  c.textAlign = 'left';
+  c.textBaseline = 'alphabetic';
+  let curX = 0;
+  for (const ch of letters) {
+    if (ch === 'A') {
+      const m = c.measureText('A');
+      const aw = m.width;
+      const topY = -h * 0.86;
+      const stroke = h * 0.225;
+      c.save();
+      c.lineWidth = stroke;
+      c.lineCap = 'butt';
+      c.lineJoin = 'miter';
+      c.beginPath();
+      c.moveTo(curX + stroke * 0.55, 0);
+      c.lineTo(curX + aw / 2, topY + stroke * 0.1);
+      c.lineTo(curX + aw - stroke * 0.55, 0);
+      c.stroke();
+      c.restore();
+      curX += aw + tracking;
+    } else {
+      c.fillText(ch, curX, 0);
+      curX += c.measureText(ch).width + tracking;
+    }
+  }
+  c.restore();
+}
+
+function drawBenefitsCentered(c, text, x, y, maxW, boxH, startSize, wt, color, bulletColor) {
+  const rawLines = String(text || '')
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (rawLines.length === 0) return;
+
+  const formatted = rawLines.map((line) =>
+    /^[•·\-★✓✔※▶▷①②③④⑤⑥⑦⑧⑨⑩]/.test(line) ? line : `• ${line}`
+  );
+
+  let s = startSize;
+  let allLines = [];
+  for (;;) {
+    setFont(c, s, wt);
+    allLines = [];
+    for (const para of formatted) {
+      const wrapped = wrapText(c, para, maxW);
+      wrapped.forEach((wl, wi) => {
+        allLines.push({ text: wl, isFirst: wi === 0 });
+      });
+    }
+    const lineH = s * 1.48;
+    if (allLines.length * lineH <= boxH || s <= 2.4) break;
+    s *= 0.94;
+  }
+
+  const lineH = s * 1.48;
+  const totalH = allLines.length * lineH;
+  const startY = y + Math.max(0, (boxH - totalH) / 2) + s * 0.88;
+  c.textAlign = 'left';
+  setFont(c, s, wt);
+  allLines.forEach((row, idx) => {
+    const drawY = startY + idx * lineH;
+    if (row.isFirst && row.text.startsWith('• ')) {
+      c.fillStyle = bulletColor;
+      c.fillText('•', x, drawY);
+      c.fillStyle = color;
+      c.fillText(row.text.slice(2), x + c.measureText('• ').width, drawY);
+    } else {
+      c.fillStyle = color;
+      c.fillText(row.text, x, drawY);
+    }
+  });
+}
+
 function drawPanel(c, x, w, p, gold) {
-  const y = 250;
+  const y = 241;
+  const h = 100;
   const cx = x + w / 2;
-  const g = c.createLinearGradient(x, y, x + w, y + 92);
-  g.addColorStop(0, '#fff8e6');
-  g.addColorStop(1, '#f3dfaa');
+  const g = c.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, '#fffdf6');
+  g.addColorStop(0.55, '#fff4d4');
+  g.addColorStop(1, '#f1dba0');
   c.fillStyle = g;
-  drawBox(c, x, y, w, 92, 5);
+  drawBox(c, x, y, w, h, 5);
   c.fill();
   c.strokeStyle = gold;
-  c.lineWidth = 1;
+  c.lineWidth = 1.1;
+  c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.6)';
+  c.lineWidth = 0.45;
+  drawBox(c, x + 1.2, y + 1.2, w - 2.4, h - 2.4, 4);
   c.stroke();
 
   const hasSubTop = Boolean(p.subTop);
@@ -299,23 +391,38 @@ function drawPanel(c, x, w, p, gold) {
       c,
       p.top,
       cx,
-      y + (hasSubTop ? 10.5 : 13),
-      hasSubTop ? 7.6 : 8.5,
+      y + 10.5,
+      hasSubTop ? 7.8 : 8.5,
       700,
-      w - 12,
+      w - 14,
       '#4a5072'
     );
   }
-  drawLine(c, p.label, cx, y + (hasSubTop ? 20.5 : 25.5), hasSubTop ? 7.8 : 8.5, 900, w - 10, '#10162f');
+  drawLine(
+    c,
+    p.label,
+    cx,
+    y + (hasSubTop ? 20.5 : 24),
+    hasSubTop ? 8.2 : 8.8,
+    900,
+    w - 12,
+    '#10162f'
+  );
   if (hasSubTop) {
-    drawLine(c, p.subTop, cx, y + 28.5, w > 200 ? 6.6 : 5.4, 900, w - 10, '#b3261e');
+    c.fillStyle = 'rgba(196, 22, 28, 0.1)';
+    drawBox(c, x + 8, y + 24.5, w - 16, 8.2, 4.1);
+    c.fill();
+    c.strokeStyle = 'rgba(196, 22, 28, 0.28)';
+    c.lineWidth = 0.45;
+    c.stroke();
+    drawLine(c, p.subTop, cx, y + 30.6, w > 200 ? 6.2 : 5.0, 900, w - 22, '#b3261e');
   }
 
   if (p.price) {
     const n = p.price.toLocaleString('ko-KR');
     const pre = p.prefix || '';
-    const priceY = hasSubTop ? y + 48.5 : y + 48;
-    let sz = hasSubTop ? (w > 200 ? 27 : 22) : w > 200 ? 30 : 25;
+    const priceY = hasSubTop ? y + 52.5 : y + 49;
+    let sz = hasSubTop ? (w > 200 ? 25.5 : 21) : w > 200 ? 29.5 : 24.5;
     const measure = () => {
       setFont(c, sz, 900);
       const a = c.measureText(n).width;
@@ -324,8 +431,8 @@ function drawPanel(c, x, w, p, gold) {
     };
     let v = measure();
     const need = v.a + v.b + v.u + 1.5;
-    if (need > w - 12) {
-      sz *= (w - 12) / need;
+    if (need > w - 14) {
+      sz *= (w - 14) / need;
       v = measure();
     }
     let left = cx - (v.b + v.a + v.u + 1.5) / 2;
@@ -342,9 +449,8 @@ function drawPanel(c, x, w, p, gold) {
   }
 
   if (p.pill) {
-    const compactBottom = hasCare || hasCash;
-    const pillY = y + (hasSubTop ? 53.5 : 55);
-    const pillH = compactBottom ? 14 : 17;
+    const pillY = y + 58;
+    const pillH = 14.5;
     c.fillStyle = p.pillColor;
     drawBox(c, x + 7, pillY, w - 14, pillH, pillH / 2);
     c.fill();
@@ -353,7 +459,7 @@ function drawPanel(c, x, w, p, gold) {
       p.pill,
       cx,
       pillY + pillH * 0.69,
-      w > 200 ? (compactBottom ? 8.8 : 10.5) : 7.0,
+      w > 200 ? 8.8 : 6.9,
       900,
       w - 22,
       '#fff'
@@ -361,15 +467,21 @@ function drawPanel(c, x, w, p, gold) {
   }
 
   if (hasCare && hasCash) {
-    drawLine(c, p.care, cx, y + 74.5, w > 200 ? 6.0 : 4.8, 900, w - 10, '#1428a0');
-    drawLine(c, p.cash, cx, y + 81.5, w > 200 ? 6.4 : 5.0, 900, w - 10, '#c4161c');
+    drawLine(c, p.care, cx, y + 80.5, w > 200 ? 6.0 : 4.8, 900, w - 12, '#1428a0');
+    drawLine(c, p.cash, cx, y + 87.8, w > 200 ? 6.3 : 5.0, 900, w - 12, '#c4161c');
   } else if (hasCare) {
-    drawLine(c, p.care, cx, y + 76.5, w > 200 ? 6.8 : 5.2, 900, w - 10, '#1428a0');
+    c.fillStyle = 'rgba(20, 40, 160, 0.08)';
+    drawBox(c, x + 8, y + 76, w - 16, 11, 5.5);
+    c.fill();
+    c.strokeStyle = 'rgba(20, 40, 160, 0.24)';
+    c.lineWidth = 0.45;
+    c.stroke();
+    drawLine(c, p.care, cx, y + 83.6, w > 200 ? 6.6 : 5.0, 900, w - 22, '#1428a0');
   } else if (hasCash) {
-    drawLine(c, p.cash, cx, y + 77.5, w > 200 ? 7.0 : 5.5, 900, w - 10, '#c4161c');
+    drawLine(c, p.cash, cx, y + 83.5, w > 200 ? 7.0 : 5.5, 900, w - 12, '#c4161c');
   }
 
-  drawCentered(c, p.cond, cx, y + 88, w - 8, w > 200 ? 4.3 : 3.9, 600, '#3c4263', 1);
+  drawCentered(c, p.cond, cx, y + 95.8, w - 10, w > 200 ? 4.3 : 3.9, 600, '#3c4263', 1);
 }
 
 function fontUnitDraw(c, sz, x, y) {
@@ -463,7 +575,6 @@ function drawPopCanvas(cv, width, state, images) {
     monthly,
     count,
     items,
-    staff,
     pkgName,
     pkgPrice,
     pkgCash,
@@ -491,25 +602,25 @@ function drawPopCanvas(cv, width, state, images) {
   c.lineWidth = 0.25;
   c.strokeRect(8, 8, 281, 404);
 
-  drawLine(c, STORE.name, 16, 22, 8, 700, 170, '#fff', 'left');
-  drawLine(c, monthly.month, 281, 22, 8, 700, 90, gold, 'right');
+  drawSamsungLogo(c, 16, 22.5, 8.6, '#ffffff');
+  drawLine(c, monthly.month, 281, 22, 8.2, 800, 95, gold, 'right');
   c.fillStyle = gold;
-  c.fillRect(16, 28, 265, 0.3);
+  c.fillRect(16, 27.5, 265, 0.35);
 
-  drawLine(c, monthly.headline, 148.5, 57, 27, 900, 262, '#fff');
-  drawLine(c, monthly.subcopy, 148.5, 73, 9, 400, 262, gold);
+  drawLine(c, monthly.headline, 148.5, 54.5, 26.5, 900, 262, '#fff');
+  drawLine(c, monthly.subcopy, 148.5, 69.5, 9, 400, 262, gold);
 
   const per = `행사기간  ${monthly.period}`;
   setFont(c, 6.8, 700);
   const pw = Math.min(c.measureText(per).width, 240) + 16;
   c.fillStyle = gold;
-  drawBox(c, 148.5 - pw / 2, 80, pw, 13, 6.5);
+  drawBox(c, 148.5 - pw / 2, 75.5, pw, 12.5, 6.25);
   c.fill();
-  drawLine(c, per, 148.5, 89, 6.8, 700, 240, '#0b1438');
+  drawLine(c, per, 148.5, 84.2, 6.8, 700, 240, '#0b1438');
 
   const n = count;
-  const top = 99;
-  const H = 146;
+  const top = 93;
+  const H = 144;
   const cols = n === 4 ? 2 : n;
   const rows = n === 4 ? 2 : 1;
   const G = 4;
@@ -601,22 +712,37 @@ function drawPopCanvas(cv, width, state, images) {
     );
   }
 
-  c.fillStyle = '#ffffff12';
-  drawBox(c, 16, 346, 265, 28, 4);
+  // 이달의 혜택 박스 (좌측 골드 라벨 탭 + 우측 세로 중앙 정렬 자동 불릿 리스트)
+  c.fillStyle = '#ffffff14';
+  drawBox(c, 16, 345, 265, 30, 4.5);
   c.fill();
   c.strokeStyle = gold;
-  c.lineWidth = 0.4;
+  c.lineWidth = 0.5;
   c.stroke();
-  drawBlock(c, monthly.benefits, 25, 348, 248, 24, 6.8, 700, '#fff');
-  drawBlock(c, `${monthly.notice}\n${STORE.footer}`, 16, 377, 265, 15, 3.8, 400, '#c5cae0');
+
+  c.save();
   c.fillStyle = gold;
-  c.fillRect(16, 393, 265, 0.5);
-  drawLine(c, STORE.name, 16, 406, 10, 900, 110, '#fff', 'left');
-  if (staff) {
-    drawLine(c, `상담 ${staff}`, 281, 405, 6, 700, 95, gold, 'right');
-  } else {
-    drawLine(c, STORE.slogan, 281, 405, 5.5, 400, 140, gold, 'right');
-  }
+  c.beginPath();
+  c.moveTo(20.5, 345);
+  c.lineTo(52, 345);
+  c.lineTo(52, 375);
+  c.lineTo(20.5, 375);
+  c.arcTo(16, 375, 16, 370.5, 4.5);
+  c.lineTo(16, 349.5);
+  c.arcTo(16, 345, 20.5, 345, 4.5);
+  c.closePath();
+  c.fill();
+  c.restore();
+
+  drawLine(c, '이달의', 34, 358, 7.6, 900, 30, '#0b1438');
+  drawLine(c, '혜택', 34, 367.5, 8.6, 900, 30, '#0b1438');
+  drawBenefitsCentered(c, monthly.benefits, 58, 347.5, 217, 25, 7.0, 700, '#ffffff', gold);
+
+  drawBlock(c, `${monthly.notice}\n${STORE.footer}`, 16, 378, 265, 14, 3.8, 400, '#c5cae0');
+  c.fillStyle = gold;
+  c.fillRect(16, 394, 265, 0.5);
+  drawLine(c, STORE.footerBrand, 16, 407, 9.5, 900, 162, '#fff', 'left');
+  drawLine(c, STORE.slogan, 281, 406.5, 5.4, 400, 98, gold, 'right');
 }
 
 async function loadNotoFonts(sampleText) {
@@ -633,7 +759,6 @@ export default function PopMakerModal({
   isAdminUser = false
 }) {
   const [count, setCount] = useState(1);
-  const [staff, setStaff] = useState(defaultStaffName || '');
   const [items, setItems] = useState(() => [0, 1, 2, 3].map(createEmptyItem));
   const [itemMsgs, setItemMsgs] = useState(['', '', '', '']);
   const [pkgName, setPkgName] = useState('');
@@ -759,7 +884,6 @@ export default function PopMakerModal({
     monthly,
     count,
     items,
-    staff,
     pkgName,
     pkgPrice,
     pkgCash,
@@ -785,13 +909,12 @@ export default function PopMakerModal({
         monthly,
         STORE,
         items.map((i) => i.name),
-        staff,
         pkgName,
         pkgCond,
         subCond,
         subCareText
       ]) +
-      '패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원상담정상가합계우리매장준비특별대비혜택할인카드할인전';
+      '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
     loadNotoFonts(sampleText).then(() => {
       if (myTick === drawTickRef.current && canvasRef.current) {
         drawPopCanvas(canvasRef.current, 1188, currentState, imagesRef.current);
@@ -801,7 +924,6 @@ export default function PopMakerModal({
     monthly,
     count,
     items,
-    staff,
     pkgName,
     pkgPrice,
     pkgCash,
@@ -934,7 +1056,6 @@ export default function PopMakerModal({
     const serializedImgs = [0, 1, 2, 3].map((i) => serializePopImage(imagesRef.current[i], 900));
     return {
       count,
-      staff,
       items: items.map((it) => ({ ...it })),
       imageDataUrls: serializedImgs,
       pkgName,
@@ -957,7 +1078,6 @@ export default function PopMakerModal({
     const snap = entry?.data || entry;
     if (!snap || typeof snap !== 'object') return;
     setCount(Math.min(4, Math.max(1, Number(snap.count) || 1)));
-    setStaff(typeof snap.staff === 'string' ? snap.staff : '');
     const restoredItems = [0, 1, 2, 3].map((i) => ({
       ...createEmptyItem(),
       ...(Array.isArray(snap.items) && snap.items[i] ? snap.items[i] : {})
@@ -1018,7 +1138,6 @@ export default function PopMakerModal({
     setActivePopScope(null);
     setPopTitle('');
     setCount(1);
-    setStaff(defaultStaffName || '');
     setItems([0, 1, 2, 3].map(createEmptyItem));
     setItemMsgs(['', '', '', '']);
     imagesRef.current = [null, null, null, null];
@@ -1188,8 +1307,8 @@ export default function PopMakerModal({
     setLibMsg('📋 공유용 이미지를 클립보드에 복사 중...');
     try {
       const sampleText =
-        JSON.stringify([monthly, STORE, items.map((i) => i.name), staff, pkgName, pkgCond, subCond, subCareText]) +
-        '패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원상담정상가합계우리매장준비특별대비혜택할인카드할인전';
+        JSON.stringify([monthly, STORE, items.map((i) => i.name), pkgName, pkgCond, subCond, subCareText]) +
+        '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
       await loadNotoFonts(sampleText);
       const cv = document.createElement('canvas');
       drawPopCanvas(cv, 1800, currentState, imagesRef.current);
@@ -1270,8 +1389,8 @@ export default function PopMakerModal({
     setDlmsg('사진을 만드는 중...');
     try {
       const sampleText =
-        JSON.stringify([monthly, STORE, items.map((i) => i.name), staff, pkgName, pkgCond, subCond]) +
-        '캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원상담정상가합계우리매장준비패키지특별대비혜택할인';
+        JSON.stringify([monthly, STORE, items.map((i) => i.name), pkgName, pkgCond, subCond, subCareText]) +
+        '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
       await loadNotoFonts(sampleText);
       const cv = document.createElement('canvas');
       drawPopCanvas(cv, 3508, currentState, imagesRef.current);
@@ -1498,8 +1617,6 @@ export default function PopMakerModal({
               <option value={3}>3개</option>
               <option value={4}>4개</option>
             </select>
-            <label htmlFor="pop-staff">담당자 (선택)</label>
-            <input id="pop-staff" value={staff} onChange={(e) => setStaff(e.target.value)} />
           </section>
 
           <div>
