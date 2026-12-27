@@ -5,6 +5,7 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { DEPT_POS_BARCODES } from '../constants/deptBarcodes';
 import { BRAND_LOGO_B64, MANAGER_PROFILE_B64, JCC_HOMEPAGE_QR_B64 } from '../constants/brandAssets';
+import PopMakerModal from './PopMakerModal';
 import {
   User,
   Globe,
@@ -4127,6 +4128,18 @@ export default function BenefitCalculator({ onBack }) {
 
   const isSmallScreen = windowWidth <= 860;
   const mobileSheetScale = Math.min(1, Math.max(0.38, (windowWidth - 32) / 820));
+
+  // PC용 오프라인 HTML 전용: 삼성스토어 진주 A3 POP 제작기 노출 가드
+  const isPcOfflineHtml = (() => {
+    if (typeof window === 'undefined') return false;
+    const isOfflineFile = Boolean(window.__JCC_IS_OFFLINE__) || window.location.protocol === 'file:';
+    if (!isOfflineFile) return false;
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    const isMobileOrTablet = /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua);
+    const isIpadDesktop = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+    return !isMobileOrTablet && !isIpadDesktop;
+  })();
+  const [showPopMakerModal, setShowPopMakerModal] = useState(false);
 
   // 1) 일반구매 (일시불/할부) 상태 — 세부 내역 없이 핵심 금액만 간결 입력
   const [lumpBasePrice, setLumpBasePrice] = useState(0);
@@ -17688,6 +17701,30 @@ export default function BenefitCalculator({ onBack }) {
             >
               <FileCheck2 size={16} /> 고객 문진표
             </button>
+            {isPcOfflineHtml && (
+              <button
+                type="button"
+                className="calc-filled-white-btn no-rainbow-border"
+                onClick={() => setShowPopMakerModal(true)}
+                title="삼성스토어 진주 매장용 A3 POP 제작기 (PC 오프라인 전용 · JPG 저장)"
+                style={{
+                  background: 'linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%)',
+                  border: '1px solid #60a5fa',
+                  color: '#ffffff',
+                  padding: '0.7rem 1.05rem',
+                  borderRadius: '12px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.38rem',
+                  fontWeight: 800,
+                  fontSize: '0.88rem',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <span style={{ color: '#ffffff' }}>🖼️ POP 제작기</span>
+              </button>
+            )}
             <a
               href="https://all-about-samsung-subscription.vercel.app/#chat"
               target="_blank"
@@ -20691,6 +20728,13 @@ export default function BenefitCalculator({ onBack }) {
         {renderFeatureRequestModal()}
         {/* 고객 맞춤 가전 문진표 모달 */}
         {renderCustomerSurveyModal()}
+        {/* PC용 오프라인 HTML 전용 A3 POP 제작기 모달 */}
+        {isPcOfflineHtml && showPopMakerModal && (
+          <PopMakerModal
+            onClose={() => setShowPopMakerModal(false)}
+            defaultStaffName={getManagerCardDisplayName(currentUser, isAdminUser)}
+          />
+        )}
       </section>
     );
   }
@@ -20815,6 +20859,32 @@ export default function BenefitCalculator({ onBack }) {
           >
             <FileCheck2 size={14} /> 고객 문진표
           </button>
+          {isPcOfflineHtml && (
+            <button
+              type="button"
+              className="calc-filled-white-btn no-rainbow-border"
+              onClick={() => setShowPopMakerModal(true)}
+              title="삼성스토어 진주 매장용 A3 POP 제작기 (PC 오프라인 전용 · JPG 저장)"
+              style={{
+                height: '38px',
+                padding: '0 0.85rem',
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%)',
+                border: '1px solid #60a5fa',
+                color: '#ffffff',
+                cursor: 'pointer',
+                fontSize: '0.82rem',
+                fontWeight: 800,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                whiteSpace: 'nowrap',
+                boxSizing: 'border-box'
+              }}
+            >
+              <span style={{ color: '#ffffff' }}>🖼️ POP 제작기</span>
+            </button>
+          )}
           <a
             href="https://all-about-samsung-subscription.vercel.app/#chat"
             target="_blank"
@@ -28306,6 +28376,13 @@ export default function BenefitCalculator({ onBack }) {
       {renderCardPolicyModal()}
       {/* 고객 맞춤 가전 문진표 모달 */}
       {renderCustomerSurveyModal()}
+      {/* PC용 오프라인 HTML 전용 A3 POP 제작기 모달 */}
+      {isPcOfflineHtml && showPopMakerModal && (
+        <PopMakerModal
+          onClose={() => setShowPopMakerModal(false)}
+          defaultStaffName={getManagerCardDisplayName(currentUser, isAdminUser)}
+        />
+      )}
       {/* 견적 보관함 전체 목록 보기 대형 팝업 모달 */}
       {showQuoteListModal && (() => {
         const searchTrimmed = quoteSearchQuery.trim().toLowerCase();

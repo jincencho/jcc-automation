@@ -1,0 +1,938 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+
+const VERSION = 'v5.1 PC 파일판 (2026-12-27)';
+const STORE = {
+  name: '삼성스토어 진주',
+  slogan: '우리 집에 맞는 가전, 상담부터 설치까지',
+  footer: '자세한 구매 조건은 매장 담당자에게 문의해 주세요.'
+};
+const DEFAULT_MONTHLY = {
+  month: '2027년 1월',
+  headline: '새해 맞이 가전 혜택전',
+  subcopy: '결혼 · 이사 · 입주 고객을 위한 특별 제안',
+  period: '2027.01.01 ~ 01.31',
+  benefits: '행사 혜택 1 (이달 내용 입력)\n행사 혜택 2 (이달 내용 입력)',
+  notice: '혜택가는 결제 수단·구매 조건에 따라 달라질 수 있습니다. 재고 및 행사 사정에 따라 조기 종료될 수 있습니다.',
+  gold: '#e3c27a'
+};
+const MF = {
+  month: '행사 월',
+  headline: '큰 제목',
+  subcopy: '부제',
+  period: '행사 기간',
+  benefits: '혜택 (줄바꿈)',
+  notice: '유의사항',
+  gold: '포인트 색상'
+};
+const FONT_STACK = "'Noto Sans KR','Malgun Gothic',sans-serif";
+
+const createEmptyItem = () => ({
+  model: '',
+  name: '',
+  was: '',
+  price: '',
+  label: '행사가',
+  cond: '',
+  qty: '1',
+  sub: false,
+  fee: '',
+  months: ''
+});
+
+const num = (v) => Number(String(v ?? '').replace(/\D/g, '')) || 0;
+const w_ = (v) => `${v.toLocaleString('ko-KR')}원`;
+const modelKey = (s) => String(s ?? '').trim().toUpperCase();
+const validModelKey = (k) => /^[A-Z0-9][A-Z0-9-]{3,29}$/.test(k);
+
+const loadImg = (src) =>
+  new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+
+/* ---- IndexedDB (원본 jinjuPop v1 스토어 's' 100% 호환) ---- */
+function openJinjuPopDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const req = indexedDB.open('jinjuPop', 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains('s')) {
+        req.result.createObjectStore('s');
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbOp(dbPromise, mode, fn) {
+  const d = await dbPromise;
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction('s', mode);
+    const req = fn(tx.objectStore('s'));
+    tx.oncomplete = () => resolve(req.result);
+    tx.onerror = tx.onabort = () => reject(tx.error);
+  });
+}
+
+/* ---- 그리기 (단위 mm, 297 x 420 A3) ---- */
+function setFont(c, s, w) {
+  c.font = `${w} ${s}px ${FONT_STACK}`;
+}
+
+function drawLine(c, t, x, y, s, w, max, color, align = 'center') {
+  if (!t) return;
+  setFont(c, s, w);
+  const tw = c.measureText(t).width;
+  if (tw > max) {
+    s *= max / tw;
+    setFont(c, s, w);
+  }
+  c.fillStyle = color;
+  c.textAlign = align;
+  c.fillText(t, x, y);
+}
+
+function wrapText(c, text, max) {
+  const out = [];
+  for (const p of String(text ?? '').split('\n')) {
+    let cur = '';
+    for (const word of p.split(' ')) {
+      const n = cur ? `${cur} ${word}` : word;
+      if (c.measureText(n).width <= max) {
+        cur = n;
+        continue;
+      }
+      if (cur) out.push(cur);
+      cur = '';
+      for (const ch of word) {
+        if (c.measureText(cur + ch).width > max) {
+          out.push(cur);
+          cur = '';
+        }
+        cur += ch;
+      }
+    }
+    out.push(cur);
+  }
+  return out;
+}
+
+function drawBlock(c, text, x, y, max, h, s, w, color) {
+  let l;
+  for (;;) {
+    setFont(c, s, w);
+    l = wrapText(c, text, max);
+    if (l.length * s * 1.45 <= h || s < 1.5) break;
+    s *= 0.94;
+  }
+  c.fillStyle = color;
+  c.textAlign = 'left';
+  l.forEach((t, i) => c.fillText(t, x, y + s + i * s * 1.45));
+}
+
+function drawBox(c, x, y, w, h, r) {
+  c.beginPath();
+  if (typeof c.roundRect === 'function') {
+    c.roundRect(x, y, w, h, r);
+    return;
+  }
+  const rr = Math.min(r, w / 2, h / 2);
+  c.moveTo(x + rr, y);
+  c.arcTo(x + w, y, x + w, y + h, rr);
+  c.arcTo(x + w, y + h, x, y + h, rr);
+  c.arcTo(x, y + h, x, y, rr);
+  c.arcTo(x, y, x + w, y, rr);
+  c.closePath();
+}
+
+function drawPicture(c, img, x, y, w, h) {
+  if (!img) {
+    drawLine(c, '제품 이미지', x + w / 2, y + h / 2, 6, 400, w, '#999');
+    return;
+  }
+  const k = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * k;
+  const dh = img.naturalHeight * k;
+  c.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+
+function drawCentered(c, text, x, y, w, s, wt, color, maxLines = 2) {
+  if (!text) return;
+  let l;
+  for (;;) {
+    setFont(c, s, wt);
+    l = wrapText(c, text, w);
+    if (l.length <= maxLines || s < 2) break;
+    s *= 0.93;
+  }
+  c.fillStyle = color;
+  c.textAlign = 'center';
+  l.forEach((t, i) => c.fillText(t, x, y + i * s * 1.3));
+}
+
+function drawItemTexts(c, it, cx, y, w, k) {
+  const q = num(it.qty) || 1;
+  const many = q > 1 ? ` × ${q}대` : '';
+  drawLine(c, it.name + many, cx, y + 8 * k, 8 * k, 900, w, '#10162f');
+  drawLine(c, it.model.toUpperCase(), cx, y + 14.5 * k, 4.6 * k, 400, w, '#6a7086');
+  if (num(it.was)) {
+    drawLine(c, `정상가 ${w_(num(it.was))}`, cx, y + 23 * k, 6.4 * k, 700, w, '#24306b');
+  }
+  if (it.sub && num(it.fee)) {
+    drawLine(
+      c,
+      `월 ${w_(num(it.fee))}${num(it.months) ? ` · ${num(it.months)}개월` : ''}`,
+      cx,
+      y + (num(it.was) ? 31 : 23) * k,
+      6.4 * k,
+      900,
+      w,
+      '#c4161c'
+    );
+  }
+}
+
+function drawSubBadge(c, x, y) {
+  c.fillStyle = '#c4161c';
+  drawBox(c, x, y, 19, 8.5, 4.25);
+  c.fill();
+  drawLine(c, '구독', x + 9.5, y + 6.2, 5, 900, 16, '#fff');
+}
+
+function drawStrike(c, t, x, y, s, wt, max, color) {
+  drawLine(c, t, x, y, s, wt, max, color);
+  setFont(c, s, wt);
+  const tw = Math.min(c.measureText(t).width, max);
+  c.fillStyle = '#b3261e';
+  c.fillRect(x - tw / 2, y - s * 0.36, tw, 0.8);
+}
+
+function drawPanel(c, x, w, p, gold) {
+  const y = 250;
+  const cx = x + w / 2;
+  const g = c.createLinearGradient(x, y, x + w, y + 92);
+  g.addColorStop(0, '#fff8e6');
+  g.addColorStop(1, '#f3dfaa');
+  c.fillStyle = g;
+  drawBox(c, x, y, w, 92, 5);
+  c.fill();
+  c.strokeStyle = gold;
+  c.lineWidth = 1;
+  c.stroke();
+  if (p.top) {
+    (p.struck ? drawStrike : drawLine)(c, p.top, cx, y + 13, 8.5, 700, w - 12, '#4a5072');
+  }
+  drawLine(c, p.label, cx, y + 27, 8.5, 900, w - 10, '#10162f');
+  if (p.price) {
+    const n = p.price.toLocaleString('ko-KR');
+    const pre = p.prefix || '';
+    let sz = w > 200 ? 30 : 26;
+    const measure = () => {
+      setFont(c, sz, 900);
+      const a = c.measureText(n).width;
+      setFont(c, sz * 0.45, 900);
+      return { a, b: pre ? c.measureText(pre).width + 2 : 0, u: c.measureText('원').width };
+    };
+    let v = measure();
+    const need = v.a + v.b + v.u + 1.5;
+    if (need > w - 12) {
+      sz *= (w - 12) / need;
+      v = measure();
+    }
+    let left = cx - (v.b + v.a + v.u + 1.5) / 2;
+    c.textAlign = 'left';
+    c.fillStyle = '#0b1438';
+    if (pre) {
+      setFont(c, sz * 0.45, 900);
+      c.fillText(pre, left, y + 53);
+      left += v.b;
+    }
+    setFont(c, sz, 900);
+    c.fillText(n, left, y + 53);
+    setFont(c, sz * 0.45, 900);
+    c.fillText('원', left + v.a + 1.5, y + 53);
+  }
+  if (p.pill) {
+    c.fillStyle = p.pillColor;
+    drawBox(c, x + 8, y + 58, w - 16, p.cash ? 15 : 18, p.cash ? 7.5 : 9);
+    c.fill();
+    drawLine(c, p.pill, cx, y + (p.cash ? 69 : 70.5), p.cash ? 9.5 : 11, 900, w - 26, '#fff');
+  }
+  if (p.cash) {
+    drawLine(c, p.cash, cx, y + 81, 7.2, 900, w - 10, '#c4161c');
+  }
+  drawCentered(c, p.cond, cx, y + 88, w - 8, 4.4, 400, '#3c4263', 1);
+}
+
+function cashText(v, price) {
+  const n = num(v);
+  return n ? `+ 캐시백 ${w_(n)}${price > n ? `  (반영 시 ${w_(price - n)})` : ''}` : '';
+}
+
+function calcTotal(items, count, pkgPrice) {
+  const list = items.slice(0, count);
+  const q = (i) => num(i.qty) || 1;
+  const gen = list.filter((i) => !i.sub);
+  const subs = list.filter((i) => i.sub);
+  const sum = gen.every((i) => num(i.was)) ? gen.reduce((a, i) => a + num(i.was) * q(i), 0) : 0;
+  const pkg = gen.length ? num(pkgPrice) : 0;
+  const save = sum && pkg && sum > pkg ? sum - pkg : 0;
+  const ok = subs.every((i) => num(i.fee) && num(i.months));
+  const month = ok ? subs.reduce((a, i) => a + num(i.fee) * q(i), 0) : 0;
+  const all = ok ? subs.reduce((a, i) => a + num(i.fee) * num(i.months) * q(i), 0) : 0;
+  return {
+    gen: gen.length,
+    subs: subs.length,
+    sum,
+    pkg,
+    save,
+    pct: save ? Math.floor((save / sum) * 100) : 0,
+    month,
+    all,
+    mixedTerm: new Set(subs.map((i) => num(i.months))).size > 1
+  };
+}
+
+function drawPopCanvas(cv, width, state, images) {
+  cv.width = width;
+  cv.height = Math.round((width * 420) / 297);
+  const c = cv.getContext('2d');
+  c.scale(width / 297, width / 297);
+
+  const { monthly, count, items, staff, pkgName, pkgPrice, pkgCash, pkgCond, subCash, subCond } = state;
+  const gold = monthly.gold || '#e3c27a';
+  const bg = c.createLinearGradient(0, 0, 0, 420);
+  bg.addColorStop(0, '#0b1438');
+  bg.addColorStop(0.5, '#14225a');
+  bg.addColorStop(1, '#080d26');
+  c.fillStyle = bg;
+  c.fillRect(0, 0, 297, 420);
+  c.textBaseline = 'alphabetic';
+  c.strokeStyle = gold;
+  c.lineWidth = 0.7;
+  c.strokeRect(6, 6, 285, 408);
+  c.lineWidth = 0.25;
+  c.strokeRect(8, 8, 281, 404);
+
+  drawLine(c, STORE.name, 16, 22, 8, 700, 170, '#fff', 'left');
+  drawLine(c, monthly.month, 281, 22, 8, 700, 90, gold, 'right');
+  c.fillStyle = gold;
+  c.fillRect(16, 28, 265, 0.3);
+
+  drawLine(c, monthly.headline, 148.5, 57, 27, 900, 262, '#fff');
+  drawLine(c, monthly.subcopy, 148.5, 73, 9, 400, 262, gold);
+
+  const per = `행사기간  ${monthly.period}`;
+  setFont(c, 6.8, 700);
+  const pw = Math.min(c.measureText(per).width, 240) + 16;
+  c.fillStyle = gold;
+  drawBox(c, 148.5 - pw / 2, 80, pw, 13, 6.5);
+  c.fill();
+  drawLine(c, per, 148.5, 89, 6.8, 700, 240, '#0b1438');
+
+  const n = count;
+  const top = 99;
+  const H = 146;
+  const cols = n === 4 ? 2 : n;
+  const rows = n === 4 ? 2 : 1;
+  const G = 4;
+  items.slice(0, n).forEach((it, i) => {
+    const w = (265 - (cols - 1) * G) / cols;
+    const h = (H - (rows - 1) * G) / rows;
+    const x = 16 + (i % cols) * (w + G);
+    const y = top + Math.floor(i / cols) * (h + G);
+    c.fillStyle = '#fff';
+    drawBox(c, x, y, w, h, 5);
+    c.fill();
+    c.strokeStyle = gold;
+    c.lineWidth = 0.9;
+    c.stroke();
+    if (n === 4) {
+      drawPicture(c, images[i], x + 4, y + 4, w * 0.38, h - 8);
+      drawItemTexts(c, it, x + w * 0.69, y + h / 2 - (it.sub && num(it.was) ? 17 : 13), w * 0.56, 1);
+    } else {
+      const k = n === 1 ? 1.3 : n === 2 ? 1.1 : 0.9;
+      const th = (it.sub && num(it.was) ? 37 : 30) * k;
+      drawPicture(c, images[i], x + 5, y + 5, w - 10, h - th - 8);
+      drawItemTexts(c, it, x + w / 2, y + h - th, w - 8, k);
+    }
+    if (it.sub) drawSubBadge(c, x + 3, y + 3);
+  });
+
+  const t = calcTotal(items, count, pkgPrice);
+  const mix = t.gen && t.subs;
+  const pwPanel = mix ? 130.5 : 265;
+  if (t.gen) {
+    drawPanel(
+      c,
+      16,
+      pwPanel,
+      {
+        top: t.sum ? `정상가 합계  ${w_(t.sum)}` : '',
+        struck: t.save > 0,
+        label: mix ? '일반구매 패키지가' : `${pkgName || '우리 매장 준비 패키지'} 특별가`,
+        price: t.pkg,
+        pill: t.save ? `${mix ? '' : '정상가 대비 '}${w_(t.save)} 혜택${t.pct ? `  (${t.pct}% 할인)` : ''}` : '',
+        pillColor: '#c4161c',
+        cash: cashText(pkgCash, mix ? 0 : t.pkg),
+        cond: pkgCond
+      },
+      gold
+    );
+  }
+  if (t.subs) {
+    drawPanel(
+      c,
+      mix ? 150.5 : 16,
+      pwPanel,
+      {
+        top: t.mixedTerm ? '품목별 구독 기간이 다릅니다' : '',
+        label: mix ? '구독 월 납부액' : `${pkgName || '우리 매장 준비 패키지'} 구독`,
+        price: t.month,
+        prefix: '월',
+        pill: t.all ? `총 납입액 ${w_(t.all)}` : '',
+        pillColor: '#1b2a6b',
+        cash: cashText(subCash, 0),
+        cond: subCond
+      },
+      gold
+    );
+  }
+
+  c.fillStyle = '#ffffff12';
+  drawBox(c, 16, 346, 265, 28, 4);
+  c.fill();
+  c.strokeStyle = gold;
+  c.lineWidth = 0.4;
+  c.stroke();
+  drawBlock(c, monthly.benefits, 25, 348, 248, 24, 6.8, 700, '#fff');
+  drawBlock(c, `${monthly.notice}\n${STORE.footer}`, 16, 377, 265, 15, 3.8, 400, '#c5cae0');
+  c.fillStyle = gold;
+  c.fillRect(16, 393, 265, 0.5);
+  drawLine(c, STORE.name, 16, 406, 10, 900, 110, '#fff', 'left');
+  if (staff) {
+    drawLine(c, `상담 ${staff}`, 281, 405, 6, 700, 95, gold, 'right');
+  } else {
+    drawLine(c, STORE.slogan, 281, 405, 5.5, 400, 140, gold, 'right');
+  }
+}
+
+async function loadNotoFonts(sampleText) {
+  if (typeof document === 'undefined' || !document.fonts || !document.fonts.load) return;
+  try {
+    await Promise.all([400, 700, 900].map((w) => document.fonts.load(`${w} 20px 'Noto Sans KR'`, sampleText)));
+  } catch (_) {}
+}
+
+export default function PopMakerModal({ onClose, defaultStaffName = '' }) {
+  const [count, setCount] = useState(1);
+  const [staff, setStaff] = useState(defaultStaffName || '');
+  const [items, setItems] = useState(() => [0, 1, 2, 3].map(createEmptyItem));
+  const [itemMsgs, setItemMsgs] = useState(['', '', '', '']);
+  const [pkgName, setPkgName] = useState('');
+  const [pkgPrice, setPkgPrice] = useState('');
+  const [pkgCash, setPkgCash] = useState('');
+  const [pkgCond, setPkgCond] = useState('');
+  const [subCash, setSubCash] = useState('');
+  const [subCond, setSubCond] = useState('');
+  const [monthly, setMonthly] = useState(() => ({ ...DEFAULT_MONTHLY }));
+  const [mmsg, setMmsg] = useState('');
+  const [dlmsg, setDlmsg] = useState('');
+  const [savingJpg, setSavingJpg] = useState(false);
+  const [imgTick, setImgTick] = useState(0);
+
+  const canvasRef = useRef(null);
+  const imagesRef = useRef([null, null, null, null]);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const recallTimersRef = useRef([null, null, null, null]);
+  const dirtyMonthlyRef = useRef(false);
+  const armedJpgRef = useRef(false);
+  const drawTickRef = useRef(0);
+  const dbRef = useRef(null);
+
+  const setItemMsg = useCallback((idx, text) => {
+    setItemMsgs((prev) => {
+      const next = [...prev];
+      next[idx] = text;
+      return next;
+    });
+  }, []);
+
+  // ESC 키로 닫기 & 모달 오픈 중 배경 스크롤 방지
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && onClose) onClose();
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      recallTimersRef.current.forEach((t) => t && clearTimeout(t));
+    };
+  }, [onClose]);
+
+  // IndexedDB 초기화 및 저장된 이달의 행사 불러오기
+  useEffect(() => {
+    let active = true;
+    const dbPromise = openJinjuPopDb();
+    dbRef.current = dbPromise;
+
+    idbOp(dbPromise, 'readonly', (s) => s.get('settings/monthly'))
+      .then((d) => {
+        if (!active || !d || dirtyMonthlyRef.current) return;
+        setMonthly((prev) => {
+          const next = { ...prev };
+          for (const k in MF) {
+            if (typeof d[k] === 'string') next[k] = d[k];
+          }
+          return next;
+        });
+      })
+      .catch(() => {
+        if (active) setMmsg('저장된 이달 내용을 불러오지 못했습니다.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const currentState = {
+    monthly,
+    count,
+    items,
+    staff,
+    pkgName,
+    pkgPrice,
+    pkgCash,
+    pkgCond,
+    subCash,
+    subCond
+  };
+
+  // 실시간 미리보기 캔버스 렌더링 + 폰트 로드 후 선명 재렌더
+  useEffect(() => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    const myTick = ++drawTickRef.current;
+    drawPopCanvas(cv, 1188, currentState, imagesRef.current);
+
+    const sampleText =
+      JSON.stringify([monthly, STORE, items.map((i) => i.name), staff, pkgName, pkgCond, subCond]) +
+      '캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원상담정상가합계우리매장준비패키지특별대비혜택할인';
+    loadNotoFonts(sampleText).then(() => {
+      if (myTick === drawTickRef.current && canvasRef.current) {
+        drawPopCanvas(canvasRef.current, 1188, currentState, imagesRef.current);
+      }
+    });
+  }, [monthly, count, items, staff, pkgName, pkgPrice, pkgCash, pkgCond, subCash, subCond, imgTick]);
+
+  const recallByModel = useCallback(
+    async (idx, modelVal) => {
+      const k = modelKey(modelVal);
+      if (!dbRef.current || !validModelKey(k)) return;
+      try {
+        const d = await idbOp(dbRef.current, 'readonly', (s) => s.get(`models/${k}`));
+        if (!d || itemsRef.current[idx]?.model !== modelVal) return;
+        const dataUrl = await idbOp(dbRef.current, 'readonly', (s) => s.get(`asset/${d.assetId}`));
+        if (!dataUrl || itemsRef.current[idx]?.model !== modelVal) return;
+        const img = await loadImg(dataUrl);
+        if (itemsRef.current[idx]?.model !== modelVal) return;
+        imagesRef.current[idx] = img;
+        if (!itemsRef.current[idx]?.name && d.name) {
+          setItems((prev) => {
+            const next = [...prev];
+            if (!next[idx].name) {
+              next[idx] = { ...next[idx], name: String(d.name) };
+            }
+            return next;
+          });
+        }
+        setImgTick((t) => t + 1);
+        setItemMsg(idx, '저장된 이미지를 자동으로 넣었습니다.');
+      } catch (_) {
+        setItemMsg(idx, '저장된 이미지를 불러오지 못했습니다.');
+      }
+    },
+    [setItemMsg]
+  );
+
+  const handleItemChange = (idx, key, val) => {
+    setItems((prev) => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], [key]: val };
+      return next;
+    });
+    if (key === 'model') {
+      imagesRef.current[idx] = null;
+      setImgTick((t) => t + 1);
+      setItemMsg(idx, '');
+      if (recallTimersRef.current[idx]) clearTimeout(recallTimersRef.current[idx]);
+      recallTimersRef.current[idx] = setTimeout(() => recallByModel(idx, val), 600);
+    }
+  };
+
+  const handleUseFile = async (idx, file) => {
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      setItemMsg(idx, '이미지 파일이 아닙니다.');
+      return;
+    }
+    const modelAtStart = itemsRef.current[idx]?.model || '';
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImg(url);
+      if ((itemsRef.current[idx]?.model || '') !== modelAtStart) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      imagesRef.current[idx] = img;
+      setImgTick((t) => t + 1);
+      setItemMsg(idx, '이미지를 넣었습니다.');
+    } catch (_) {
+      URL.revokeObjectURL(url);
+      setItemMsg(idx, '이미지를 열 수 없습니다.');
+      return;
+    }
+    const k = modelKey(modelAtStart);
+    if (dbRef.current && validModelKey(k)) {
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        });
+        const assetId = `img${Date.now()}${Math.random().toString(36).slice(2, 7)}`;
+        await idbOp(dbRef.current, 'readwrite', (s) => s.put(dataUrl, `asset/${assetId}`));
+        await idbOp(dbRef.current, 'readwrite', (s) =>
+          s.put({ assetId, name: itemsRef.current[idx]?.name || '' }, `models/${k}`)
+        );
+        setItemMsg(idx, `이미지를 넣고 ${k} 로 저장했습니다. 다음부터 자동으로 들어갑니다.`);
+      } catch (_) {
+        setItemMsg(idx, '이미지는 넣었지만 저장하지 못했습니다.');
+      }
+    }
+  };
+
+  const handleSaveMonthly = async () => {
+    if (!dbRef.current) {
+      setMmsg('이 브라우저에서는 저장할 수 없습니다.');
+      return;
+    }
+    try {
+      await idbOp(dbRef.current, 'readwrite', (s) => s.put({ ...monthly }, 'settings/monthly'));
+      dirtyMonthlyRef.current = false;
+      setMmsg('저장했습니다.');
+    } catch (_) {
+      setMmsg('저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.');
+    }
+  };
+
+  const t = calcTotal(items, count, pkgPrice);
+  const sumText = [
+    t.gen
+      ? t.sum
+        ? `일반 정상가 합계 ${w_(t.sum)}${
+            t.save
+              ? ` · 혜택 ${w_(t.save)}`
+              : t.pkg
+                ? ' · 패키지 금액이 합계보다 낮지 않아 혜택은 표시하지 않습니다.'
+                : ''
+          }`
+        : '일반구매 품목의 정상가격을 모두 입력해 주세요.'
+      : '',
+    t.subs
+      ? t.month
+        ? `구독 월 ${w_(t.month)} · 총 납입액 ${w_(t.all)}`
+        : '구독 품목의 월 구독료와 기간을 모두 입력해 주세요.'
+      : ''
+  ]
+    .filter(Boolean)
+    .join(' / ');
+
+  const handleSaveJpg = async () => {
+    const activeItems = items.slice(0, count);
+    const bad = activeItems.some((it, idx) => !it.model || !imagesRef.current[idx]);
+    const short = (t.gen && !t.save) || (t.subs && !t.month);
+    if ((bad || short) && !armedJpgRef.current) {
+      armedJpgRef.current = true;
+      setDlmsg('모델명·이미지·금액이 빠졌거나 패키지 혜택이 계산되지 않습니다. 그래도 저장하려면 한 번 더 누르세요.');
+      return;
+    }
+    armedJpgRef.current = false;
+    setSavingJpg(true);
+    setDlmsg('사진을 만드는 중...');
+    try {
+      const sampleText =
+        JSON.stringify([monthly, STORE, items.map((i) => i.name), staff, pkgName, pkgCond, subCond]) +
+        '캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원상담정상가합계우리매장준비패키지특별대비혜택할인';
+      await loadNotoFonts(sampleText);
+      const cv = document.createElement('canvas');
+      drawPopCanvas(cv, 3508, currentState, imagesRef.current);
+      const blob = await new Promise((resolve, reject) =>
+        cv.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/jpeg', 0.95)
+      );
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = 'POP_A3.jpg';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+      setDlmsg('JPG를 저장했습니다. A3 용지에 맞춰 인쇄하세요.');
+    } catch (_) {
+      setDlmsg('저장하지 못했습니다. 다시 눌러주세요.');
+    } finally {
+      setSavingJpg(false);
+    }
+  };
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className="pop-maker-root no-print" role="dialog" aria-modal="true" aria-label="삼성스토어 진주 A3 POP 제작기">
+      <div className="pop-maker-topbar">
+        <div className="pop-maker-topbar-title">
+          <span>🖼️ 삼성스토어 진주 A3 POP 제작기</span>
+          <span className="pop-maker-topbar-badge">PC 오프라인 전용</span>
+        </div>
+        <button type="button" className="pop-maker-close-btn" onClick={onClose}>
+          ✕ 닫기 (계산기로 돌아가기)
+        </button>
+      </div>
+
+      <div className="pop-wrap">
+        <aside className="pop-aside">
+          <section className="pop-section">
+            <h1>삼성스토어 진주 POP</h1>
+            <div className="pop-msg">버전 {VERSION} · 이 PC에 저장</div>
+            <button type="button" className="pop-btn" onClick={handleSaveJpg} disabled={savingJpg}>
+              A3 JPG 사진 저장
+            </button>
+            <div className="pop-msg" role="status">{dlmsg}</div>
+          </section>
+
+          <section className="pop-section">
+            <h2>제품 (직원 입력)</h2>
+            <label htmlFor="pop-count">진열 개수</label>
+            <select
+              id="pop-count"
+              value={count}
+              onChange={(e) => setCount(Number(e.target.value) || 1)}
+            >
+              <option value={1}>1개</option>
+              <option value={2}>2개</option>
+              <option value={3}>3개</option>
+              <option value={4}>4개</option>
+            </select>
+            <label htmlFor="pop-staff">담당자 (선택)</label>
+            <input id="pop-staff" value={staff} onChange={(e) => setStaff(e.target.value)} />
+          </section>
+
+          <div>
+            {items.slice(0, count).map((it, i) => (
+              <fieldset className="pop-fieldset" key={i}>
+                <legend>제품 {i + 1}</legend>
+                <label htmlFor={`pop-model-${i}`}>모델명</label>
+                <input
+                  id={`pop-model-${i}`}
+                  value={it.model}
+                  placeholder="RF85DB91F1AP"
+                  onChange={(e) => handleItemChange(i, 'model', e.target.value)}
+                />
+                <a
+                  className="pop-link"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={`https://www.bing.com/images/search?q=${encodeURIComponent(`site:samsung.com/sec ${it.model.trim()}`)}`}
+                >
+                  삼성 제품 이미지 찾기
+                </a>
+                <div
+                  className="pop-drop"
+                  tabIndex={0}
+                  onPaste={(e) => {
+                    e.preventDefault();
+                    const file = Array.from(e.clipboardData?.files || [])[0];
+                    handleUseFile(i, file);
+                  }}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer?.files?.[0];
+                    handleUseFile(i, file);
+                  }}
+                >
+                  여기를 누르고 Ctrl+V (복사한 이미지 붙여넣기)
+                </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  aria-label={`제품 ${i + 1} 이미지 파일 선택`}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleUseFile(i, file);
+                    e.target.value = '';
+                  }}
+                  style={{ marginTop: '6px' }}
+                />
+                <div className="pop-msg">{itemMsgs[i]}</div>
+
+                <label htmlFor={`pop-name-${i}`}>제품명</label>
+                <input
+                  id={`pop-name-${i}`}
+                  value={it.name}
+                  onChange={(e) => handleItemChange(i, 'name', e.target.value)}
+                />
+
+                <label htmlFor={`pop-qty-${i}`}>수량 (대)</label>
+                <input
+                  id={`pop-qty-${i}`}
+                  inputMode="numeric"
+                  value={it.qty}
+                  onChange={(e) => handleItemChange(i, 'qty', e.target.value)}
+                />
+
+                <label htmlFor={`pop-sub-${i}`} className="pop-sub-check">
+                  <input
+                    id={`pop-sub-${i}`}
+                    type="checkbox"
+                    checked={it.sub}
+                    onChange={(e) => handleItemChange(i, 'sub', e.target.checked)}
+                  />
+                  <span>구독으로 구매</span>
+                </label>
+
+                <label htmlFor={`pop-was-${i}`}>정상가격 (1대, 원)</label>
+                <input
+                  id={`pop-was-${i}`}
+                  inputMode="numeric"
+                  value={it.was}
+                  onChange={(e) => handleItemChange(i, 'was', e.target.value)}
+                />
+
+                {it.sub && (
+                  <>
+                    <label htmlFor={`pop-fee-${i}`}>월 구독료 (1대, 원)</label>
+                    <input
+                      id={`pop-fee-${i}`}
+                      inputMode="numeric"
+                      value={it.fee}
+                      onChange={(e) => handleItemChange(i, 'fee', e.target.value)}
+                    />
+                    <label htmlFor={`pop-months-${i}`}>구독 기간 (개월)</label>
+                    <input
+                      id={`pop-months-${i}`}
+                      inputMode="numeric"
+                      placeholder="예: 60"
+                      value={it.months}
+                      onChange={(e) => handleItemChange(i, 'months', e.target.value)}
+                    />
+                  </>
+                )}
+              </fieldset>
+            ))}
+          </div>
+
+          <section className="pop-section">
+            <h2>패키지 금액</h2>
+            <label htmlFor="pop-pkgName">패키지 이름 (선택)</label>
+            <input
+              id="pop-pkgName"
+              placeholder="예: 신혼 가전 패키지"
+              value={pkgName}
+              onChange={(e) => setPkgName(e.target.value)}
+            />
+            <label htmlFor="pop-pkgPrice">일반구매 패키지 금액 (원)</label>
+            <input
+              id="pop-pkgPrice"
+              inputMode="numeric"
+              value={pkgPrice}
+              onChange={(e) => setPkgPrice(e.target.value)}
+            />
+            <label htmlFor="pop-pkgCash">일반구매 캐시백 (원, 선택)</label>
+            <input
+              id="pop-pkgCash"
+              inputMode="numeric"
+              value={pkgCash}
+              onChange={(e) => setPkgCash(e.target.value)}
+            />
+            <label htmlFor="pop-pkgCond">일반구매 적용 조건</label>
+            <input
+              id="pop-pkgCond"
+              placeholder="예: 제휴카드 청구할인 적용 시"
+              value={pkgCond}
+              onChange={(e) => setPkgCond(e.target.value)}
+            />
+            <label htmlFor="pop-subCash">구독 캐시백 (원, 선택)</label>
+            <input
+              id="pop-subCash"
+              inputMode="numeric"
+              value={subCash}
+              onChange={(e) => setSubCash(e.target.value)}
+            />
+            <label htmlFor="pop-subCond">구독 적용 조건</label>
+            <input
+              id="pop-subCond"
+              placeholder="예: 제휴카드 이용 실적 충족 시"
+              value={subCond}
+              onChange={(e) => setSubCond(e.target.value)}
+            />
+            <div className="pop-msg" role="status">{sumText}</div>
+          </section>
+
+          <section className="pop-section">
+            <h2>이달의 행사 (매월 변경)</h2>
+            {Object.keys(MF).map((k) => (
+              <React.Fragment key={k}>
+                <label htmlFor={`pop-m-${k}`}>{MF[k]}</label>
+                {k === 'benefits' || k === 'notice' ? (
+                  <textarea
+                    id={`pop-m-${k}`}
+                    value={monthly[k]}
+                    onChange={(e) => {
+                      dirtyMonthlyRef.current = true;
+                      const val = e.target.value;
+                      setMonthly((prev) => ({ ...prev, [k]: val }));
+                    }}
+                  />
+                ) : (
+                  <input
+                    id={`pop-m-${k}`}
+                    type={k === 'gold' ? 'color' : 'text'}
+                    value={monthly[k]}
+                    onChange={(e) => {
+                      dirtyMonthlyRef.current = true;
+                      const val = e.target.value;
+                      setMonthly((prev) => ({ ...prev, [k]: val }));
+                    }}
+                  />
+                )}
+              </React.Fragment>
+            ))}
+            <button type="button" className="pop-btn" onClick={handleSaveMonthly}>
+              이달 내용 저장
+            </button>
+            <div className="pop-msg" role="status">{mmsg}</div>
+          </section>
+        </aside>
+
+        <main className="pop-main">
+          <canvas ref={canvasRef} className="pop-canvas" aria-label="A3 POP 미리보기" />
+        </main>
+      </div>
+    </div>,
+    document.body
+  );
+}
