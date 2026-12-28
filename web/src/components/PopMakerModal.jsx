@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.15 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.16 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -1273,13 +1273,13 @@ function drawItemTextsFit(c, it, cx, boxY, boxH, w, maxK = 1.0, isSubPkg = false
 
   const lines = [];
   if (it.name || many) {
-    lines.push({ text: `${it.name || ''}${many}`, size: 7.8, wt: 900, color: nameColor, hUnit: 9.2 });
+    lines.push({ text: `${it.name || ''}${many}`, size: 7.8, wt: 900, color: nameColor, hUnit: 9.8 });
   }
   if (it.model) {
-    lines.push({ text: String(it.model).toUpperCase(), size: 4.5, wt: 500, color: modelColor, hUnit: 6.0 });
+    lines.push({ text: String(it.model).toUpperCase(), size: 4.5, wt: 500, color: modelColor, hUnit: 6.5 });
   }
   if (num(it.was)) {
-    lines.push({ text: `정상가 ${w_(num(it.was))}`, size: 6.2, wt: 700, color: wasColor, hUnit: 7.6 });
+    lines.push({ text: `정상가 ${w_(num(it.was))}`, size: 6.2, wt: 700, color: wasColor, hUnit: 8.2 });
   }
   if (it.sub && num(it.fee)) {
     lines.push({
@@ -1287,7 +1287,7 @@ function drawItemTextsFit(c, it, cx, boxY, boxH, w, maxK = 1.0, isSubPkg = false
       size: 6.2,
       wt: 900,
       color: subColor,
-      hUnit: 7.6
+      hUnit: 8.2
     });
   } else if (it.sub && isSubPkg) {
     lines.push({
@@ -1295,7 +1295,7 @@ function drawItemTextsFit(c, it, cx, boxY, boxH, w, maxK = 1.0, isSubPkg = false
       size: 5.9,
       wt: 900,
       color: subColor,
-      hUnit: 7.4
+      hUnit: 8.0
     });
   }
   if (!lines.length || boxH <= 2) return;
@@ -2150,7 +2150,7 @@ function drawPanel(c, x, w, p, gold, themeId = 'classic') {
   // ── 1) 와이드 단일 패널 (265 × 100mm): 2단 요약 보드 ──
   if (w > 200) {
     // 상단 헤더 바 (좌: 패키지명 / 우: 정상가 합계 취소선)
-    drawLine(c, titleText, x + 11, y + 12.2, 8.2, 900, p.top ? w - 115 : w - 22, labelColor, 'left');
+    drawLine(c, titleText, x + 11, y + 12.2, 8.2, 900, p.top ? w - 122 : w - 22, labelColor, 'left');
     if (p.top) {
       const topMax = 96;
       drawLine(c, p.top, x + w - 11, y + 12.2, 7.2, 700, topMax, topColor, 'right');
@@ -2168,10 +2168,10 @@ function drawPanel(c, x, w, p, gold, themeId = 'classic') {
     const hasStats = Boolean(p.badgeMain || p.statLine1 || p.statLine2);
     if (hasStats) {
       const heroCx = x + 85;
-      drawLine(c, p.kicker || '', heroCx, y + 29, 6.2, 800, 144, kickerColor);
-      drawHeroPrice(heroCx, y + (p.cardLine ? 52.5 : 55.5), 144, 28);
+      drawLine(c, p.kicker || '', heroCx, y + 26.8, 5.8, 800, 144, kickerColor);
+      drawHeroPrice(heroCx, y + (p.cardLine ? 53.5 : 56.0), 144, p.cardLine ? 23.0 : 25.5);
       if (p.cardLine) {
-        drawLine(c, p.cardLine, heroCx, y + 64.5, 5.4, 800, 146, subTopTextColor);
+        drawLine(c, p.cardLine, heroCx, y + 65.8, 5.1, 800, 146, subTopTextColor);
       }
 
       // 우측 혜택 요약 카드
@@ -2202,10 +2202,10 @@ function drawPanel(c, x, w, p, gold, themeId = 'classic') {
         drawLine(c, p.statLine2, scCx, scY + (p.badgeMain ? 34.5 : 26), 5.8, 800, scW - 10, statSubColor);
       }
     } else {
-      drawLine(c, p.kicker || '', cx, y + 29, 6.5, 800, w - 24, kickerColor);
-      drawHeroPrice(cx, y + (p.cardLine ? 53 : 56), w - 26, 30);
+      drawLine(c, p.kicker || '', cx, y + 26.8, 6.0, 800, w - 24, kickerColor);
+      drawHeroPrice(cx, y + (p.cardLine ? 53.8 : 56.5), w - 26, p.cardLine ? 24.5 : 27.0);
       if (p.cardLine) {
-        drawLine(c, p.cardLine, cx, y + 65, 5.8, 800, w - 24, subTopTextColor);
+        drawLine(c, p.cardLine, cx, y + 66.0, 5.4, 800, w - 24, subTopTextColor);
       }
     }
 
@@ -2357,7 +2357,7 @@ function drawMixedPanel(c, x, w, p, gold, themeId = 'classic') {
   const heroBadgeFg = isLuxury || isTech ? '#0b1438' : '#ffffff';
 
   // Zone 1 — 상단 통합 헤더 (좌: 패키지명 / 우: 두 제품 정상가 합계)
-  drawLine(c, p.headerTitle || '', x + 11, y + 12.2, 8.0, 900, p.top ? w - 118 : w - 22, labelColor, 'left');
+  drawLine(c, p.headerTitle || '', x + 11, y + 12.2, 8.0, 900, p.top ? w - 134 : w - 22, labelColor, 'left');
   if (p.top) {
     const topMax = 104;
     drawLine(c, p.top, x + w - 11, y + 12.2, 7.6, 800, topMax, topColor, 'right');
@@ -2417,13 +2417,13 @@ function drawMixedPanel(c, x, w, p, gold, themeId = 'classic') {
   c.stroke();
 
   c.fillStyle = heroBadgeBg;
-  drawBox(c, rx + 12, y + 24.5, rw - 24, 9.5, 4.75);
+  drawBox(c, rx + 12, y + 23.5, rw - 24, 8.6, 4.3);
   c.fill();
-  drawLine(c, p.heroKicker || '통합 최종 혜택가', rcx, y + 31.2, 5.6, 900, rw - 30, heroBadgeFg);
+  drawLine(c, p.heroKicker || '통합 최종 혜택가', rcx, y + 29.6, 5.4, 900, rw - 30, heroBadgeFg);
 
   if (p.heroPrice > 0) {
     const n = p.heroPrice.toLocaleString('ko-KR');
-    let sz = 23.5;
+    let sz = 20.0;
     const maxW = rw - 8;
     const measure = () => {
       setFont(c, sz, 900);
@@ -2441,17 +2441,17 @@ function drawMixedPanel(c, x, w, p, gold, themeId = 'classic') {
     c.textAlign = 'left';
     c.fillStyle = priceColor;
     setFont(c, sz, 900);
-    c.fillText(n, left, y + 54.8);
-    fontUnitDraw(c, sz, left + v.a + 1.5, y + 54.8);
+    c.fillText(n, left, y + 51.8);
+    fontUnitDraw(c, sz, left + v.a + 1.5, y + 51.8);
   } else {
-    drawLine(c, '금액 입력 필요', rcx, y + 52.5, 9.0, 800, rw - 10, statSubColor);
+    drawLine(c, '금액 입력 필요', rcx, y + 50.5, 9.0, 800, rw - 10, statSubColor);
   }
 
   if (p.heroSub1) {
-    drawLine(c, p.heroSub1, rcx, y + 62.6, 4.8, 800, rw - 8, cashColor);
+    drawLine(c, p.heroSub1, rcx, y + 61.6, 4.6, 800, rw - 8, cashColor);
   }
   if (p.heroSub2) {
-    drawLine(c, p.heroSub2, rcx, y + 69.0, 4.3, 600, rw - 8, statSubColor);
+    drawLine(c, p.heroSub2, rcx, y + 68.4, 4.2, 600, rw - 8, statSubColor);
   }
 
   // Zone 3 — 하단 케어/캐시백 바 + 적용 조건
@@ -3345,15 +3345,15 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
       }
       c.fillStyle = headlineColor;
       c.textAlign = 'center';
-      c.fillText(hl, headerCx, 54.5);
+      c.fillText(hl, headerCx, 53.5);
     } else if (headlineStyle === 'glow') {
       c.shadowColor = isLightTheme ? hexToRgba(gold, 0.35) : gold;
       c.shadowBlur = 10;
-      drawLine(c, monthly.headline, headerCx, 54.5, 26.0, 900, headerMaxW, headlineColor);
+      drawLine(c, monthly.headline, headerCx, 53.5, 26.0, 900, headerMaxW, headlineColor);
       c.shadowColor = 'transparent';
       c.shadowBlur = 0;
     } else {
-      drawLine(c, monthly.headline, headerCx, 54.5, 26.0, 900, headerMaxW, headlineColor);
+      drawLine(c, monthly.headline, headerCx, 53.5, 26.0, 900, headerMaxW, headlineColor);
     }
   }
   c.restore();
@@ -3361,9 +3361,9 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   // 그래픽 로고 / 텍스트 배지 공용 오프셋 배치 (드래그 + X/Y 슬라이더 연동)
   const renderPromoOverlay = () => {
     if (drawGraphicLogo) {
-      let baseCx = 147;
+      let baseCx = showNoPhoto ? 128 : 147;
       let baseCy = 17.5;
-      let maxW = clamp(138 * logoScaleFactor, 50, 265);
+      let maxW = clamp((showNoPhoto ? 104 : 138) * logoScaleFactor, 48, 265);
       let maxH = clamp(22 * logoScaleFactor, 10, 95);
       if (promoLogoMode === 'graphic_headline') {
         baseCx = headerCx;
@@ -3404,12 +3404,13 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     } else if (promoLogoMode !== 'none' && rawPromoLogo) {
       const logoLabel = /^[★◆●▶✨]/.test(rawPromoLogo) ? rawPromoLogo : `★ ${rawPromoLogo}`;
       const badgeFont = clamp(7.8 * logoScaleFactor, 5.5, 18);
-      const maxLogoTextW = clamp(148 * logoScaleFactor, 80, 255);
+      const headerTextCx = showNoPhoto ? 128 : 147;
+      const maxLogoTextW = clamp((showNoPhoto ? 92 : 148) * logoScaleFactor, 54, 255);
       setFont(c, badgeFont, 900);
       const measuredW = Math.min(maxLogoTextW, c.measureText(logoLabel).width);
       const pillH = clamp(14.5 * logoScaleFactor, 10, 32);
-      const pillW = clamp(measuredW + pillH * 1.15, 64, 268);
-      const pillX = clamp(147 - pillW / 2 + logoOx, 10, 287 - pillW);
+      const pillW = clamp(measuredW + pillH * 1.15, 56, showNoPhoto && logoScaleFactor <= 1.05 ? 108 : 268);
+      const pillX = clamp(headerTextCx - pillW / 2 + logoOx, 10, 287 - pillW);
       const pillY = clamp(10.5 + logoOy, 8, 412 - pillH);
       c.save();
       if (isSale) {
