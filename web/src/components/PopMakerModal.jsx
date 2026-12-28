@@ -4407,8 +4407,17 @@ export default function PopMakerModal({
     [setItemMsg]
   );
 
+  const sanitizeModelCode = (raw) =>
+    String(raw ?? '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+
   const handleItemChange = (idx, key, val) => {
-    const nextVal = key === 'model' ? String(val ?? '').toUpperCase() : val;
+    const nextVal = key === 'model' ? sanitizeModelCode(val) : val;
+    if (key === 'model') {
+      const prevModel = items[idx]?.model ?? '';
+      if (nextVal === prevModel) return;
+    }
     setItems((prev) => {
       const next = [...prev];
       next[idx] = { ...next[idx], [key]: nextVal };
@@ -6794,7 +6803,7 @@ export default function PopMakerModal({
               <fieldset className="pop-fieldset" key={i}>
                 <legend>제품 {i + 1}</legend>
                 <div className="pop-field-head">
-                  <label htmlFor={`pop-model-${i}`}>모델명 (풀네이밍)</label>
+                  <label htmlFor={`pop-model-${i}`}>모델명 (풀네이밍 · 영문/숫자만)</label>
                   <a
                     className="pop-link pop-link-inline"
                     target="_blank"
@@ -6807,10 +6816,39 @@ export default function PopMakerModal({
                 <input
                   id={`pop-model-${i}`}
                   value={it.model}
-                  placeholder="예: RF85DB91F1AP, KQ85QD85AFXKR (전체 모델코드)"
+                  placeholder="예: RF85DB91F1AP, KQ85QD85AFXKR (영문 대문자·숫자만)"
+                  pattern="[A-Z0-9]*"
+                  autoComplete="off"
+                  spellCheck={false}
                   autoCapitalize="characters"
                   style={{ textTransform: 'uppercase' }}
-                  onChange={(e) => handleItemChange(i, 'model', e.target.value)}
+                  onBeforeInput={(e) => {
+                    if (!e.nativeEvent?.isComposing && e.data && /[^A-Za-z0-9]/.test(e.data)) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onChange={(e) => {
+                    const clean = sanitizeModelCode(e.target.value);
+                    if (e.target.value !== clean) e.target.value = clean;
+                    handleItemChange(i, 'model', clean);
+                  }}
+                  onCompositionEnd={(e) => {
+                    const clean = sanitizeModelCode(e.currentTarget.value);
+                    if (e.currentTarget.value !== clean) e.currentTarget.value = clean;
+                    handleItemChange(i, 'model', clean);
+                  }}
+                  onPaste={(e) => {
+                    const text = e.clipboardData?.getData('text');
+                    if (typeof text === 'string') {
+                      e.preventDefault();
+                      const el = e.currentTarget;
+                      const start = el.selectionStart ?? it.model.length;
+                      const end = el.selectionEnd ?? it.model.length;
+                      const merged = it.model.slice(0, start) + text + it.model.slice(end);
+                      const clean = sanitizeModelCode(merged);
+                      handleItemChange(i, 'model', clean);
+                    }
+                  }}
                 />
                 {it.model.trim().length > 0 && it.model.trim().length < 8 && (
                   <div
@@ -6996,60 +7034,70 @@ export default function PopMakerModal({
                 </div>
               </div>
             )}
-            <label htmlFor="pop-pkgPrice">
-              {t.gen > 0 && t.subs > 0
-                ? mixPriceMode === 'combined'
-                  ? '통합 패키지 금액 (원, 일반+구독 합산 · 캐시백 전)'
-                  : '일반구매 결제금액 (원, 구독 품목 제외)'
-                : '일반구매 패키지 금액 (원)'}
-            </label>
-            <input
-              id="pop-pkgPrice"
-              inputMode="numeric"
-              value={pkgPrice}
-              onChange={(e) => setPkgPrice(e.target.value)}
-            />
-            {t.gen > 0 && t.subs > 0 && mixPriceMode === 'separate' && t.pkg > t.sum && t.sum > 0 && (
-              <div
-                style={{
-                  marginTop: '6px',
-                  padding: '8px 10px',
-                  background: '#fffbeb',
-                  border: '1px solid #f59e0b',
-                  borderRadius: '6px',
-                  fontSize: '11px',
-                  color: '#92400e',
-                  lineHeight: 1.45
-                }}
-              >
-                입력하신 금액({w_(t.pkg)})이 일반 품목 정상가({w_(t.sum)})보다 큽니다. 구독까지 합산한 패키지 금액이라면 아래 버튼을 눌러 전환해 주세요.
-                <button
-                  type="button"
-                  className="pop-btn-amber"
-                  style={{ width: '100%', marginTop: '6px', padding: '5px 8px', fontSize: '11px' }}
-                  onClick={() => setMixPriceMode('combined')}
-                >
-                  합산 금액 직접 입력 모드로 전환
-                </button>
-              </div>
+            {t.gen > 0 && (
+              <>
+                <label htmlFor="pop-pkgPrice">
+                  {t.subs > 0
+                    ? mixPriceMode === 'combined'
+                      ? '통합 패키지 금액 (원, 일반+구독 합산 · 캐시백 전)'
+                      : '일반구매 결제금액 (원, 구독 품목 제외)'
+                    : '일반구매 패키지 금액 (원)'}
+                </label>
+                <input
+                  id="pop-pkgPrice"
+                  inputMode="numeric"
+                  value={pkgPrice}
+                  onChange={(e) => setPkgPrice(e.target.value)}
+                />
+                {t.subs > 0 && mixPriceMode === 'separate' && t.pkg > t.sum && t.sum > 0 && (
+                  <div
+                    style={{
+                      marginTop: '6px',
+                      padding: '8px 10px',
+                      background: '#fffbeb',
+                      border: '1px solid #f59e0b',
+                      borderRadius: '6px',
+                      fontSize: '11px',
+                      color: '#92400e',
+                      lineHeight: 1.45
+                    }}
+                  >
+                    입력하신 금액({w_(t.pkg)})이 일반 품목 정상가({w_(t.sum)})보다 큽니다. 구독까지 합산한 패키지 금액이라면 아래 버튼을 눌러 전환해 주세요.
+                    <button
+                      type="button"
+                      className="pop-btn-amber"
+                      style={{ width: '100%', marginTop: '6px', padding: '5px 8px', fontSize: '11px' }}
+                      onClick={() => setMixPriceMode('combined')}
+                    >
+                      합산 금액 직접 입력 모드로 전환
+                    </button>
+                  </div>
+                )}
+                <label htmlFor="pop-pkgCash">
+                  {t.subs > 0 ? '통합 / 일반구매 캐시백 (원, 선택)' : '일반구매 캐시백 (원, 선택)'}
+                </label>
+                <input
+                  id="pop-pkgCash"
+                  inputMode="numeric"
+                  value={pkgCash}
+                  onChange={(e) => setPkgCash(e.target.value)}
+                />
+                <label htmlFor="pop-pkgCond">일반구매 적용 조건</label>
+                <input
+                  id="pop-pkgCond"
+                  placeholder="예: 제휴카드 청구할인 적용 시"
+                  value={pkgCond}
+                  onChange={(e) => setPkgCond(e.target.value)}
+                />
+              </>
             )}
-            <label htmlFor="pop-pkgCash">
-              {t.gen > 0 && t.subs > 0 ? '통합 / 일반구매 캐시백 (원, 선택)' : '일반구매 캐시백 (원, 선택)'}
-            </label>
-            <input
-              id="pop-pkgCash"
-              inputMode="numeric"
-              value={pkgCash}
-              onChange={(e) => setPkgCash(e.target.value)}
-            />
-            <label htmlFor="pop-pkgCond">일반구매 적용 조건</label>
-            <input
-              id="pop-pkgCond"
-              placeholder="예: 제휴카드 청구할인 적용 시"
-              value={pkgCond}
-              onChange={(e) => setPkgCond(e.target.value)}
-            />
-            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px dashed #c9ccd6' }}>
+            <div
+              style={
+                t.gen > 0
+                  ? { marginTop: '12px', paddingTop: '10px', borderTop: '1px dashed #c9ccd6' }
+                  : { marginTop: '10px', paddingTop: '2px' }
+              }
+            >
               <div style={{ fontSize: '12px', fontWeight: 900, color: '#c4161c', marginBottom: '2px' }}>
                 구독 패키지(세트) · 제휴카드 · 케어 혜택
               </div>
