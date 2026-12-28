@@ -4682,23 +4682,23 @@ body .pop-maker-root .pop-wrap {
   display: flex !important;
   flex-wrap: nowrap !important;
   align-items: stretch !important;
-  gap: 16px !important;
-  padding: 12px 16px !important;
+  gap: 14px !important;
+  padding: 10px 14px !important;
   width: 100% !important;
-  max-width: 1520px !important;
+  max-width: 100% !important;
   margin: 0 auto !important;
   overflow: hidden !important;
 }
 
 body .pop-maker-root .pop-aside {
-  flex: 0 0 400px !important;
-  width: 400px !important;
-  max-width: 42vw !important;
-  min-width: 300px !important;
+  flex: 0 0 clamp(500px, 46vw, 660px) !important;
+  width: clamp(500px, 46vw, 660px) !important;
+  max-width: 52vw !important;
+  min-width: 440px !important;
   height: 100% !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
-  padding-right: 8px !important;
+  padding-right: 10px !important;
   overscroll-behavior: contain !important;
   scrollbar-width: thin !important;
   scrollbar-color: #94a3b8 #e2e8f0 !important;
@@ -4766,14 +4766,14 @@ body .pop-maker-root .pop-fieldset {
   background: #ffffff !important;
   border: 1px solid #c9ccd6 !important;
   border-radius: 8px !important;
-  padding: 12px !important;
-  margin: 0 0 12px !important;
+  padding: 14px !important;
+  margin: 0 0 14px !important;
   color: #14161c !important;
   box-shadow: none !important;
 }
 
 body .pop-maker-root h1 {
-  font-size: 18px !important;
+  font-size: 20px !important;
   font-weight: 900 !important;
   margin: 0 0 4px !important;
   color: #14161c !important;
@@ -4781,19 +4781,19 @@ body .pop-maker-root h1 {
 
 body .pop-maker-root h2,
 body .pop-maker-root legend {
-  font-size: 14px !important;
-  font-weight: 700 !important;
-  margin: 0 0 6px !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  margin: 0 0 8px !important;
   color: #14161c !important;
   padding: 0 4px !important;
 }
 
 body .pop-maker-root label {
   display: block !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  color: #5b6070 !important;
-  margin: 8px 0 2px !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  margin: 10px 0 4px !important;
   padding: 0 !important;
   background: transparent !important;
   border: none !important;
@@ -4805,10 +4805,10 @@ body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .them
   display: inline-flex !important;
   align-items: center !important;
   gap: 8px !important;
-  font-size: 13.5px !important;
+  font-size: 14.5px !important;
   font-weight: 800 !important;
   margin-top: 10px !important;
-  padding: 7px 12px !important;
+  padding: 8px 13px !important;
   border-radius: 8px !important;
   background: #f1f5f9 !important;
   border: 2px solid #94a3b8 !important;
@@ -4848,7 +4848,7 @@ body .pop-maker-root input:not([type="checkbox"]):not([type="file"]):not([type="
 body .pop-maker-root select,
 body .pop-maker-root textarea {
   font: inherit !important;
-  font-size: 14px !important;
+  font-size: 15.5px !important;
   font-weight: 500 !important;
   width: 100% !important;
   height: auto !important;
@@ -4858,7 +4858,7 @@ body .pop-maker-root textarea {
   background-image: none !important;
   color: #14161c !important;
   caret-color: #14161c !important;
-  padding: 8px !important;
+  padding: 9px 10px !important;
   box-shadow: none !important;
   color-scheme: light !important;
   appearance: auto !important;
@@ -4877,18 +4877,18 @@ body .pop-maker-root input[type="color"] {
 
 body .pop-maker-root input[type="file"] {
   width: 100% !important;
-  font-size: 13px !important;
+  font-size: 14px !important;
   color: #14161c !important;
   background: #ffffff !important;
   border: 1px solid #c9ccd6 !important;
   border-radius: 6px !important;
-  padding: 6px !important;
+  padding: 7px 8px !important;
 }
 
 body .pop-maker-root input[type="checkbox"] {
-  width: 16px !important;
-  height: 16px !important;
-  min-width: 16px !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
   margin: 0 !important;
   accent-color: #1428a0 !important;
   cursor: pointer !important;
@@ -4902,13 +4902,13 @@ body .pop-maker-root textarea {
 body .pop-maker-root .pop-btn {
   width: 100% !important;
   font: inherit !important;
-  font-size: 14px !important;
+  font-size: 15.5px !important;
   font-weight: 700 !important;
   background: #1428a0 !important;
   border: 1px solid #1428a0 !important;
   border-radius: 6px !important;
   color: #ffffff !important;
-  padding: 9px !important;
+  padding: 10px 12px !important;
   cursor: pointer !important;
   margin-top: 8px !important;
   box-shadow: none !important;
@@ -4924,8 +4924,8 @@ body .pop-maker-root .pop-drop {
   border-radius: 6px !important;
   text-align: center !important;
   margin-top: 8px !important;
-  padding: 10px 8px !important;
-  font-size: 13px !important;
+  padding: 11px 10px !important;
+  font-size: 14px !important;
   font-weight: 600 !important;
   color: #334155 !important;
   background: #f8fafc !important;
@@ -4938,17 +4938,17 @@ body .pop-maker-root .pop-drop:focus-visible {
 }
 
 body .pop-maker-root .pop-msg {
-  font-size: 12px !important;
+  font-size: 13px !important;
   color: #5b6070 !important;
   margin-top: 6px !important;
   min-height: 1em !important;
-  line-height: 1.4 !important;
+  line-height: 1.48 !important;
 }
 
 body .pop-maker-root .pop-link {
   display: inline-block !important;
   margin-top: 4px !important;
-  font-size: 12px !important;
+  font-size: 13px !important;
   font-weight: 700 !important;
   color: #1428a0 !important;
   text-decoration: underline !important;
@@ -4989,10 +4989,10 @@ body .pop-maker-root .pop-btn-amber,
 body .pop-maker-root .pop-btn-danger,
 body .pop-maker-root .pop-btn-ghost {
   font: inherit !important;
-  font-size: 12.5px !important;
+  font-size: 13.5px !important;
   font-weight: 800 !important;
   border-radius: 6px !important;
-  padding: 7px 8px !important;
+  padding: 8px 10px !important;
   cursor: pointer !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -5047,12 +5047,12 @@ body .pop-maker-root .pop-editing-banner {
   justify-content: space-between !important;
   gap: 8px !important;
   margin-top: 8px !important;
-  padding: 6px 9px !important;
+  padding: 8px 11px !important;
   border-radius: 6px !important;
   background: #fef3c7 !important;
   border: 1px solid #f59e0b !important;
   color: #78350f !important;
-  font-size: 12px !important;
+  font-size: 13px !important;
   font-weight: 800 !important;
 }
 
@@ -5066,9 +5066,9 @@ body .pop-maker-root .pop-tab-bar {
 body .pop-maker-root .pop-tab-btn {
   flex: 1 1 0 !important;
   font: inherit !important;
-  font-size: 12.5px !important;
+  font-size: 13.5px !important;
   font-weight: 800 !important;
-  padding: 7px 6px !important;
+  padding: 8px 8px !important;
   border-radius: 6px !important;
   border: 1px solid #cbd5e1 !important;
   background: #f8fafc !important;

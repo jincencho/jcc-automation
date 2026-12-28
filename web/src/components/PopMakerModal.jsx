@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.17 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.18 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -3839,6 +3839,7 @@ export default function PopMakerModal({
     defaultStaffName ||
     '매니저';
 
+  const asideRef = useRef(null);
   const canvasRef = useRef(null);
   const imagesRef = useRef([null, null, null, null]);
   const origImagesRef = useRef([null, null, null, null]);
@@ -3885,6 +3886,74 @@ export default function PopMakerModal({
       if (monthlyAutoSaveTimerRef.current) clearTimeout(monthlyAutoSaveTimerRef.current);
     };
   }, [onClose]);
+
+  // 좌측 메뉴 부드러운 감속 휠 스크롤 (노트북 마우스 휠 급점프 방지)
+  useEffect(() => {
+    const asideEl = asideRef.current;
+    if (!asideEl) return;
+    let targetTop = asideEl.scrollTop;
+    let rafId = 0;
+
+    const stepAnim = () => {
+      const cur = asideEl.scrollTop;
+      const diff = targetTop - cur;
+      if (Math.abs(diff) < 0.6) {
+        asideEl.scrollTop = targetTop;
+        rafId = 0;
+        return;
+      }
+      asideEl.scrollTop = cur + diff * 0.22;
+      rafId = requestAnimationFrame(stepAnim);
+    };
+
+    const onWheel = (e) => {
+      if (e.ctrlKey) return;
+      // 중첩 스크롤 영역(textarea, 저장목록 등)에 남은 스크롤이 있으면 기본 동작 유지
+      let node = e.target;
+      while (node && node !== asideEl) {
+        if (node.tagName === 'TEXTAREA' || node.classList?.contains('pop-saved-list')) {
+          const canScroll = node.scrollHeight > node.clientHeight + 1;
+          if (
+            canScroll &&
+            ((e.deltaY < 0 && node.scrollTop > 0) ||
+              (e.deltaY > 0 && node.scrollTop + node.clientHeight < node.scrollHeight - 1))
+          ) {
+            return;
+          }
+        }
+        node = node.parentElement;
+      }
+
+      const maxScroll = Math.max(0, asideEl.scrollHeight - asideEl.clientHeight);
+      if (maxScroll <= 0) return;
+
+      e.preventDefault();
+      let raw = e.deltaY;
+      if (e.deltaMode === 1) raw = e.deltaY * 18;
+      else if (e.deltaMode === 2) raw = e.deltaY * asideEl.clientHeight * 0.5;
+
+      const step = Math.abs(raw) >= 48 ? clamp(raw * 0.42, -56, 56) : raw * 0.65;
+      const base = rafId ? targetTop : asideEl.scrollTop;
+      targetTop = clamp(base + step, 0, maxScroll);
+      if (!rafId) {
+        rafId = requestAnimationFrame(stepAnim);
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        targetTop = asideEl.scrollTop;
+      }
+    };
+
+    asideEl.addEventListener('wheel', onWheel, { passive: false });
+    asideEl.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      asideEl.removeEventListener('wheel', onWheel);
+      asideEl.removeEventListener('scroll', onScroll);
+    };
+  }, []);
 
   const loadCloudPops = useCallback(async (silent = true) => {
     setIsSyncingLib(true);
@@ -5399,15 +5468,15 @@ export default function PopMakerModal({
           background: #f8fafc;
           border: 1px solid #cbd5e1;
           border-radius: 9px;
-          padding: 8px;
-          margin-bottom: 8px;
+          padding: 11px;
+          margin-bottom: 10px;
         }
         .pop-ai-card:last-of-type { margin-bottom: 0; }
         .pop-ai-card-title {
-          font-size: 11.5px;
+          font-size: 13.5px;
           font-weight: 900;
           color: #1e1b4b;
-          margin-bottom: 4px;
+          margin-bottom: 6px;
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -5416,20 +5485,20 @@ export default function PopMakerModal({
         .pop-ai-chips {
           display: flex;
           flex-wrap: wrap;
-          gap: 4px;
-          margin-top: 5px;
-          margin-bottom: 6px;
+          gap: 5px;
+          margin-top: 6px;
+          margin-bottom: 8px;
         }
         .pop-ai-chip {
           border: 1px solid #cbd5e1;
           background: #ffffff;
           color: #334155;
-          font-size: 10px;
+          font-size: 12px;
           font-weight: 700;
-          padding: 3px 6px;
+          padding: 4px 9px;
           border-radius: 999px;
           cursor: pointer;
-          line-height: 1.2;
+          line-height: 1.25;
         }
         .pop-ai-chip:hover {
           background: #eef2ff;
@@ -5440,8 +5509,8 @@ export default function PopMakerModal({
           width: 100%;
           border: none;
           border-radius: 7px;
-          padding: 7px 10px;
-          font-size: 11.5px;
+          padding: 9px 12px;
+          font-size: 13.5px;
           font-weight: 800;
           color: #ffffff;
           background: linear-gradient(135deg, #4338ca, #7c3aed);
@@ -5457,33 +5526,33 @@ export default function PopMakerModal({
         }
         .pop-ai-status {
           margin-top: 6px;
-          padding: 6px 8px;
+          padding: 8px 10px;
           border-radius: 7px;
           background: #eef2ff;
           border: 1px solid #c7d2fe;
           color: #312e81;
-          font-size: 11px;
+          font-size: 12.5px;
           font-weight: 700;
-          line-height: 1.38;
+          line-height: 1.42;
         }
         .pop-ai-err {
           margin-top: 6px;
-          padding: 6px 8px;
+          padding: 8px 10px;
           border-radius: 7px;
           background: #fef2f2;
           border: 1px solid #fecaca;
           color: #991b1b;
-          font-size: 11px;
+          font-size: 12.5px;
           font-weight: 700;
-          line-height: 1.38;
+          line-height: 1.42;
           word-break: keep-all;
         }
         .pop-ai-lock-card {
           background: #fffbeb;
           border: 1px solid #fcd34d;
           border-radius: 9px;
-          padding: 9px;
-          margin-bottom: 8px;
+          padding: 11px;
+          margin-bottom: 10px;
         }
         .pop-ai-unlock-bar {
           display: flex;
@@ -5493,9 +5562,9 @@ export default function PopMakerModal({
           background: #ecfdf5;
           border: 1px solid #6ee7b7;
           border-radius: 8px;
-          padding: 6px 8px;
-          margin-bottom: 8px;
-          font-size: 10.5px;
+          padding: 8px 10px;
+          margin-bottom: 10px;
+          font-size: 12.5px;
           font-weight: 800;
           color: #065f46;
         }
@@ -5736,7 +5805,7 @@ export default function PopMakerModal({
       </div>
 
       <div className="pop-wrap">
-        <aside className="pop-aside">
+        <aside ref={asideRef} className="pop-aside">
           <section className="pop-section">
             <h1>삼성스토어 진주 POP</h1>
             <div className="pop-msg">버전 {VERSION}</div>
@@ -5807,7 +5876,7 @@ export default function PopMakerModal({
               <button
                 type="button"
                 className="pop-btn-sub"
-                style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 800, whiteSpace: 'nowrap' }}
+                style={{ padding: '5px 10px', fontSize: '12.5px', fontWeight: 800, whiteSpace: 'nowrap' }}
                 onClick={handleAutoRecommendDesign}
                 title="현재 제품 수·구독/할인율에 맞는 최적 템플릿 자동 추천"
               >
@@ -5815,7 +5884,7 @@ export default function PopMakerModal({
               </button>
             </div>
 
-            <div className="pop-tab-bar" style={{ marginTop: 0, marginBottom: '8px' }}>
+            <div className="pop-tab-bar" style={{ marginTop: 0, marginBottom: '10px' }}>
               {[
                 { id: 'template', label: '⚡ 템플릿' },
                 { id: 'ai', label: '🤖 AI 생성' },
@@ -5826,7 +5895,7 @@ export default function PopMakerModal({
                   key={tb.id}
                   type="button"
                   className={`pop-tab-btn ${studioTab === tb.id ? 'active' : ''}`}
-                  style={{ fontSize: '10.5px', padding: '6px 2px', whiteSpace: 'nowrap' }}
+                  style={{ fontSize: '12.5px', padding: '7px 4px', whiteSpace: 'nowrap' }}
                   onClick={() => setStudioTab(tb.id)}
                 >
                   {tb.label}
@@ -5905,11 +5974,11 @@ export default function PopMakerModal({
                               flex: '0 0 auto'
                             }}
                           />
-                          <span style={{ fontSize: '11px', fontWeight: 900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '13px', fontWeight: 900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {tpl.label}
                           </span>
                         </div>
-                        <span style={{ fontSize: '9.5px', opacity: dt.isLight ? 0.72 : 0.82 }}>{tpl.desc}</span>
+                        <span style={{ fontSize: '11.5px', opacity: dt.isLight ? 0.78 : 0.88 }}>{tpl.desc}</span>
                       </button>
                     );
                   })}
@@ -5993,7 +6062,7 @@ export default function PopMakerModal({
                         type="submit"
                         className="pop-btn-amber"
                         disabled={Boolean(aiBusy)}
-                        style={{ flex: '0 0 auto', padding: '6px 10px', fontSize: '11px', whiteSpace: 'nowrap', marginTop: 0 }}
+                        style={{ flex: '0 0 auto', padding: '7px 12px', fontSize: '12.5px', whiteSpace: 'nowrap', marginTop: 0 }}
                       >
                         {aiBusy === 'auth' ? '확인 중...' : '🔓 잠금 해제'}
                       </button>
@@ -6006,7 +6075,7 @@ export default function PopMakerModal({
                       <button
                         type="button"
                         className="pop-btn-ghost"
-                        style={{ padding: '2px 8px', fontSize: '10px', whiteSpace: 'nowrap' }}
+                        style={{ padding: '4px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}
                         disabled={Boolean(aiBusy)}
                         onClick={handleLockPaidAi}
                       >
@@ -6194,7 +6263,7 @@ export default function PopMakerModal({
                           border: active ? `2px solid ${dt.isLight ? '#0f172a' : dt.accent}` : '1px solid #cbd5e1',
                           background: `linear-gradient(135deg, ${dt.top}, ${dt.mid})`,
                           color: dt.isLight ? '#0f172a' : '#ffffff',
-                          fontSize: '11px',
+                          fontSize: '13px',
                           fontWeight: 800,
                           cursor: 'pointer'
                         }}
@@ -6215,8 +6284,8 @@ export default function PopMakerModal({
                   })}
                 </div>
 
-                <label style={{ marginTop: '9px' }}>제품 배치 엔진 (6종)</label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px', marginTop: '4px' }}>
+                <label style={{ marginTop: '10px' }}>제품 배치 엔진 (6종)</label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginTop: '5px' }}>
                   {POP_LAYOUT_MODES.map((lm) => {
                     const active = layoutMode === lm.id;
                     return (
@@ -6230,8 +6299,8 @@ export default function PopMakerModal({
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '6px',
-                          padding: '5px 7px',
+                          gap: '7px',
+                          padding: '7px 9px',
                           borderRadius: '7px',
                           border: active ? '2px solid #1428a0' : '1px solid #cbd5e1',
                           background: active ? '#eef2ff' : '#f8fafc',
@@ -6242,8 +6311,8 @@ export default function PopMakerModal({
                       >
                         <LayoutWireframeIcon mode={lm.id} active={active} />
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '11px', fontWeight: 800, whiteSpace: 'nowrap' }}>{lm.label}</div>
-                          <div style={{ fontSize: '9px', color: active ? '#3730a3' : '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <div style={{ fontSize: '13px', fontWeight: 800, whiteSpace: 'nowrap' }}>{lm.label}</div>
+                          <div style={{ fontSize: '11px', color: active ? '#3730a3' : '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {lm.desc}
                           </div>
                         </div>
@@ -6544,9 +6613,9 @@ export default function PopMakerModal({
                               persistThemeBg({ promoLogoMode: md.id, promoLogoOffsetX: 0, promoLogoOffsetY: 0 });
                             }}
                             style={{
-                              padding: '5px 2px',
+                              padding: '6px 4px',
                               borderRadius: '6px',
-                              fontSize: '10px',
+                              fontSize: '12px',
                               fontWeight: 800,
                               border: active ? '1.5px solid #1428a0' : '1px solid #cbd5e1',
                               background: active ? '#1428a0' : disabled ? '#f1f5f9' : '#ffffff',
@@ -6563,12 +6632,12 @@ export default function PopMakerModal({
 
                     {promoLogoMode !== 'none' && (
                       <>
-                        <div style={{ fontSize: '10px', color: '#4338ca', fontWeight: 700, marginTop: '2px' }}>
+                        <div style={{ fontSize: '12px', color: '#4338ca', fontWeight: 700, marginTop: '4px' }}>
                           💡 미리보기에서 로고를 마우스로 직접 끌어 이동할 수 있습니다.
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                           <div>
-                            <label htmlFor="pop-logo-ox" style={{ marginTop: 0, fontSize: '10px' }}>
+                            <label htmlFor="pop-logo-ox" style={{ marginTop: 0, fontSize: '12px' }}>
                               좌우 (X): {promoLogoOffsetX}mm
                             </label>
                             <input
@@ -6587,7 +6656,7 @@ export default function PopMakerModal({
                             />
                           </div>
                           <div>
-                            <label htmlFor="pop-logo-oy" style={{ marginTop: 0, fontSize: '10px' }}>
+                            <label htmlFor="pop-logo-oy" style={{ marginTop: 0, fontSize: '12px' }}>
                               상하 (Y): {promoLogoOffsetY}mm
                             </label>
                             <input
@@ -6610,7 +6679,7 @@ export default function PopMakerModal({
                           <button
                             type="button"
                             className="pop-btn-ghost"
-                            style={{ width: '100%', padding: '4px 8px', fontSize: '10px' }}
+                            style={{ width: '100%', padding: '6px 10px', fontSize: '12px' }}
                             onClick={() => {
                               setPromoLogoOffsetX(0);
                               setPromoLogoOffsetY(0);
@@ -6625,15 +6694,15 @@ export default function PopMakerModal({
 
                     {promoLogoMode !== 'none' && (
                       <>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '2px' }}>
-                          <label htmlFor="pop-logo-scale" style={{ margin: 0, fontSize: '10.5px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '4px' }}>
+                          <label htmlFor="pop-logo-scale" style={{ margin: 0, fontSize: '12.5px' }}>
                             로고 크기: {promoLogoScale}%
                           </label>
                           {promoLogoScale !== 100 && (
                             <button
                               type="button"
                               className="pop-btn-ghost"
-                              style={{ padding: '1px 6px', fontSize: '9.5px' }}
+                              style={{ padding: '2px 8px', fontSize: '11.5px' }}
                               onClick={() => {
                                 setPromoLogoScale(100);
                                 persistThemeBg({ promoLogoScale: 100 });
@@ -6661,7 +6730,7 @@ export default function PopMakerModal({
                     )}
 
                     {promoLogoImgRef.current && (
-                      <label className="pop-care-check" style={{ marginTop: '2px', fontSize: '10.5px', padding: '4px 8px' }}>
+                      <label className="pop-care-check" style={{ marginTop: '4px', fontSize: '12.5px', padding: '6px 10px' }}>
                         <input
                           type="checkbox"
                           checked={promoLogoCutout}
@@ -6676,7 +6745,7 @@ export default function PopMakerModal({
                         <button
                           type="button"
                           className="pop-btn-sub"
-                          style={{ width: '100%', padding: '5px 8px', fontSize: '10.5px', fontWeight: 800 }}
+                          style={{ width: '100%', padding: '7px 10px', fontSize: '12.5px', fontWeight: 800 }}
                           onClick={async () => {
                             const dt =
                               POP_DESIGN_THEMES.find((d) => d.id === promoExtractInfo.recommendedTheme) ||
@@ -6794,7 +6863,7 @@ export default function PopMakerModal({
                       <button
                         type="button"
                         className="pop-btn-ai"
-                        style={{ flex: '1 1 auto', padding: '5px 8px', fontSize: '10.5px' }}
+                        style={{ flex: '1 1 auto', padding: '7px 10px', fontSize: '12.5px' }}
                         disabled={Boolean(aiBusy)}
                         onClick={() => {
                           setStudioTab('ai');
@@ -6807,7 +6876,7 @@ export default function PopMakerModal({
                       <button
                         type="button"
                         className="pop-btn-ghost"
-                        style={{ flex: '1 1 auto', padding: '5px 8px', fontSize: '10.5px' }}
+                        style={{ flex: '1 1 auto', padding: '7px 10px', fontSize: '12.5px' }}
                         disabled={Boolean(aiBusy)}
                         onClick={() => promptPaidAiUnlock(i)}
                       >
@@ -6818,7 +6887,7 @@ export default function PopMakerModal({
                       <button
                         type="button"
                         className="pop-btn-ghost"
-                        style={{ flex: '0 0 auto', padding: '5px 8px', fontSize: '10.5px', whiteSpace: 'nowrap' }}
+                        style={{ flex: '0 0 auto', padding: '7px 10px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
                         disabled={Boolean(aiBusy)}
                         onClick={() => handleRestoreOriginalImage(i)}
                       >
@@ -6897,14 +6966,14 @@ export default function PopMakerModal({
             />
             {t.gen > 0 && t.subs > 0 && (
               <div style={{ marginTop: '8px', marginBottom: '4px' }}>
-                <div style={{ fontSize: '11px', fontWeight: 800, color: '#1428a0', marginBottom: '4px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: '#1428a0', marginBottom: '5px' }}>
                   혼합구매(일반+구독) 금액 입력 기준
                 </div>
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <button
                     type="button"
                     className={mixPriceMode === 'separate' ? 'pop-btn-blue' : 'pop-btn-ghost'}
-                    style={{ flex: 1, padding: '6px 8px', fontSize: '11px', marginTop: 0 }}
+                    style={{ flex: 1, padding: '8px 10px', fontSize: '13px', marginTop: 0 }}
                     onClick={() => setMixPriceMode('separate')}
                   >
                     일반 + 구독 자동 합산
@@ -6912,7 +6981,7 @@ export default function PopMakerModal({
                   <button
                     type="button"
                     className={mixPriceMode === 'combined' ? 'pop-btn-blue' : 'pop-btn-ghost'}
-                    style={{ flex: 1, padding: '6px 8px', fontSize: '11px', marginTop: 0 }}
+                    style={{ flex: 1, padding: '8px 10px', fontSize: '13px', marginTop: 0 }}
                     onClick={() => setMixPriceMode('combined')}
                   >
                     합산 금액 직접 입력
