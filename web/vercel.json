@@ -1,6 +1,11 @@
 {
   "buildCommand": "npm install && npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/pop-ai.js": {
+      "maxDuration": 60
+    }
+  },
   "headers": [
     {
       "source": "/ota-(.*)",

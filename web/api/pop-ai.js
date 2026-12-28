@@ -1,0 +1,406 @@
+import { GoogleGenAI } from '@google/genai';
+
+export const config = {
+  maxDuration: 60,
+  api: {
+    bodyParser: {
+      sizeLimit: '8mb'
+    }
+  }
+};
+
+const TEXT_MODEL = 'gemini-helium';
+const IMAGE_MODELS = ['gemini-nano-banana-2.1', 'gemini-3.1-flash-lite-image'];
+
+const THEME_ART_DIRECTIONS = {
+  classic:
+    'deep Samsung royal navy blue gradient (#0b1438 to #14225a), subtle satin silk waves, refined warm champagne gold light accents (#e3c27a), premium Korean electronics flagship mood',
+  luxury:
+    'warm ivory champagne marble and soft cream architectural plaster (#faf7f2 to #ece2d2), delicate brushed brass gold geometric light rays (#b89352), Galleria department store VIP invitation aesthetic',
+  tech:
+    'ultra-dark obsidian midnight navy (#050a18 to #0b1936), subtle cyan-blue holographic glass refraction and soft volumetric neon rim lighting (#38bdf8), futuristic AI home appliance studio mood',
+  sale:
+    'dramatic rich crimson and ruby red gradient (#8f0a17 to #c4161c), subtle glowing warm gold radial burst bokeh and festive energy ribbons (#fde047), high-impact department store grand sale poster backdrop',
+  wedding_editorial:
+    'romantic deep plum and velvet burgundy background (#261124 to #481f42), delicate rose-gold champagne bokeh petals and airy translucent silk drapery (#f2c6c2), upscale bridal wedding lookbook editorial mood',
+  minimal:
+    'clean pure gallery white and soft cool slate mist gradient (#f8fafc to #e2e8f0), minimalist architectural daylight shadow play, subtle cobalt blue accent shimmer (#1428a0), contemporary Scandinavian design studio mood'
+};
+
+const ROOM_STYLE_PROMPTS = {
+  living:
+    'modern luxury Korean apartment living room, warm oak herringbone wood floor, soft natural daylight through sheer linen curtains, neutral travertine stone wall, understated sculptural sofa in background',
+  kitchen:
+    'upscale contemporary Korean luxury kitchen, seamless matte warm-beige and walnut cabinetry, honed calacatta marble countertop and island, soft architectural recessed lighting',
+  dressroom:
+    'five-star boutique hotel walk-in dressing room, fluted glass wardrobe doors, warm ambient LED strip lighting, soft pale stone flooring, calm tailored luxury atmosphere',
+  showroom:
+    'high-end Galleria department store VIP appliance showroom podium, subtle honed limestone pedestal and smooth architectural curved backdrop, dramatic gallery spotlighting and gentle floor reflection',
+  minimal_room:
+    'bright minimalist white newlywed Korean apartment interior, airy warm daylight, clean matte plaster walls, light birch wood accents, crisp serene editorial styling'
+};
+
+const TONE_INSTRUCTIONS = {
+  premium: '고급스럽고 절제된 백화점 VIP DM 톤 (신뢰감, 품격, 핵심 혜택 강조)',
+  impact: '시선을 단번에 사로잡는 특가 전단 톤 (할인·혜택 임팩트, 직관적이고 경쾌한 문구)',
+  subscription: 'AI 구독·케어 서비스의 합리성과 편안함을 강조하는 스마트 라이프 톤',
+  wedding: '결혼·혼수·신규 입주 고객의 설렘과 공간 완성을 강조하는 로맨틱·에디토리얼 톤'
+};
+
+function setCorsHeaders(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Cache-Control', 'no-store');
+}
+
+function parseJsonBody(req) {
+  if (!req.body) return {};
+  if (typeof req.body === 'string') {
+    return JSON.parse(req.body);
+  }
+  return req.body;
+}
+
+function formatWon(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v) || v <= 0) return '';
+  return `${Math.round(v).toLocaleString('ko-KR')}원`;
+}
+
+function extractImageFromInteraction(interaction) {
+  if (interaction?.output_image?.data) {
+    return {
+      data: interaction.output_image.data,
+      mimeType: interaction.output_image.mime_type || 'image/jpeg'
+    };
+  }
+  for (const step of interaction?.steps || []) {
+    if (step?.type !== 'model_output') continue;
+    for (const item of step?.content || []) {
+      if (item?.type === 'image' && item?.data) {
+        return {
+          data: item.data,
+          mimeType: item.mime_type || 'image/jpeg'
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function isModelUnavailableError(err) {
+  const status = Number(err?.status || err?.code || 0);
+  const msg = String(err?.message || err || '').toLowerCase();
+  if (status === 404) return true;
+  if (
+    msg.includes('model') &&
+    (msg.includes('not found') || msg.includes('not supported') || msg.includes('unavailable') || msg.includes('does not exist'))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+async function createImageInteraction(ai, params) {
+  let lastErr = null;
+  for (const model of IMAGE_MODELS) {
+    try {
+      const interaction = await ai.interactions.create({
+        model,
+        store: false,
+        ...params
+      });
+      const extracted = extractImageFromInteraction(interaction);
+      if (extracted?.data) {
+        return { ...extracted, modelUsed: model };
+      }
+      lastErr = new Error('AI가 이미지를 반환하지 않았습니다. 다른 키워드로 다시 시도해 주세요.');
+    } catch (err) {
+      lastErr = err;
+      if (isModelUnavailableError(err)) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr || new Error('이미지 생성 모델을 호출할 수 없습니다.');
+}
+
+function parseJsonSafe(rawText) {
+  const cleaned = String(rawText || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(cleaned);
+}
+
+function mapErrorToKorean(err) {
+  const status = Number(err?.status || err?.code || 0);
+  const msg = String(err?.message || err || '');
+  const lower = msg.toLowerCase();
+
+  if (status === 429 || lower.includes('quota') || lower.includes('rate limit') || lower.includes('resource_exhausted')) {
+    return {
+      status: 429,
+      error: 'AI 호출 한도(쿼터)에 도달했습니다. 잠시 후 다시 시도하거나 Google AI Studio 결제/한도를 확인해 주세요.',
+      code: 'RATE_LIMITED'
+    };
+  }
+  if (status === 401 || status === 403 || lower.includes('api key not valid') || lower.includes('invalid api key') || lower.includes('permission_denied')) {
+    return {
+      status: 403,
+      error: 'GEMINI_API_KEY가 유효하지 않거나 해당 모델 권한이 없습니다. Vercel 환경 변수의 API 키를 확인해 주세요.',
+      code: 'INVALID_API_KEY'
+    };
+  }
+  if (lower.includes('timeout') || lower.includes('timed out') || lower.includes('abort')) {
+    return {
+      status: 504,
+      error: 'AI 생성 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.',
+      code: 'TIMEOUT'
+    };
+  }
+  if (lower.includes('safety') || lower.includes('prohibited') || lower.includes('blocked')) {
+    return {
+      status: 400,
+      error: '안전 정책으로 인해 요청을 처리하지 못했습니다. 다른 표현이나 이미지로 다시 시도해 주세요.',
+      code: 'SAFETY_BLOCKED'
+    };
+  }
+  return {
+    status: status >= 400 && status < 600 ? status : 500,
+    error: `AI 처리 중 오류가 발생했습니다: ${msg.slice(0, 180)}`,
+    code: 'AI_ERROR'
+  };
+}
+
+async function handleCopyAction(ai, body) {
+  const count = Math.min(4, Math.max(1, Number(body.count) || 1));
+  const rawItems = Array.isArray(body.items) ? body.items.slice(0, count) : [];
+  const itemLines = rawItems
+    .map((it, idx) => {
+      const parts = [`${idx + 1}. ${it.name || '삼성 가전'}`];
+      if (it.model) parts.push(`(모델: ${String(it.model).toUpperCase()})`);
+      if (Number(it.qty) > 1) parts.push(`x ${Number(it.qty)}대`);
+      if (it.was) parts.push(`정상가 ${formatWon(it.was)}`);
+      parts.push(it.sub ? 'AI 구독' : '일반구매');
+      if (it.sub && it.fee) parts.push(`월 ${formatWon(it.fee)}${it.months ? `/${it.months}개월` : ''}`);
+      return parts.join(' ');
+    })
+    .join('\n');
+
+  const summary = body.summary && typeof body.summary === 'object' ? body.summary : {};
+  const summaryLines = [];
+  if (summary.sum) summaryLines.push(`일반구매 정상가 합계: ${formatWon(summary.sum)}`);
+  if (summary.pkg) summaryLines.push(`일반구매 패키지 금액: ${formatWon(summary.pkg)}`);
+  if (summary.save) summaryLines.push(`일반구매 혜택 금액: ${formatWon(summary.save)}${summary.pct ? ` (${summary.pct}% 할인)` : ''}`);
+  if (summary.subSum) summaryLines.push(`구독 정상가 합계: ${formatWon(summary.subSum)}`);
+  if (summary.displayMonth) summaryLines.push(`구독 체감 월 납부액: ${formatWon(summary.displayMonth)}`);
+  if (summary.effectiveMonths) summaryLines.push(`구독 약정 기간: ${summary.effectiveMonths}개월`);
+  if (summary.cardMonthly) summaryLines.push(`제휴카드 월 청구할인: ${formatWon(summary.cardMonthly)}`);
+  if (summary.subSaveFinal) summaryLines.push(`구독 총 혜택(정상가 대비): ${formatWon(summary.subSaveFinal)}${summary.subPctFinal ? ` (${summary.subPctFinal}%↓)` : ''}`);
+  if (body.pkgCash) summaryLines.push(`일반구매 캐시백: ${formatWon(body.pkgCash)}`);
+  if (body.subCash) summaryLines.push(`구독 캐시백: ${formatWon(body.subCash)}`);
+
+  const toneText = TONE_INSTRUCTIONS[body.tone] || TONE_INSTRUCTIONS.premium;
+
+  const userPrompt = [
+    `매장: 삼성스토어 진주 / 갤러리아 진주`,
+    `행사 월: ${body.month || '이번 달'}`,
+    `행사 기간: ${body.period || '행사 기간 내'}`,
+    `현재 패키지명: ${body.pkgName || '(미입력)'}`,
+    `디자인 테마: ${body.designTheme || 'classic'}`,
+    `요청 톤앤매너: ${toneText}`,
+    ``,
+    `[구성 제품]`,
+    itemLines || '(제품 정보 없음)',
+    ``,
+    `[계산된 금액 및 혜택 정보]`,
+    summaryLines.length ? summaryLines.join('\n') : '(금액 정보 없음)',
+    ``,
+    `위 실제 데이터만 근거로 A3 인쇄용 POP에 들어갈 짧은 한국어 홍보 문구를 JSON으로 작성해 주세요. 제공되지 않은 할인율·금액·사은품은 절대 지어내지 마세요.`
+  ].join('\n');
+
+  const interaction = await ai.interactions.create({
+    model: TEXT_MODEL,
+    store: false,
+    system_instruction:
+      '당신은 삼성스토어 진주 및 갤러리아 백화점 가전 매장의 수석 리테일 카피라이터입니다. A3 POP 인쇄물에서 멀리서도 한눈에 읽히는 간결하고 고급스러운 한국어 문구만 작성합니다. 과장광고나 입력되지 않은 금액·할인율·사은품 창작을 금지하며, JSON 스키마를 정확히 따릅니다.',
+    input: userPrompt,
+    response_format: {
+      type: 'text',
+      mime_type: 'application/json',
+      schema: {
+        type: 'object',
+        properties: {
+          headline: { type: 'string', description: 'A3 POP 큰 제목 (공백 포함 10~18자, 느낌표 남발 금지)' },
+          subcopy: { type: 'string', description: 'A3 POP 부제 (공백 포함 14~28자)' },
+          benefits: {
+            type: 'array',
+            items: { type: 'string' },
+            description: '이달의 핵심 혜택 문구 2~3줄 (각 26자 이내, 글머리 기호 없이 텍스트만)'
+          },
+          pkgName: { type: 'string', description: '추천 패키지 이름 (8~16자)' }
+        },
+        required: ['headline', 'subcopy', 'benefits', 'pkgName']
+      }
+    }
+  });
+
+  const parsed = parseJsonSafe(interaction.output_text);
+  const headline = String(parsed?.headline || '').trim();
+  const subcopy = String(parsed?.subcopy || '').trim();
+  const benefits = Array.isArray(parsed?.benefits)
+    ? parsed.benefits.map((b) => String(b || '').replace(/^[•·\-★◆*]\s*/, '').trim()).filter(Boolean).slice(0, 3)
+    : [];
+  const pkgName = String(parsed?.pkgName || '').trim();
+
+  if (!headline || !subcopy || !benefits.length) {
+    throw new Error('AI 카피 응답 형식이 불완전합니다. 다시 시도해 주세요.');
+  }
+
+  return {
+    success: true,
+    headline,
+    subcopy,
+    benefits,
+    pkgName,
+    modelUsed: TEXT_MODEL
+  };
+}
+
+async function handleBackgroundAction(ai, body) {
+  const keyword = String(body.prompt || '').trim() || '갤러리아 프리미엄 가전 프로모션';
+  const themeMood = THEME_ART_DIRECTIONS[body.designTheme] || THEME_ART_DIRECTIONS.classic;
+  const monthText = String(body.month || '').trim();
+
+  const fullPrompt = [
+    `Create an ultra-clean, high-resolution vertical A3 luxury department store promotional poster background image inspired by: "${keyword}".`,
+    monthText ? `Seasonal subtle ambiance hint (do NOT draw any text or dates): ${monthText}.` : '',
+    `Color and material mood harmony: ${themeMood}.`,
+    `Composition rules: uncluttered open center area suitable for overlaying product cards and typography, softer subtle gradients toward the lower half, rich tasteful lighting vignette around the outer frame, refined luxury retail art direction.`,
+    `Strict exclusions: NO text, NO letters, NO Korean or English characters, NO numbers, NO logos, NO brand marks, NO watermarks, NO badges, NO borders, NO human faces, NO home appliances, NO electronics.`
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const img = await createImageInteraction(ai, {
+    input: fullPrompt,
+    response_format: {
+      type: 'image',
+      aspect_ratio: '3:4',
+      image_size: '1K'
+    }
+  });
+
+  return {
+    success: true,
+    dataUrl: `data:${img.mimeType};base64,${img.data}`,
+    mimeType: img.mimeType,
+    modelUsed: img.modelUsed
+  };
+}
+
+async function handleShowroomAction(ai, body) {
+  const imageDataUrl = String(body.imageDataUrl || '');
+  const match = imageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!match) {
+    const err = new Error('변환할 제품 이미지 데이터가 올바르지 않습니다.');
+    err.status = 400;
+    throw err;
+  }
+
+  const inputMime = match[1];
+  const inputBase64 = match[2];
+  const roomPrompt = ROOM_STYLE_PROMPTS[body.roomStyle] || ROOM_STYLE_PROMPTS.living;
+  const productLabel = [body.productName, body.productModel ? String(body.productModel).toUpperCase() : '']
+    .filter(Boolean)
+    .join(' ');
+  const extra = String(body.customPrompt || '').trim();
+
+  const fullPrompt = [
+    `Commercial interior product photography edit.`,
+    `Take the exact home appliance shown in the provided product photo${productLabel ? ` (${productLabel})` : ''} and place it naturally into a ${roomPrompt}.`,
+    extra ? `Additional styling note: ${extra}.` : '',
+    `Preserve the EXACT appliance design faithfully: keep its original silhouette, proportions, colors, surface finish, handles, doors, screens, speaker grilles, and buttons unchanged.`,
+    `Make the appliance the crisp hero subject occupying roughly 65 to 75 percent of the square frame, grounded realistically with natural contact shadows, soft ambient reflections, and matching warm-neutral commercial daylight.`,
+    `Strict exclusions: NO text, NO captions, NO price tags, NO added logos, NO watermarks, NO collage frames, NO duplicate appliances.`
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const img = await createImageInteraction(ai, {
+    input: [
+      { type: 'text', text: fullPrompt },
+      { type: 'image', data: inputBase64, mime_type: inputMime }
+    ],
+    response_format: {
+      type: 'image',
+      aspect_ratio: '1:1',
+      image_size: '1K'
+    }
+  });
+
+  return {
+    success: true,
+    dataUrl: `data:${img.mimeType};base64,${img.data}`,
+    mimeType: img.mimeType,
+    modelUsed: img.modelUsed
+  };
+}
+
+export default async function handler(req, res) {
+  setCorsHeaders(res);
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'POST 요청만 지원합니다.', code: 'METHOD_NOT_ALLOWED' });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({
+      error:
+        '서버에 GEMINI_API_KEY가 아직 설정되지 않았습니다. Vercel 프로젝트(jcc-band) Settings → Environment Variables에 GEMINI_API_KEY를 추가한 뒤 재배포해 주세요.',
+      code: 'MISSING_API_KEY'
+    });
+  }
+
+  let body;
+  try {
+    body = parseJsonBody(req);
+  } catch (_) {
+    return res.status(400).json({ error: '요청 JSON 형식이 올바르지 않습니다.', code: 'INVALID_JSON' });
+  }
+
+  const action = String(body?.action || '').trim();
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { timeout: 55_000 }
+  });
+
+  try {
+    let result;
+    if (action === 'copy') {
+      result = await handleCopyAction(ai, body);
+    } else if (action === 'background') {
+      result = await handleBackgroundAction(ai, body);
+    } else if (action === 'showroom') {
+      result = await handleShowroomAction(ai, body);
+    } else {
+      return res.status(400).json({
+        error: `지원하지 않는 AI 작업입니다: ${action || '(빈 값)'}`,
+        code: 'INVALID_ACTION'
+      });
+    }
+    return res.status(200).json(result);
+  } catch (err) {
+    const mapped = mapErrorToKorean(err);
+    console.error('[pop-ai]', action, mapped.code, String(err?.message || '').slice(0, 200));
+    return res.status(mapped.status).json({ error: mapped.error, code: mapped.code });
+  }
+}
