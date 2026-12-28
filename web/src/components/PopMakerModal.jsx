@@ -3850,6 +3850,154 @@ function calcBenefitSummary(t, { pkgCash = '', subCash = '', mixPriceMode = 'sep
   };
 }
 
+function cutoutInnerHolesOnTransparent(d, origD, dw, dh) {
+  const total = dw * dh;
+  const visited = new Uint8Array(total);
+  for (let p = 0; p < total; p += 1) {
+    if (origD[p * 4 + 3] < 40) visited[p] = 1;
+  }
+
+  const lumAt = (idx) => 0.299 * origD[idx] + 0.587 * origD[idx + 1] + 0.114 * origD[idx + 2];
+  const satAt = (idx) => {
+    const r = origD[idx];
+    const g = origD[idx + 1];
+    const b = origD[idx + 2];
+    return Math.max(r, g, b) - Math.min(r, g, b);
+  };
+
+  const holeChecked = new Uint8Array(total);
+  const hQueue = new Int32Array(total);
+  const minHolePixels = Math.max(20, Math.round(total * 0.00035));
+  const maxHolePixels = total * 0.25;
+  let removedHoles = 0;
+
+  for (let y = 0; y < dh; y += 1) {
+    for (let x = 0; x < dw; x += 1) {
+      const p = y * dw + x;
+      if (visited[p] || holeChecked[p]) continue;
+      const pIdx = p * 4;
+      if (lumAt(pIdx) < 222 || satAt(pIdx) > 28) continue;
+
+      let hHead = 0;
+      let hTail = 0;
+      holeChecked[p] = 1;
+      hQueue[hTail++] = p;
+      let minX = x;
+      let maxX = x;
+      let minY = y;
+      let maxY = y;
+      let touchesTransparent = false;
+      let perim = 0;
+      let brightCoreCount = 0;
+
+      while (hHead < hTail) {
+        const cp = hQueue[hHead++];
+        const cx = cp % dw;
+        const cy = (cp - cx) / dw;
+        const cIdx = cp * 4;
+        if (cx < minX) minX = cx;
+        if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy;
+        if (cy > maxY) maxY = cy;
+        if (lumAt(cIdx) >= 232 && satAt(cIdx) <= 24) brightCoreCount += 1;
+
+        let isEdge = false;
+        const nbs = [
+          cx > 0 ? cp - 1 : -1,
+          cx < dw - 1 ? cp + 1 : -1,
+          cy > 0 ? cp - dw : -1,
+          cy < dh - 1 ? cp + dw : -1
+        ];
+        for (let k = 0; k < 4; k += 1) {
+          const np = nbs[k];
+          if (np < 0 || origD[np * 4 + 3] < 40) {
+            touchesTransparent = true;
+            isEdge = true;
+            continue;
+          }
+          const nIdx = np * 4;
+          if (lumAt(nIdx) >= 216 && satAt(nIdx) <= 32) {
+            if (!holeChecked[np]) {
+              holeChecked[np] = 1;
+              hQueue[hTail++] = np;
+            }
+          } else {
+            isEdge = true;
+          }
+        }
+        if (isEdge) perim += 1;
+      }
+
+      if (touchesTransparent) continue;
+      if (hTail < minHolePixels || hTail > maxHolePixels) continue;
+      if (brightCoreCount < Math.max(6, Math.round(hTail * 0.35))) continue;
+
+      const bw = maxX - minX + 1;
+      const bh = maxY - minY + 1;
+      const solidity = hTail / Math.max(1, bw * bh);
+      const interior = hTail - perim;
+
+      // ㅁ/ㅇ/ㅍ 등 닫힌 글자 속 구멍만 제거하고, 클로버 속 '주'·'년' 같은 얇고 가지가 많은 흰 글씨는 보호
+      if (solidity < 0.60) continue;
+      if (interior < 3 && !(solidity >= 0.85 && Math.min(bw, bh) >= 2)) continue;
+
+      removedHoles += 1;
+      for (let i = 0; i < hTail; i += 1) {
+        const cp = hQueue[i];
+        visited[cp] = 1;
+        d[cp * 4 + 3] = 0;
+      }
+
+      // 1px 8방향 안티앨리어싱 페더링
+      for (let i = 0; i < hTail; i += 1) {
+        const cp = hQueue[i];
+        const cx = cp % dw;
+        const cy = (cp - cx) / dw;
+        for (let dy = -1; dy <= 1; dy += 1) {
+          const ny = cy + dy;
+          if (ny < 0 || ny >= dh) continue;
+          for (let dx = -1; dx <= 1; dx += 1) {
+            if (dx === 0 && dy === 0) continue;
+            const nx = cx + dx;
+            if (nx < 0 || nx >= dw) continue;
+            const np = ny * dw + nx;
+            if (visited[np] || d[np * 4 + 3] <= 0) continue;
+            const nIdx = np * 4;
+            const nLum = lumAt(nIdx);
+            const nSat = satAt(nIdx);
+            if (nLum >= 185 && nSat <= 46) {
+              const f = Math.min(1, Math.max(0, (245 - nLum) / 60));
+              d[nIdx + 3] = Math.min(d[nIdx + 3], Math.round(origD[nIdx + 3] * f));
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (removedHoles === 0) {
+    return { applied: false, opaqueCount: 0, minX: 0, minY: 0, maxX: 0, maxY: 0, holesRemoved: 0 };
+  }
+
+  let opaqueCount = 0;
+  let minX = dw;
+  let minY = dh;
+  let maxX = 0;
+  let maxY = 0;
+  for (let y = 0; y < dh; y += 1) {
+    for (let x = 0; x < dw; x += 1) {
+      if (d[(y * dw + x) * 4 + 3] > 30) {
+        opaqueCount += 1;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  return { applied: true, opaqueCount, minX, minY, maxX, maxY, holesRemoved: removedHoles };
+}
+
 function cutoutLogoImageData(d, dw, dh) {
   const origD = new Uint8ClampedArray(d);
   const distRgb = (r1, g1, b1, r2, g2, b2) => {
@@ -3884,7 +4032,11 @@ function cutoutLogoImageData(d, dw, dh) {
     gs.push(origD[idx + 1]);
     bs.push(origD[idx + 2]);
   }
-  if (transparentEdge > samples.length * 0.4 || rs.length < 4) {
+  if (transparentEdge > samples.length * 0.4) {
+    // 이미 외곽이 투명한 기존 로고 PNG: 내부에 남은 ㅇ·ㅁ·ㅍ 흰 구멍만 정밀 보정
+    return cutoutInnerHolesOnTransparent(d, origD, dw, dh);
+  }
+  if (rs.length < 4) {
     return { applied: false, opaqueCount: 0, minX: 0, minY: 0, maxX: 0, maxY: 0 };
   }
   rs.sort((a, b) => a - b);
@@ -4040,6 +4192,9 @@ function cutoutLogoImageData(d, dw, dh) {
   };
 
   // Pass 2: 닫힌 내부 구멍(ㅇ, ㅁ, ㅂ, ㅎ, ㅍ, O, 0, A, B, D, P, R, 8 등) 배경 제거 + 1px 8방향 페더링
+  const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+  const bgSat = Math.max(bgR, bgG, bgB) - Math.min(bgR, bgG, bgB);
+  const isWhiteBackdrop = bgLum >= 225 && bgSat <= 28;
   const holeChecked = new Uint8Array(dw * dh);
   const maxHolePixels = dw * dh * 0.35;
   const hQueue = new Int32Array(dw * dh);
@@ -4057,11 +4212,19 @@ function cutoutLogoImageData(d, dw, dh) {
       hQueue[hTail++] = p;
       let minDist = startDist;
       let sumDist = startDist;
+      let hMinX = x;
+      let hMaxX = x;
+      let hMinY = y;
+      let hMaxY = y;
 
       while (hHead < hTail) {
         const cp = hQueue[hHead++];
         const cx = cp % dw;
         const cy = (cp - cx) / dw;
+        if (cx < hMinX) hMinX = cx;
+        if (cx > hMaxX) hMaxX = cx;
+        if (cy < hMinY) hMinY = cy;
+        if (cy > hMaxY) hMaxY = cy;
         const checkNeighbor = (nx, ny) => {
           const np = ny * dw + nx;
           if (visited[np] || holeChecked[np] || origD[np * 4 + 3] < 40) return;
@@ -4080,6 +4243,11 @@ function cutoutLogoImageData(d, dw, dh) {
       }
 
       if (hTail <= maxHolePixels && minDist <= 42 && sumDist / hTail <= 48) {
+        // 흰색 배경일 때 엠블럼 내부의 작은 흰색 글씨('주'·'년' 등 가지가 많고 solidity 낮은 형태)는 보호
+        if (isWhiteBackdrop && hTail < dw * dh * 0.0018) {
+          const hSolidity = hTail / Math.max(1, (hMaxX - hMinX + 1) * (hMaxY - hMinY + 1));
+          if (hSolidity < 0.58) continue;
+        }
         for (let i = 0; i < hTail; i += 1) {
           const cp = hQueue[i];
           visited[cp] = 1;
@@ -4132,25 +4300,27 @@ function cutoutLogoImageData(d, dw, dh) {
   return { applied: true, opaqueCount, minX, minY, maxX, maxY };
 }
 
-function extractLogoDataUrlFromPoster(img, logoBox, applyCutout = true) {
-  if (!img || !img.naturalWidth || !img.naturalHeight) return null;
-  if (!Array.isArray(logoBox) || logoBox.length !== 4) return null;
+function extractLogoFromImageWithStatus(img, logoBox, applyCutout = true) {
+  const empty = { dataUrl: null, applied: false, holesRemoved: 0 };
+  if (!img || !img.naturalWidth || !img.naturalHeight) return empty;
+  if (!Array.isArray(logoBox) || logoBox.length !== 4) return empty;
   const [ymin, xmin, ymax, xmax] = logoBox.map((n) => Number(n));
-  if (![ymin, xmin, ymax, xmax].every((n) => Number.isFinite(n))) return null;
-  if (ymax - ymin < 15 || xmax - xmin < 15) return null;
+  if (![ymin, xmin, ymax, xmax].every((n) => Number.isFinite(n))) return empty;
+  if (ymax - ymin < 15 || xmax - xmin < 15) return empty;
 
   try {
     const iw = img.naturalWidth;
     const ih = img.naturalHeight;
-    const padX = Math.max(2, Math.round(iw * 0.012));
-    const padY = Math.max(2, Math.round(ih * 0.012));
+    const isFullFrame = ymin <= 0 && xmin <= 0 && ymax >= 1000 && xmax >= 1000;
+    const padX = isFullFrame ? 0 : Math.max(2, Math.round(iw * 0.012));
+    const padY = isFullFrame ? 0 : Math.max(2, Math.round(ih * 0.012));
     const sx = Math.max(0, Math.floor((xmin / 1000) * iw) - padX);
     const sy = Math.max(0, Math.floor((ymin / 1000) * ih) - padY);
     const ex = Math.min(iw, Math.ceil((xmax / 1000) * iw) + padX);
     const ey = Math.min(ih, Math.ceil((ymax / 1000) * ih) + padY);
     const sw = ex - sx;
     const sh = ey - sy;
-    if (sw < 16 || sh < 12) return null;
+    if (sw < 16 || sh < 12) return empty;
 
     const scale = Math.min(1, 900 / sw, 500 / sh);
     const dw = Math.max(1, Math.round(sw * scale));
@@ -4163,7 +4333,7 @@ function extractLogoDataUrlFromPoster(img, logoBox, applyCutout = true) {
     origCtx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
 
     if (!applyCutout) {
-      return origCv.toDataURL('image/png');
+      return { dataUrl: origCv.toDataURL('image/png'), applied: false, holesRemoved: 0 };
     }
 
     const workCv = document.createElement('canvas');
@@ -4176,7 +4346,7 @@ function extractLogoDataUrlFromPoster(img, logoBox, applyCutout = true) {
     const res = cutoutLogoImageData(imgData.data, dw, dh);
     // 안전장치: 미적용 또는 로고가 지워져 남은 픽셀이 4% 미만이면 원본 크롭 반환
     if (!res.applied || res.opaqueCount < dw * dh * 0.04 || res.maxX <= res.minX || res.maxY <= res.minY) {
-      return origCv.toDataURL('image/png');
+      return { dataUrl: origCv.toDataURL('image/png'), applied: false, holesRemoved: 0 };
     }
 
     ctx.putImageData(imgData, 0, 0);
@@ -4189,10 +4359,18 @@ function extractLogoDataUrlFromPoster(img, logoBox, applyCutout = true) {
     trimCv.width = tw;
     trimCv.height = th;
     trimCv.getContext('2d').drawImage(workCv, tx, ty, tw, th, 0, 0, tw, th);
-    return trimCv.toDataURL('image/png');
+    return {
+      dataUrl: trimCv.toDataURL('image/png'),
+      applied: true,
+      holesRemoved: res.holesRemoved || 0
+    };
   } catch (_) {
-    return null;
+    return empty;
   }
+}
+
+function extractLogoDataUrlFromPoster(img, logoBox, applyCutout = true) {
+  return extractLogoFromImageWithStatus(img, logoBox, applyCutout).dataUrl;
 }
 
 function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg = null, outMeta = null) {
@@ -4968,6 +5146,7 @@ export default function PopMakerModal({
   const bgFileInputRef = useRef(null);
   const promoLogoImgRef = useRef(null);
   const promoLogoDataUrlRef = useRef(null);
+  const promoLogoRawDataUrlRef = useRef(null);
   const promoLogoBoxRef = useRef(null);
   const promoLogoFileInputRef = useRef(null);
   const [themeBgTick, setThemeBgTick] = useState(0);
@@ -5387,8 +5566,25 @@ export default function PopMakerModal({
             try {
               const logoImg = await loadImg(bgData.promoLogoDataUrl);
               if (!active) return;
-              promoLogoImgRef.current = logoImg;
-              promoLogoDataUrlRef.current = bgData.promoLogoDataUrl;
+              let finalLogoImg = logoImg;
+              let finalLogoUrl = bgData.promoLogoDataUrl;
+              if (bgData.promoLogoCutout !== false) {
+                const repaired = extractLogoFromImageWithStatus(logoImg, [0, 0, 1000, 1000], true);
+                if (repaired.applied && repaired.dataUrl) {
+                  try {
+                    const repairedImg = await loadImg(repaired.dataUrl);
+                    if (!active) return;
+                    promoLogoRawDataUrlRef.current = bgData.promoLogoDataUrl;
+                    finalLogoImg = repairedImg;
+                    finalLogoUrl = repaired.dataUrl;
+                    idbOp(dbRef.current, 'readwrite', (s) =>
+                      s.put({ ...bgData, promoLogoDataUrl: repaired.dataUrl }, 'settings/themeBg')
+                    ).catch(() => {});
+                  } catch (_) {}
+                }
+              }
+              promoLogoImgRef.current = finalLogoImg;
+              promoLogoDataUrlRef.current = finalLogoUrl;
               setPromoLogoTick((t) => t + 1);
             } catch (_) {}
           }
@@ -6091,21 +6287,91 @@ export default function PopMakerModal({
     setThemeBgMsg(`🎨 '${presetObj.label}' 배경 컬러를 적용했습니다.`);
   };
 
+  const handleRepairPromoLogoHoles = async () => {
+    if (!promoLogoImgRef.current) {
+      setThemeBgMsg('보정할 행사 로고 이미지가 없습니다.');
+      return;
+    }
+    const baseImg = themeBgRef.current && promoLogoBoxRef.current ? themeBgRef.current : promoLogoImgRef.current;
+    const baseBox = themeBgRef.current && promoLogoBoxRef.current ? promoLogoBoxRef.current : [0, 0, 1000, 1000];
+    if (!promoLogoRawDataUrlRef.current && promoLogoDataUrlRef.current) {
+      promoLogoRawDataUrlRef.current = promoLogoDataUrlRef.current;
+    }
+    const repaired = extractLogoFromImageWithStatus(baseImg, baseBox, true);
+    if (repaired.applied && repaired.dataUrl) {
+      try {
+        const img = await loadImg(repaired.dataUrl);
+        promoLogoImgRef.current = img;
+        promoLogoDataUrlRef.current = repaired.dataUrl;
+        setPromoLogoCutout(true);
+        setPromoLogoTick((t) => t + 1);
+        await persistThemeBg({ promoLogoCutout: true, promoLogoDataUrl: repaired.dataUrl });
+        setThemeBgMsg(
+          repaired.holesRemoved > 0
+            ? `✨ 기존 로고 속 흰 구멍 ${repaired.holesRemoved}곳(ㅇ·ㅁ·ㅍ 등)을 깔끔하게 보정했습니다.`
+            : '✨ 로고 배경 투명 누끼(외곽 + ㅇ·ㅁ 내부 구멍)를 보정했습니다.'
+        );
+        return;
+      } catch (_) {}
+    }
+    setThemeBgMsg('✅ 이미 깔끔하게 누끼 보정된 로고입니다 (추가로 지울 ㅇ·ㅁ 구멍 없음).');
+  };
+
   const handleTogglePromoLogoCutout = async (nextCutout) => {
     setPromoLogoCutout(nextCutout);
     if (themeBgRef.current && promoLogoBoxRef.current) {
-      const nextUrl = extractLogoDataUrlFromPoster(themeBgRef.current, promoLogoBoxRef.current, nextCutout);
-      if (nextUrl) {
+      const res = extractLogoFromImageWithStatus(themeBgRef.current, promoLogoBoxRef.current, nextCutout);
+      if (res.dataUrl) {
         try {
-          const img = await loadImg(nextUrl);
+          const img = await loadImg(res.dataUrl);
           promoLogoImgRef.current = img;
-          promoLogoDataUrlRef.current = nextUrl;
+          promoLogoDataUrlRef.current = res.dataUrl;
           setPromoLogoTick((t) => t + 1);
-          await persistThemeBg({ promoLogoCutout: nextCutout, promoLogoDataUrl: nextUrl });
+          await persistThemeBg({ promoLogoCutout: nextCutout, promoLogoDataUrl: res.dataUrl });
+          setThemeBgMsg(
+            nextCutout
+              ? '✅ 로고 투명 누끼(외곽 + ㅇ·ㅁ 내부 구멍)를 적용했습니다.'
+              : '원본 배경 로고로 전환했습니다.'
+          );
           return;
         } catch (_) {}
       }
     }
+
+    // 원본 포스터가 없는 기존 저장/업로드 로고 파일에도 즉시 누끼 보정·복원 동작
+    if (nextCutout && promoLogoImgRef.current) {
+      if (!promoLogoRawDataUrlRef.current && promoLogoDataUrlRef.current) {
+        promoLogoRawDataUrlRef.current = promoLogoDataUrlRef.current;
+      }
+      const repaired = extractLogoFromImageWithStatus(promoLogoImgRef.current, [0, 0, 1000, 1000], true);
+      if (repaired.applied && repaired.dataUrl) {
+        try {
+          const img = await loadImg(repaired.dataUrl);
+          promoLogoImgRef.current = img;
+          promoLogoDataUrlRef.current = repaired.dataUrl;
+          setPromoLogoTick((t) => t + 1);
+          await persistThemeBg({ promoLogoCutout: true, promoLogoDataUrl: repaired.dataUrl });
+          setThemeBgMsg('✨ 기존 로고의 누끼 및 내부 구멍(ㅇ·ㅁ 등)을 보정했습니다.');
+          return;
+        } catch (_) {}
+      }
+      await persistThemeBg({ promoLogoCutout: true });
+      setThemeBgMsg('✅ 로고 투명 누끼가 적용되어 있습니다.');
+      return;
+    }
+
+    if (!nextCutout && promoLogoRawDataUrlRef.current) {
+      try {
+        const rawImg = await loadImg(promoLogoRawDataUrlRef.current);
+        promoLogoImgRef.current = rawImg;
+        promoLogoDataUrlRef.current = promoLogoRawDataUrlRef.current;
+        setPromoLogoTick((t) => t + 1);
+        await persistThemeBg({ promoLogoCutout: false, promoLogoDataUrl: promoLogoRawDataUrlRef.current });
+        setThemeBgMsg('원본 배경 로고로 전환했습니다.');
+        return;
+      } catch (_) {}
+    }
+
     await persistThemeBg({ promoLogoCutout: nextCutout });
   };
 
@@ -6117,10 +6383,12 @@ export default function PopMakerModal({
     const url = URL.createObjectURL(file);
     try {
       const rawImg = await loadImg(url);
-      let finalUrl = serializePopImage(rawImg, 900);
+      const rawUrl = serializePopImage(rawImg, 900);
+      promoLogoRawDataUrlRef.current = rawUrl;
+      let finalUrl = rawUrl;
       if (promoLogoCutout) {
-        const cutUrl = extractLogoDataUrlFromPoster(rawImg, [0, 0, 1000, 1000], true);
-        if (cutUrl) finalUrl = cutUrl;
+        const cutRes = extractLogoFromImageWithStatus(rawImg, [0, 0, 1000, 1000], true);
+        if (cutRes.applied && cutRes.dataUrl) finalUrl = cutRes.dataUrl;
       }
       const finalImg = await loadImg(finalUrl);
       promoLogoImgRef.current = finalImg;
@@ -6143,6 +6411,7 @@ export default function PopMakerModal({
   const handleDeletePromoLogo = async () => {
     promoLogoImgRef.current = null;
     promoLogoDataUrlRef.current = null;
+    promoLogoRawDataUrlRef.current = null;
     promoLogoBoxRef.current = null;
     setPromoLogoMode('none');
     setPromoLogoTick((t) => t + 1);
@@ -6740,13 +7009,26 @@ export default function PopMakerModal({
     if (snap.promoLogoDataUrl) {
       try {
         const logoImg = await loadImg(snap.promoLogoDataUrl);
-        promoLogoImgRef.current = logoImg;
-        promoLogoDataUrlRef.current = snap.promoLogoDataUrl;
+        let finalLogoImg = logoImg;
+        let finalLogoUrl = snap.promoLogoDataUrl;
+        promoLogoRawDataUrlRef.current = snap.promoLogoDataUrl;
+        if (snap.promoLogoCutout !== false) {
+          const repaired = extractLogoFromImageWithStatus(logoImg, [0, 0, 1000, 1000], true);
+          if (repaired.applied && repaired.dataUrl) {
+            try {
+              finalLogoImg = await loadImg(repaired.dataUrl);
+              finalLogoUrl = repaired.dataUrl;
+            } catch (_) {}
+          }
+        }
+        promoLogoImgRef.current = finalLogoImg;
+        promoLogoDataUrlRef.current = finalLogoUrl;
         setPromoLogoTick((tick) => tick + 1);
       } catch (_) {}
     } else {
       promoLogoImgRef.current = null;
       promoLogoDataUrlRef.current = null;
+      promoLogoRawDataUrlRef.current = null;
       setPromoLogoTick((tick) => tick + 1);
     }
     if (snap.themeBgStyle && POP_BG_STYLE_DEFAULTS[snap.themeBgStyle]) setThemeBgStyle(snap.themeBgStyle);
@@ -8721,14 +9003,25 @@ export default function PopMakerModal({
                     )}
 
                     {promoLogoImgRef.current && (
-                      <label className="pop-care-check" style={{ marginTop: '4px', fontSize: '12.5px', padding: '6px 10px' }}>
-                        <input
-                          type="checkbox"
-                          checked={promoLogoCutout}
-                          onChange={(e) => handleTogglePromoLogoCutout(e.target.checked)}
-                        />
-                        <span>로고 배경 투명 누끼</span>
-                      </label>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+                        <label className="pop-care-check" style={{ margin: 0, flex: '1 1 auto', fontSize: '12.5px', padding: '6px 10px' }}>
+                          <input
+                            type="checkbox"
+                            checked={promoLogoCutout}
+                            onChange={(e) => handleTogglePromoLogoCutout(e.target.checked)}
+                          />
+                          <span>로고 배경 투명 누끼</span>
+                        </label>
+                        <button
+                          type="button"
+                          className="pop-mini-btn hero"
+                          style={{ padding: '6px 9px', fontSize: '11.5px', whiteSpace: 'nowrap', flex: '0 0 auto' }}
+                          onClick={handleRepairPromoLogoHoles}
+                          title="기존 저장된 로고 이미지에 남은 ㅇ·ㅁ·ㅍ 내부 흰 구멍을 즉시 제거합니다 (클로버 속 작은 흰 글씨는 보호)"
+                        >
+                          ✨ ㅇ·ㅁ 구멍 보정
+                        </button>
+                      </div>
                     )}
 
                     {promoExtractInfo?.recommendedTheme &&
