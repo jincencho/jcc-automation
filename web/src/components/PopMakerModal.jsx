@@ -5250,10 +5250,13 @@ export default function PopMakerModal({
   const [draftMsg, setDraftMsg] = useState('');
   const [activePopCreator, setActivePopCreator] = useState('');
   const [deleteAuthModal, setDeleteAuthModal] = useState(null);
+  const [showFreeAiGuide, setShowFreeAiGuide] = useState(false);
   const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
   const pendingDeletesRef = useRef([]);
   const deleteAuthModalRef = useRef(null);
   deleteAuthModalRef.current = deleteAuthModal;
+  const showFreeAiGuideRef = useRef(false);
+  showFreeAiGuideRef.current = showFreeAiGuide;
   const historyStackRef = useRef([]);
   const historyIdxRef = useRef(-1);
   const isRestoringHistoryRef = useRef(false);
@@ -5295,6 +5298,10 @@ export default function PopMakerModal({
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
+        if (showFreeAiGuideRef.current) {
+          setShowFreeAiGuide(false);
+          return;
+        }
         if (deleteAuthModalRef.current) {
           setDeleteAuthModal(null);
           return;
@@ -8272,14 +8279,26 @@ export default function PopMakerModal({
                       <option key={tn.id} value={tn.id}>{tn.label}</option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    className="pop-btn-ai"
-                    disabled={Boolean(aiBusy)}
-                    onClick={handleAiGenerateCopy}
-                  >
-                    {aiBusy === 'copy' ? '⏳ AI 카피 작성 중...' : '✨ AI 문구 자동 완성'}
-                  </button>
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'stretch' }}>
+                    <button
+                      type="button"
+                      className="pop-btn-ai"
+                      style={{ flex: '1 1 0', marginTop: 0 }}
+                      disabled={Boolean(aiBusy)}
+                      onClick={handleAiGenerateCopy}
+                    >
+                      {aiBusy === 'copy' ? '⏳ AI 카피 작성 중...' : '✨ AI 문구 자동 완성'}
+                    </button>
+                    <button
+                      type="button"
+                      className="pop-btn-ghost"
+                      style={{ flex: '0 0 auto', marginTop: 0, padding: '0 10px', fontSize: '12px', fontWeight: 800, whiteSpace: 'nowrap' }}
+                      onClick={() => setShowFreeAiGuide(true)}
+                      title="무료 플랜 AI 생성 기준표 확인"
+                    >
+                      📋 기준표
+                    </button>
+                  </div>
                 </div>
 
                 {!aiUnlocked ? (
@@ -8705,26 +8724,48 @@ export default function PopMakerModal({
                     행사 포스터 첨부 시 <strong>배경·색상·행사 로고·문구</strong>를 자동 추출합니다.
                   </div>
                 </div>
-                <label className="pop-care-check" style={{ marginTop: '6px' }}>
-                  <input
-                    type="checkbox"
-                    checked={autoExtractPromo}
-                    onChange={(e) => setAutoExtractPromo(e.target.checked)}
-                  />
-                  <span>첨부 시 프로모션 로고·문구 자동 추출 (무료 AI)</span>
-                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
+                  <label className="pop-care-check" style={{ marginTop: 0, flex: '1 1 auto' }}>
+                    <input
+                      type="checkbox"
+                      checked={autoExtractPromo}
+                      onChange={(e) => setAutoExtractPromo(e.target.checked)}
+                    />
+                    <span>첨부 시 프로모션 로고·문구 자동 추출 (무료 AI)</span>
+                  </label>
+                  <button
+                    type="button"
+                    className="pop-btn-ghost"
+                    style={{ flex: '0 0 auto', marginTop: 0, padding: '6px 9px', fontSize: '11.5px', fontWeight: 800, whiteSpace: 'nowrap' }}
+                    onClick={() => setShowFreeAiGuide(true)}
+                    title="무료 플랜 AI 생성 기준표 확인"
+                  >
+                    📋 기준표
+                  </button>
+                </div>
 
                 {themeBgRef.current && (
                   <>
-                    <button
-                      type="button"
-                      className="pop-btn-ai"
-                      style={{ marginTop: '6px' }}
-                      disabled={isExtractingPromo}
-                      onClick={() => handleExtractPromoFromBg(themeBgRef.current, themePalette)}
-                    >
-                      {isExtractingPromo ? '⏳ 그래픽 로고·문구 분석 중...' : '✨ 프로모션 로고·문구 다시 추출'}
-                    </button>
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'stretch', marginTop: '6px' }}>
+                      <button
+                        type="button"
+                        className="pop-btn-ai"
+                        style={{ flex: '1 1 0', marginTop: 0 }}
+                        disabled={isExtractingPromo}
+                        onClick={() => handleExtractPromoFromBg(themeBgRef.current, themePalette)}
+                      >
+                        {isExtractingPromo ? '⏳ 그래픽 로고·문구 분석 중...' : '✨ 프로모션 로고·문구 다시 추출'}
+                      </button>
+                      <button
+                        type="button"
+                        className="pop-btn-ghost"
+                        style={{ flex: '0 0 auto', marginTop: 0, padding: '0 10px', fontSize: '12px', fontWeight: 800, whiteSpace: 'nowrap' }}
+                        onClick={() => setShowFreeAiGuide(true)}
+                        title="무료 플랜 AI 생성 기준표 확인"
+                      >
+                        📋 기준표
+                      </button>
+                    </div>
                     <label htmlFor="pop-bg-style">배경 합성 스타일</label>
                     <select
                       id="pop-bg-style"
@@ -10253,6 +10294,146 @@ export default function PopMakerModal({
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {showFreeAiGuide && (
+        <div
+          className="pop-lib-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="무료 플랜 AI 생성 기준표"
+          style={{ zIndex: 100025 }}
+          onClick={() => setShowFreeAiGuide(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(540px, 94vw)',
+              maxHeight: '86vh',
+              display: 'flex',
+              flexDirection: 'column',
+              background: '#ffffff',
+              borderRadius: '14px',
+              overflow: 'hidden',
+              boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
+              color: '#0f172a'
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                padding: '15px 18px',
+                borderBottom: '1px solid #e2e8f0',
+                background: '#f8fafc'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '16px', fontWeight: 900, color: '#0f172a' }}>
+                  📋 무료 플랜 AI 생성 기준표
+                </span>
+                <span
+                  style={{
+                    background: '#dcfce7',
+                    color: '#166534',
+                    border: '1px solid #86efac',
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    fontSize: '11px',
+                    fontWeight: 800
+                  }}
+                >
+                  무료 · 비번 없음
+                </span>
+              </div>
+              <button
+                type="button"
+                className="pop-btn-ghost"
+                style={{ padding: '4px 9px', fontSize: '14px', fontWeight: 800 }}
+                onClick={() => setShowFreeAiGuide(false)}
+                aria-label="닫기"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ padding: '16px 18px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '12.5px', lineHeight: 1.55 }}>
+              <div>
+                <div style={{ fontSize: '13.5px', fontWeight: 900, color: '#1428a0', marginBottom: '6px' }}>
+                  1. ✍️ AI 카피 · 혜택 자동 작성
+                </div>
+                <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #cbd5e1' }}>
+                  <tbody>
+                    {[
+                      ['사용 모델', 'Gemini Flash-Lite (서버 혼잡 시 자동 폴백)'],
+                      ['입력 근거', '등록된 제품명·모델명·정상가·구독 여부·월 구독료(최대 5품목), 계산된 패키지 금액·할인율·캐시백, 디자인 테마, 선택 톤 4종'],
+                      ['글자수·형식', '큰 제목 10~18자 · 부제 14~28자 · 핵심 혜택 2~3줄(각 26자 이내) · 패키지명 8~16자'],
+                      ['창작 제한', '입력되지 않은 금액·할인율·사은품 창작 금지 (실제 입력 데이터만 사용)']
+                    ].map(([k, v]) => (
+                      <tr key={k}>
+                        <th style={{ width: '98px', textAlign: 'left', padding: '7px 9px', background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', borderRight: '1px solid #e2e8f0', fontWeight: 800, color: '#334155', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                          {k}
+                        </th>
+                        <td style={{ padding: '7px 10px', borderBottom: '1px solid #e2e8f0', color: '#1e293b', wordBreak: 'keep-all' }}>
+                          {v}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div>
+                <div style={{ fontSize: '13.5px', fontWeight: 900, color: '#1428a0', marginBottom: '6px' }}>
+                  2. ✨ 판촉 포스터 로고 · 문구 자동 추출
+                </div>
+                <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #cbd5e1' }}>
+                  <tbody>
+                    {[
+                      ['사용 모델', 'Gemini Flash-Lite 비전 분석'],
+                      ['입력 근거', '첨부한 회사 행사·판촉 포스터 이미지 + 현재 행사 월'],
+                      ['추출 항목', '행사 로고 문구(2~16자) · 제목 · 부제 · 기간 · 핵심 혜택(2~3줄) · 유의사항 · 추천 디자인 테마 1종'],
+                      ['자동 보정', '그래픽 로고 영역(logoBox) 자동 크롭 + 외곽·ㅇ·ㅁ·ㅍ 내부 구멍 투명 누끼(클로버 속 작은 흰 글씨 보호) + 큰 글자가 많은 포스터는 배경 자동 흐림(블러 16px)']
+                    ].map(([k, v]) => (
+                      <tr key={k}>
+                        <th style={{ width: '98px', textAlign: 'left', padding: '7px 9px', background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', borderRight: '1px solid #e2e8f0', fontWeight: 800, color: '#334155', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                          {k}
+                        </th>
+                        <td style={{ padding: '7px 10px', borderBottom: '1px solid #e2e8f0', color: '#1e293b', wordBreak: 'keep-all' }}>
+                          {v}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div style={{ padding: '10px 12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #cbd5e1', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 900, color: '#0f172a' }}>
+                  3. 무료 vs 유료 한도 안내
+                </div>
+                <div style={{ color: '#166534', wordBreak: 'keep-all' }}>
+                  <strong>• 무료 (비번 없음):</strong> 카피 작성 · 포스터 추출 — 별도 횟수 제한 없이 Google AI Studio 무료 플랜 쿼터 범위 내 사용 가능 (호출 몰림 시 잠시 후 재시도).
+                </div>
+                <div style={{ color: '#92400e', wordBreak: 'keep-all' }}>
+                  <strong>• 유료 (관리자 잠금):</strong> AI 맞춤 배경 생성(3:4 1K) · AI 쇼룸 인테리어 연출(1:1 1K) — Nano Banana 이미지 모델 사용(결제 계정 연결 필요).
+                </div>
+              </div>
+            </div>
+
+            <div style={{ padding: '12px 18px', borderTop: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="pop-btn-ai"
+                style={{ width: 'auto', minWidth: '100px', padding: '8px 20px', marginTop: 0 }}
+                onClick={() => setShowFreeAiGuide(false)}
+              >
+                확인
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>,

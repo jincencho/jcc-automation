@@ -248,7 +248,7 @@ function mapErrorToKorean(err) {
 }
 
 async function handleCopyAction(ai, body) {
-  const count = Math.min(4, Math.max(1, Number(body.count) || 1));
+  const count = Math.min(5, Math.max(1, Number(body.count) || 1));
   const rawItems = Array.isArray(body.items) ? body.items.slice(0, count) : [];
   const itemLines = rawItems
     .map((it, idx) => {
