@@ -6,6 +6,8 @@ import { jsPDF } from 'jspdf';
 import { DEPT_POS_BARCODES } from '../constants/deptBarcodes';
 import { BRAND_LOGO_B64, MANAGER_PROFILE_B64, JCC_HOMEPAGE_QR_B64 } from '../constants/brandAssets';
 import PopMakerModal from './PopMakerModal';
+import UpdateNotesModal from './UpdateNotesModal';
+import { LATEST_RELEASE } from '../constants/releaseNotes';
 import {
   User,
   Globe,
@@ -3289,6 +3291,65 @@ export default function BenefitCalculator({ onBack }) {
     }
     return () => window.removeEventListener('jcc-ota-status', handler);
   }, []);
+
+  // 업데이트 안내 팝업 (새 버전·새 릴리즈 노트 배포 시 자동 1회 표시 + 버전 배지 클릭 시 열기)
+  const SEEN_RELEASE_ID_KEY = 'jcc_seen_release_id_v1';
+  const SEEN_APP_VERSION_KEY = 'jcc_seen_app_version_v1';
+  const [showUpdateNotesModal, setShowUpdateNotesModal] = useState(false);
+  const [isAutoUpdateNotice, setIsAutoUpdateNotice] = useState(false);
+
+  const handleCloseUpdateNotes = () => {
+    setShowUpdateNotesModal(false);
+    setIsAutoUpdateNotice(false);
+    try {
+      if (LATEST_RELEASE?.id) {
+        localStorage.setItem(SEEN_RELEASE_ID_KEY, LATEST_RELEASE.id);
+      }
+      const ver = otaState.activeVersion || (typeof window !== 'undefined' ? window.__JCC_ACTIVE_VERSION__ : '') || '';
+      if (ver) {
+        localStorage.setItem(SEEN_APP_VERSION_KEY, String(ver));
+      }
+    } catch (_) {}
+  };
+
+  const handleOpenUpdateNotesManual = () => {
+    setIsAutoUpdateNotice(false);
+    setShowUpdateNotesModal(true);
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onOpenEvent = () => {
+      setIsAutoUpdateNotice(false);
+      setShowUpdateNotesModal(true);
+    };
+    window.addEventListener('jcc-open-update-notes', onOpenEvent);
+    return () => window.removeEventListener('jcc-open-update-notes', onOpenEvent);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const seenId = localStorage.getItem(SEEN_RELEASE_ID_KEY);
+      const seenVer = localStorage.getItem(SEEN_APP_VERSION_KEY);
+      const curVer = otaState.activeVersion || '';
+      const hasNewRelease = Boolean(LATEST_RELEASE?.id) && seenId !== LATEST_RELEASE.id;
+      const hasNewVersion = Boolean(curVer) && Boolean(seenVer) && curVer > seenVer;
+      if (hasNewRelease || hasNewVersion) {
+        setIsAutoUpdateNotice(true);
+        setShowUpdateNotesModal(true);
+      }
+    } catch (_) {}
+  }, [otaState.activeVersion]);
+
+  const renderUpdateNotesModal = () => (
+    <UpdateNotesModal
+      isOpen={showUpdateNotesModal}
+      onClose={handleCloseUpdateNotes}
+      activeVersion={otaState.activeVersion}
+      isAutoNotice={isAutoUpdateNotice}
+    />
+  );
 
   // [🔄 최신 기능 업데이트] 버튼 클릭 핸들러
   const handleTriggerOtaUpdate = async () => {
@@ -16364,9 +16425,14 @@ export default function BenefitCalculator({ onBack }) {
           >
             {/* 오프라인 HTML 최신 기능 업데이트 버튼 바 */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.2rem', padding: '0.4rem 0.65rem', background: 'rgba(15, 23, 42, 0.7)', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-              <span style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>
+              <button
+                type="button"
+                onClick={handleOpenUpdateNotesManual}
+                title="클릭하여 최근 업데이트 내역 보기"
+                style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 700, background: 'transparent', border: 'none', padding: '2px 4px', cursor: 'pointer', textDecoration: 'underline', textDecorationColor: 'rgba(148,163,184,0.45)' }}
+              >
                 {otaState.activeVersion ? `버전: v${otaState.activeVersion}` : '오프라인 HTML'}
-              </span>
+              </button>
               <button
                 type="button"
                 onClick={otaState.status === 'ready_to_apply' ? () => window.location.reload() : handleTriggerOtaUpdate}
@@ -16910,6 +16976,7 @@ export default function BenefitCalculator({ onBack }) {
             )}
           </div>
         </div>
+        {renderUpdateNotesModal()}
       </section>
     );
   }
@@ -17091,6 +17158,7 @@ export default function BenefitCalculator({ onBack }) {
             </button>
           </div>
         </div>
+        {renderUpdateNotesModal()}
       </section>
     );
   }
@@ -17202,7 +17270,9 @@ export default function BenefitCalculator({ onBack }) {
           >
             ⏱️ 5분 미사용 시 자동잠금
           </span>
-          <span
+          <button
+            type="button"
+            onClick={handleOpenUpdateNotesManual}
             style={{
               fontSize: '0.73rem',
               fontWeight: 800,
@@ -17213,12 +17283,13 @@ export default function BenefitCalculator({ onBack }) {
               borderRadius: '999px',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.2rem'
+              gap: '0.2rem',
+              cursor: 'pointer'
             }}
-            title="현재 실행 중인 시스템 버전"
+            title="클릭하여 최근 업데이트 내역 보기"
           >
             🏷️ v{otaState.activeVersion || '2026.11.24'}
-          </span>
+          </button>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
@@ -20746,6 +20817,7 @@ export default function BenefitCalculator({ onBack }) {
             isAdminUser={isAdminUser}
           />
         )}
+        {renderUpdateNotesModal()}
       </section>
     );
   }
@@ -21037,7 +21109,10 @@ export default function BenefitCalculator({ onBack }) {
           }}
         >
           <Calculator size={15} /> {isAdminUser ? 'JCC SMART BENEFIT CALCULATOR' : '삼성스토어 통합진주 스마트 혜택 계산기'}
-          <span
+          <button
+            type="button"
+            onClick={handleOpenUpdateNotesManual}
+            title="클릭하여 최근 업데이트 내역 보기"
             style={{
               fontSize: '0.70rem',
               color: '#38bdf8',
@@ -21046,11 +21121,12 @@ export default function BenefitCalculator({ onBack }) {
               border: '1px solid rgba(56, 189, 248, 0.4)',
               padding: '1px 6px',
               borderRadius: '4px',
-              marginLeft: '0.2rem'
+              marginLeft: '0.2rem',
+              cursor: 'pointer'
             }}
           >
             v{otaState.activeVersion || '2026.11.24'}
-          </span>
+          </button>
         </div>
         <h2 style={{ fontSize: 'clamp(1.7rem, 4vw, 2.4rem)', fontWeight: 800, marginBottom: '0.5rem' }}>
           {isMixedMode ? (
@@ -28400,6 +28476,7 @@ export default function BenefitCalculator({ onBack }) {
           isAdminUser={isAdminUser}
         />
       )}
+      {renderUpdateNotesModal()}
       {/* 견적 보관함 전체 목록 보기 대형 팝업 모달 */}
       {showQuoteListModal && (() => {
         const searchTrimmed = quoteSearchQuery.trim().toLowerCase();

@@ -495,11 +495,9 @@ const otaEngineCoreJs = `
         });
 
         if (isManual) {
-          // 수동 클릭 시 페이지 리로드 없이도 인메모리 즉시 핫스왑 적용 후 필요 시 리로드
+          // 수동 클릭 시 페이지 리로드 없이도 인메모리 즉시 핫스왑 적용 (적용 직후 업데이트 내역 팝업이 자동 표시됨)
           var applied = window.__JCC_APPLY_BUNDLE_IN_PLACE__(newBundle);
-          if (applied) {
-            alert("✨ 온라인 홈페이지의 최신 기능(v" + newBundle.version + ")으로 즉시 업데이트가 완료되었습니다!");
-          } else {
+          if (!applied) {
             window.location.reload();
           }
         } else if (!isDirty) {
@@ -752,7 +750,14 @@ function StandaloneApp() {
               삼성스토어 통합진주
             </span>
           ) : null}
-          <span
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                window.dispatchEvent(new CustomEvent('jcc-open-update-notes'));
+              } catch (e) {}
+            }}
+            title="클릭하여 최근 업데이트 내역 보기"
             style={{
               fontSize: '0.75rem',
               fontWeight: 800,
@@ -760,11 +765,12 @@ function StandaloneApp() {
               background: 'rgba(212, 175, 55, 0.14)',
               border: '1px solid rgba(212, 175, 55, 0.4)',
               padding: '0.2rem 0.6rem',
-              borderRadius: '999px'
+              borderRadius: '999px',
+              cursor: 'pointer'
             }}
           >
             사내망·오프라인 HTML (v{otaState.activeVersion || BUNDLE_VERSION})
-          </span>
+          </button>
 
           {/* 실시간 기능 자동동기화 상태 배지 */}
           <span
@@ -1181,6 +1187,11 @@ ${bootloaderScript}
   }
 
   console.log(`Success! Auto-syncing Offline HTML generated: ${outputPath} (${(html.length / 1024).toFixed(1)} KB, v${buildVersion})`);
+  try {
+    const rnSrc = fs.readFileSync(path.join(webDir, 'src/constants/releaseNotes.js'), 'utf8');
+    const titleMatch = rnSrc.match(/title:\s*'([^']+)'/);
+    if (titleMatch) console.log(`Latest Release Note: ${titleMatch[1]}`);
+  } catch (_) {}
 } finally {
   if (fs.existsSync(tempEntry)) {
     fs.unlinkSync(tempEntry);

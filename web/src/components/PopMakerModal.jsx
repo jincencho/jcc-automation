@@ -9,6 +9,8 @@ import {
 const SAVED_POPS_KEY = 'saved_pops_v1';
 const DRAFT_POP_KEY = 'draft_pop_v1';
 const PENDING_POP_DELETES_KEY = 'pending_pop_deletes_v1';
+const MAX_POP_ITEMS = 5;
+const ITEM_INDICES = [0, 1, 2, 3, 4];
 const POP_ADMIN_AUTH_SALT = 'JCC_SCHEDULE_ADMIN_SALT_2026::';
 const POP_ADMIN_AUTH_HASH = '05cd4fcb34e265ff90d11e63994b970aeb14545147dede907664515306d7fe5a';
 
@@ -105,7 +107,7 @@ function buildPopJpgFilename(popTitle, pkgName, items, count) {
       .replace(/^_+|_+$/g, '')
       .slice(0, maxLen);
 
-  const activeItems = Array.isArray(items) ? items.slice(0, Math.min(4, Math.max(1, Number(count) || 1))) : [];
+  const activeItems = Array.isArray(items) ? items.slice(0, Math.min(MAX_POP_ITEMS, Math.max(1, Number(count) || 1))) : [];
   const rawTitle = popTitle || pkgName || activeItems[0]?.name || '삼성스토어진주POP';
   const titlePart = cleanPart(rawTitle, 28);
   const models = activeItems
@@ -173,7 +175,7 @@ function computePriceAnomalies(items, count, t, bs, subPkgMonths) {
 function snapshotHasMeaningfulWork(snap, title = '') {
   if (String(title || '').trim()) return true;
   if (!snap || typeof snap !== 'object') return false;
-  const activeCount = Math.min(4, Math.max(1, Number(snap.count) || 1));
+  const activeCount = Math.min(MAX_POP_ITEMS, Math.max(1, Number(snap.count) || 1));
   const list = Array.isArray(snap.items) ? snap.items.slice(0, activeCount) : [];
   if (
     list.some(
@@ -351,6 +353,536 @@ const POP_LAYOUT_MODES = [
   { id: 'showroom_vip', label: 'VIP 쇼룸 스테이지', desc: '히어로 대형 · 계단식 축소' },
   { id: 'list', label: '가로 리스트', desc: '카탈로그 줄맞춤' }
 ];
+
+const POP_LAYOUT_RECOMMENDATIONS = {
+  1: {
+    best: 'showroom_vip',
+    picks: ['showroom_vip', 'showroom', 'collage'],
+    reason: '단품 1개는 3D 단상·스포트라이트 구도로 백화점 쇼케이스처럼 압도적으로 돋보입니다.'
+  },
+  2: {
+    best: 'hero',
+    picks: ['hero', 'showroom_vip', 'grid'],
+    reason: '2개 세트는 주력 1대 대형 강조(히어로) 또는 계단식 VIP 무대가 가장 시원하게 보입니다.'
+  },
+  3: {
+    best: 'collage',
+    picks: ['collage', 'showroom_vip', 'grid'],
+    reason: '3종 패키지는 중앙 메인 + 좌우 대칭 콜라주 구도의 시각적 균형감이 가장 뛰어납니다.'
+  },
+  4: {
+    best: 'grid',
+    picks: ['grid', 'collage', 'list'],
+    reason: '4종 풀패키지는 2×2 격자(좌 사진·우 스펙)로 4품목 모두 크고 깔끔하게 비교됩니다.'
+  },
+  5: {
+    best: 'collage',
+    picks: ['collage', 'hero', 'showroom_vip'],
+    reason: '5종 대형 패키지는 좌2·중앙1·우2 대칭 콜라주 또는 1+2×2 히어로 구도가 빈칸 없이 고급스럽습니다.'
+  }
+};
+
+const POP_LAYOUT_DESC_5 = {
+  grid: '2+3 피라미드 분할',
+  hero: '좌 1대형 · 우 2×2',
+  collage: '좌2 · 중앙1 · 우2 대칭',
+  showroom: '2단 스포트라이트',
+  showroom_vip: '좌 대형 단상 · 우 2×2',
+  list: '5줄 카탈로그'
+};
+
+const POP_SHAPE_LABELS = {
+  tall: '세로',
+  square: '표준',
+  wide: '가로',
+  ultrawide: '초가로'
+};
+
+function getLayoutSlotBoxes(layoutMode, count, items) {
+  const n = Math.min(MAX_POP_ITEMS, Math.max(1, Number(count) || 1));
+  const W = 265;
+  const H = 144;
+  const G = 4;
+  const list = Array.isArray(items) ? items : [];
+  const hasSub = (idx) => Boolean(list[idx]?.sub);
+
+  if (layoutMode === 'collage' && n >= 2) {
+    if (n === 2) {
+      return [
+        { w: 140, h: 90, isHero: true },
+        { w: 99, h: 122 - 33 - (hasSub(1) ? 12.5 : 5) - 3, isHero: false }
+      ];
+    }
+    if (n === 3) {
+      return [
+        { w: 105, h: 92, isHero: true },
+        { w: 63, h: 122 - 31 - (hasSub(1) ? 12 : 5) - 3, isHero: false },
+        { w: 63, h: 122 - 31 - (hasSub(2) ? 12 : 5) - 3, isHero: false }
+      ];
+    }
+    if (n === 5) {
+      const sideW = 77;
+      const centerW = 103;
+      const sH = (H - G) / 2;
+      return [
+        { w: centerW - 10, h: H - 36 - 16, isHero: true },
+        ...[1, 2, 3, 4].map((idx) => ({
+          w: sideW - 7,
+          h: sH - 26 - (hasSub(idx) ? 10.5 : 3.5) - 2.5,
+          isHero: false
+        }))
+      ];
+    }
+    return [
+      { w: 116, h: 92, isHero: true },
+      { w: 135 * 0.44 - 4, h: 60, isHero: false },
+      { w: 58.5, h: 72 - 27 - (hasSub(2) ? 11 : 3.5) - 2.5, isHero: false },
+      { w: 58.5, h: 72 - 27 - (hasSub(3) ? 11 : 3.5) - 2.5, isHero: false }
+    ];
+  }
+
+  if (layoutMode === 'showroom') {
+    if (n === 5) {
+      return [0, 1, 2, 3, 4].map((idx) => {
+        const isTop = idx < 2;
+        const slotW = isTop ? W / 2 : W / 3;
+        const badgePad = hasSub(idx) ? 7.5 : 0;
+        return {
+          w: Math.min(slotW - 10, isTop ? 96 : 68),
+          h: 38 - badgePad,
+          isHero: false
+        };
+      });
+    }
+    const slotW = W / n;
+    const pad = n === 1 ? 36 : n === 2 ? 12 : 5;
+    const imgAreaH = H - 46 - 10;
+    const imgAreaW = slotW - pad * 2;
+    const maxPicW = n === 1 ? 156 : n === 2 ? 108 : n === 3 ? 78 : 58;
+    return Array.from({ length: n }, (_, idx) => ({
+      w: Math.min(imgAreaW, maxPicW),
+      h: imgAreaH - 4 - (hasSub(idx) ? 10 : 0),
+      isHero: false
+    }));
+  }
+
+  if (layoutMode === 'list') {
+    const rowH = (H - (n - 1) * G) / n;
+    const imgBoxW = n === 5 ? Math.min(54, rowH * 1.45) : Math.min(n === 1 ? 105 : 68, rowH * 1.15);
+    const imgBoxH = rowH - (n === 5 ? 5 : 8);
+    return Array.from({ length: n }, () => ({ w: imgBoxW, h: imgBoxH, isHero: false }));
+  }
+
+  if (layoutMode === 'showroom_vip' || layoutMode === 'zigzag') {
+    if (n === 5) {
+      return [
+        { w: 92, h: 87, isHero: true },
+        { w: 72, h: 48 - (hasSub(1) ? 8.5 : 3) - 1, isHero: false },
+        { w: 72, h: 48 - (hasSub(2) ? 8.5 : 3) - 1, isHero: false },
+        { w: 72, h: 45 - (hasSub(3) ? 8.5 : 3) - 1, isHero: false },
+        { w: 72, h: 45 - (hasSub(4) ? 8.5 : 3) - 1, isHero: false }
+      ];
+    }
+    const vipWeightsMap = { 1: [1.0], 2: [0.62, 0.38], 3: [0.47, 0.30, 0.23], 4: [0.36, 0.24, 0.21, 0.19] };
+    const vipHScalesMap = { 1: [1.0], 2: [1.0, 0.70], 3: [1.0, 0.72, 0.53], 4: [1.0, 0.74, 0.56, 0.43] };
+    const maxPicH = H - 45 - 16;
+    const wts = vipWeightsMap[n];
+    const hsc = vipHScalesMap[n];
+    return wts.map((wt, i) => ({
+      w: Math.max(28, W * wt - (i === 0 ? 12 : 8)),
+      h: Math.max(30, maxPicH * hsc[i]),
+      isHero: i === 0
+    }));
+  }
+
+  if (layoutMode === 'hero' && n >= 2) {
+    if (n === 5) {
+      const heroW = 118;
+      const cw = (W - heroW - G - G) / 2;
+      const ch = (H - G) / 2;
+      return [
+        { w: heroW - 10, h: H - 38 - 16, isHero: true },
+        ...[1, 2, 3, 4].map((idx) => ({
+          w: cw - 7,
+          h: ch - 26.5 - (hasSub(idx) ? 10.5 : 3.5) - 2.5,
+          isHero: false
+        }))
+      ];
+    }
+    const heroW = n === 2 ? 162 : 148;
+    const subW = W - heroW - G;
+    const subCount = n - 1;
+    const subH = (H - (subCount - 1) * G) / subCount;
+    return [
+      { w: heroW - 12, h: H - 38 - 16, isHero: true },
+      ...Array.from({ length: subCount }, (_, k) =>
+        subCount === 1
+          ? { w: subW - 10, h: subH - 35 - (hasSub(k + 1) ? 12.5 : 5) - 3, isHero: false }
+          : { w: subW * 0.42 - 4, h: subH - 8, isHero: false }
+      )
+    ];
+  }
+
+  // grid (default)
+  if (n === 5) {
+    const topH = 72;
+    const botH = H - topH - G;
+    const topW = (W - G) / 2;
+    const botW = (W - G * 2) / 3;
+    return [
+      { w: topW * 0.4, h: topH - 8, isHero: false },
+      { w: topW * 0.4, h: topH - 8, isHero: false },
+      ...[2, 3, 4].map((idx) => ({
+        w: botW - 8,
+        h: botH - 26.5 - (hasSub(idx) ? 10.5 : 3.5) - 2.5,
+        isHero: false
+      }))
+    ];
+  }
+  const cols = n === 4 ? 2 : n;
+  const rows = n === 4 ? 2 : 1;
+  const w = (W - (cols - 1) * G) / cols;
+  const h = (H - (rows - 1) * G) / rows;
+  if (n === 4) {
+    return [0, 1, 2, 3].map(() => ({ w: w * 0.38, h: h - 8, isHero: false }));
+  }
+  const tH = n === 1 ? 40 : n === 2 ? 36 : 33;
+  return Array.from({ length: n }, (_, idx) => {
+    const isMainBadge = (layoutMode === 'hero' || layoutMode === 'collage') && idx === 0;
+    const topPad = isMainBadge || hasSub(idx) ? 12.5 : 5;
+    return { w: w - 10, h: h - tH - topPad - 3, isHero: idx === 0 };
+  });
+}
+
+function getImageAspectProfiles(images, count, autoCutout = true) {
+  const n = Math.min(MAX_POP_ITEMS, Math.max(1, Number(count) || 1));
+  const out = [];
+  for (let i = 0; i < n; i += 1) {
+    const img = images && images[i];
+    if (!img || !img.naturalWidth || !img.naturalHeight) {
+      out.push(null);
+      continue;
+    }
+    const srcObj = autoCutout && typeof getCutoutImage === 'function' ? getCutoutImage(img) : { canvas: img };
+    const src = (srcObj && srcObj.canvas) || img;
+    const sw = src.naturalWidth || src.width || img.naturalWidth;
+    const sh = src.naturalHeight || src.height || img.naturalHeight;
+    if (!sw || !sh) {
+      out.push(null);
+      continue;
+    }
+    const aspect = sw / sh;
+    let kind = 'square';
+    if (aspect >= 2.2) kind = 'ultrawide';
+    else if (aspect >= 1.28) kind = 'wide';
+    else if (aspect <= 0.78) kind = 'tall';
+    out.push({ aspect, kind });
+  }
+  return out;
+}
+
+function evaluateLayoutVisualFit(layoutMode, items, count, profiles) {
+  const slots = getLayoutSlotBoxes(layoutMode, count, items);
+  let fillSum = 0;
+  let totalArea = 0;
+  let minHeight = Infinity;
+  let heroArea = 0;
+  let subAreaSum = 0;
+  let subCount = 0;
+
+  for (let i = 0; i < slots.length; i += 1) {
+    const sl = slots[i];
+    const aspect = profiles[i]?.aspect || 1.0;
+    const k = Math.min(sl.w / aspect, sl.h);
+    const dw = aspect * k;
+    const dh = k;
+    const area = dw * dh;
+    const slotArea = Math.max(1, sl.w * sl.h);
+    fillSum += (area / slotArea) * 100;
+    totalArea += area;
+    if (dh < minHeight) minHeight = dh;
+    if (i === 0) heroArea = area;
+    else {
+      subAreaSum += area;
+      subCount += 1;
+    }
+  }
+
+  const avgFill = slots.length ? fillSum / slots.length : 0;
+  const avgSubArea = subCount ? subAreaSum / subCount : heroArea || 1;
+  const heroRatio = subCount ? heroArea / Math.max(1, avgSubArea) : 1;
+  return {
+    layoutMode,
+    avgFill,
+    totalArea,
+    minHeight: minHeight === Infinity ? 0 : minHeight,
+    heroRatio
+  };
+}
+
+function analyzePopComposition(items, count, prefMode = 'auto', images = null, autoCutout = true, currentLayoutMode = '') {
+  const n = Math.min(MAX_POP_ITEMS, Math.max(1, Number(count) || 1));
+  const profiles = getImageAspectProfiles(images, n, autoCutout);
+  const loadedProfiles = profiles.filter(Boolean);
+  const loadedCount = loadedProfiles.length;
+  const hasImageSignal = loadedCount > 0;
+  const kindCounts = { tall: 0, square: 0, wide: 0, ultrawide: 0 };
+  loadedProfiles.forEach((p) => {
+    kindCounts[p.kind] += 1;
+  });
+  const shapeSummary = hasImageSignal
+    ? ['tall', 'wide', 'ultrawide', 'square']
+        .filter((k) => kindCounts[k] > 0)
+        .map((k) => `${POP_SHAPE_LABELS[k]}${kindCounts[k]}`)
+        .join('·')
+    : '';
+
+  if (n === 1) {
+    if (hasImageSignal && profiles[0]) {
+      const k = profiles[0].kind;
+      const singleMap = {
+        tall: {
+          picks: ['list', 'showroom', 'grid'],
+          reason: '세로형 제품(냉장고·워시타워 등)은 가로 리스트의 세로 대형 슬롯(높이 136mm)에서 여백 없이 훨씬 크게 보입니다.'
+        },
+        wide: {
+          picks: ['showroom', 'grid', 'showroom_vip'],
+          reason: '가로형 제품(TV·모니터 등)은 쇼룸 진열 슬롯 비율에 딱 맞아 충진율이 가장 높고 시원하게 보입니다.'
+        },
+        ultrawide: {
+          picks: ['showroom_vip', 'collage', 'grid'],
+          reason: '초가로형 제품(사운드바)은 VIP 쇼룸의 253mm 와이드 무대에서 가로 폭을 최대로 살려줍니다.'
+        },
+        square: {
+          picks: ['showroom_vip', 'showroom', 'collage'],
+          reason: '단품 1개는 3D 단상·스포트라이트 구도로 백화점 쇼케이스처럼 압도적으로 돋보입니다.'
+        }
+      };
+      const picked = singleMap[k] || singleMap.square;
+      return {
+        effectiveType: 'single',
+        detectedType: 'single',
+        hasPriceSignal: false,
+        hasImageSignal: true,
+        shapeSummary,
+        orderSuggestion: null,
+        badgeText: '단품 쇼케이스',
+        best: picked.picks[0],
+        picks: picked.picks,
+        reason: picked.reason,
+        promoteCandidate: null
+      };
+    }
+    return {
+      effectiveType: 'single',
+      detectedType: 'single',
+      hasPriceSignal: false,
+      hasImageSignal: false,
+      shapeSummary: '',
+      orderSuggestion: null,
+      badgeText: '단품 쇼케이스',
+      best: 'showroom_vip',
+      picks: ['showroom_vip', 'showroom', 'collage'],
+      reason: '단품 1개는 3D 단상·스포트라이트 구도로 백화점 쇼케이스처럼 압도적으로 돋보입니다.',
+      promoteCandidate: null
+    };
+  }
+
+  const active = (Array.isArray(items) ? items : []).slice(0, n);
+  const priced = active
+    .map((it, idx) => ({
+      idx,
+      was: num(it?.was),
+      name: String(it?.name || it?.model || `제품 ${idx + 1}`).trim()
+    }))
+    .filter((p) => p.was > 0);
+
+  let hasPriceSignal = false;
+  let detectedType = n === 4 ? 'equal' : 'hero';
+  let topItem = null;
+  let topRatio = 0;
+  let topShare = 0;
+
+  if (priced.length >= 2) {
+    hasPriceSignal = true;
+    topItem = priced.reduce((best, cur) => (cur.was > best.was ? cur : best), priced[0]);
+    const totalWas = priced.reduce((acc, cur) => acc + cur.was, 0);
+    const othersAvg = (totalWas - topItem.was) / (priced.length - 1);
+    topRatio = othersAvg > 0 ? topItem.was / othersAvg : 0;
+    topShare = totalWas > 0 ? topItem.was / totalWas : 0;
+    const shareThreshold = n === 2 ? 0.65 : n === 3 ? 0.50 : 0.45;
+    detectedType = topRatio >= 1.8 || topShare >= shareThreshold ? 'hero' : 'equal';
+  }
+
+  const effectiveType = prefMode === 'equal' || prefMode === 'hero' ? prefMode : detectedType;
+  const subCount = active.filter((it) => Boolean(it?.sub)).length;
+
+  // 5개 균등(2+3) 슬롯 순서 최적화 제안 (상단 2칸=세로형, 하단 3칸=가로형)
+  let orderSuggestion = null;
+  if (hasImageSignal && loadedCount >= 2 && n === 5 && currentLayoutMode === 'grid') {
+    const curFit = evaluateLayoutVisualFit('grid', active, 5, profiles);
+    const sortedIndices = [0, 1, 2, 3, 4].sort((a, b) => {
+      const aspA = profiles[a]?.aspect ?? 1.0;
+      const aspB = profiles[b]?.aspect ?? 1.0;
+      if (Math.abs(aspA - aspB) > 0.05) return aspA - aspB;
+      return a - b;
+    });
+    const reorderedItems = sortedIndices.map((idx) => active[idx]);
+    const reorderedProfiles = sortedIndices.map((idx) => profiles[idx]);
+    const newFit = evaluateLayoutVisualFit('grid', reorderedItems, 5, reorderedProfiles);
+    if (curFit.totalArea > 0 && newFit.totalArea >= curFit.totalArea * 1.18) {
+      orderSuggestion = {
+        order: sortedIndices,
+        gainPct: Math.round(((newFit.totalArea - curFit.totalArea) / curFit.totalArea) * 100)
+      };
+    }
+  }
+
+  const scorePoolByImage = (pool, isHeroFamily) => {
+    const metrics = pool.map((lm) => evaluateLayoutVisualFit(lm, active, n, profiles));
+    const maxArea = Math.max(...metrics.map((m) => m.totalArea), 1);
+    return metrics
+      .map((m) => {
+        const areaNorm = (m.totalArea / maxArea) * 100;
+        const minHScore = Math.min(100, (m.minHeight / 18) * 100);
+        let score = m.avgFill * 0.45 + areaNorm * 0.35 + minHScore * 0.20;
+        let inverted = false;
+        if (isHeroFamily) {
+          if (m.heroRatio < 0.95) {
+            score -= Math.min(32, 10 + (1.0 - m.heroRatio) * 45);
+            inverted = true;
+          } else if (m.heroRatio >= 1.15) {
+            score += Math.min(8, (m.heroRatio - 1.0) * 4);
+          }
+        }
+        return { ...m, score, inverted };
+      })
+      .sort((a, b) => b.score - a.score);
+  };
+
+  if (effectiveType === 'equal') {
+    const lockListFirst = (n === 4 && subCount >= 3) || (n === 5 && subCount >= 2);
+    const equalPicksMap = {
+      2: ['showroom', 'grid', 'list'],
+      3: ['grid', 'showroom', 'list'],
+      4: subCount >= 3 ? ['list', 'grid', 'showroom'] : ['grid', 'list', 'showroom'],
+      5: subCount >= 2 ? ['list', 'grid', 'showroom'] : ['grid', 'list', 'showroom']
+    };
+    let picks = equalPicksMap[n] || ['grid', 'showroom', 'list'];
+    let shapeNote = '';
+
+    if (hasImageSignal) {
+      const ranked = scorePoolByImage(['grid', 'showroom', 'list'], false);
+      if (lockListFirst) {
+        picks = ['list', ...ranked.filter((r) => r.layoutMode !== 'list').map((r) => r.layoutMode)];
+        shapeNote = '구독 비교가 우선이라 가로 리스트를 유지했고, 다음 추천은 사진 비율 기준으로 정렬했습니다.';
+      } else {
+        picks = ranked.map((r) => r.layoutMode);
+        const top = ranked[0];
+        const topLabel = POP_LAYOUT_MODES.find((m) => m.id === top.layoutMode)?.label || top.layoutMode;
+        if (kindCounts.tall >= Math.ceil(loadedCount / 2) && top.layoutMode === 'showroom') {
+          shapeNote = `사진 비율(${shapeSummary}) 기준 '${topLabel}'이 세로 가전을 가장 크게 채웁니다(충진 ${Math.round(top.avgFill)}%).`;
+        } else if (kindCounts.ultrawide > 0) {
+          shapeNote = `사진 비율(${shapeSummary}) 기준 초가로형 시인성까지 고려해 '${topLabel}' 구도를 추천합니다(충진 ${Math.round(top.avgFill)}%).`;
+        } else {
+          shapeNote = `사진 비율(${shapeSummary}) 실측 결과 '${topLabel}'의 충진율(${Math.round(top.avgFill)}%)·크기 균형이 가장 우수합니다.`;
+        }
+      }
+    }
+
+    const best = picks[0];
+    const equalReasonMap = {
+      2: '2개 동급 모델은 스포트라이트 쇼룸 진열로 두 제품을 시원하게 나란히 보여주는 구도가 가장 돋보입니다.',
+      3: '3개 동급 모델은 3열 균등 카드로 모든 제품을 동일한 비중으로 깔끔하게 배치하는 구도를 추천합니다.',
+      4:
+        subCount >= 3
+          ? '구독 품목이 많아 4줄 가로 리스트로 정상가·월 구독료·약정기간을 한눈에 비교하기 가장 좋습니다.'
+          : '4개 동급 모델은 2×2 균등 격자(좌 사진·우 스펙)로 4품목 모두 크고 깔끔하게 비교됩니다.',
+      5:
+        subCount >= 2
+          ? '구독이 포함된 5개 동급 세트는 5줄 가로 리스트 카탈로그로 전 품목 조건을 비교하기 가장 깔끔합니다.'
+          : '5개 동급 모델은 상단 2대형 + 하단 3컴팩트(2+3) 균등 피라미드 구도가 가장 시원하게 채워집니다.'
+    };
+    const baseReason = hasPriceSignal
+      ? `가격 비중이 고르게 분포되어(최고가 ${Math.round(topShare * 100)}%) ${equalReasonMap[n] || '균등 계열을 추천합니다.'}`
+      : equalReasonMap[n] || `${n}개 메인 모델을 동등한 비중으로 보여주는 균등 계열을 추천합니다.`;
+
+    return {
+      effectiveType: 'equal',
+      detectedType,
+      hasPriceSignal,
+      hasImageSignal,
+      shapeSummary,
+      orderSuggestion,
+      badgeText: '동급 메인 구성',
+      best,
+      picks,
+      reason: shapeNote || baseReason,
+      promoteCandidate: null
+    };
+  }
+
+  const promoteCandidate =
+    hasPriceSignal && topItem && topItem.idx > 0
+      ? { idx: topItem.idx, name: topItem.name, was: topItem.was }
+      : null;
+
+  const heroPicksMap = {
+    2: ['hero', 'showroom_vip', 'collage'],
+    3: ['collage', 'showroom_vip', 'hero'],
+    4: ['hero', 'collage', 'showroom_vip'],
+    5: ['collage', 'hero', 'showroom_vip']
+  };
+  let heroPicks = heroPicksMap[n] || ['hero', 'showroom_vip', 'collage'];
+  let heroShapeNote = '';
+
+  if (hasImageSignal) {
+    const ranked = scorePoolByImage(['hero', 'collage', 'showroom_vip'], true);
+    heroPicks = ranked.map((r) => r.layoutMode);
+    const top = ranked[0];
+    const topLabel = POP_LAYOUT_MODES.find((m) => m.id === top.layoutMode)?.label || top.layoutMode;
+    const avoidedInversion = ranked.some((r) => r.inverted && r.layoutMode !== top.layoutMode);
+    const josaEul = (word) => {
+      const ch = String(word || '').slice(-1);
+      const code = ch.charCodeAt(0);
+      if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 === 0 ? '를' : '을';
+      return '을(를)';
+    };
+    if (avoidedInversion) {
+      heroShapeNote = `사진 비율(${shapeSummary}) 기준 히어로가 보조보다 작아지지 않도록 '${topLabel}'${josaEul(topLabel)} 1순위로 추천합니다(충진 ${Math.round(top.avgFill)}%).`;
+    } else if (kindCounts.ultrawide > 0) {
+      heroShapeNote = `사진 비율(${shapeSummary}) 기준 초가로형(사운드바) 시인성과 히어로 균형이 가장 좋은 '${topLabel}'${josaEul(topLabel)} 추천합니다(충진 ${Math.round(top.avgFill)}%).`;
+    } else {
+      heroShapeNote = `사진 비율(${shapeSummary}) 실측 결과 '${topLabel}'의 충진율(${Math.round(top.avgFill)}%)·히어로 존재감이 가장 뛰어납니다.`;
+    }
+  }
+
+  const heroBest = heroPicks[0];
+  const heroHint =
+    n === 3
+      ? '중앙 대형 + 좌우 대칭(1+1+1) 포커스 콜라주가 가장 돋보입니다.'
+      : n === 5
+        ? '좌2·중앙1·우2 완벽 대칭 포커스 콜라주가 빈칸 없이 가장 고급스럽습니다.'
+        : '1번을 크게 띄우고 하위 패키지를 받쳐주는 히어로 강조 구도가 최적입니다.';
+
+  return {
+    effectiveType: 'hero',
+    detectedType,
+    hasPriceSignal,
+    hasImageSignal,
+    shapeSummary,
+    orderSuggestion,
+    badgeText: '히어로 + 하위 패키지',
+    best: heroBest,
+    picks: heroPicks,
+    reason:
+      heroShapeNote ||
+      (hasPriceSignal
+        ? `최고가 제품(${topItem.name}) 비중이 ${Math.round(topShare * 100)}%(${topRatio.toFixed(1)}배)로 압도적이라 ${heroHint}`
+        : `주력 히어로 1대 + 하위 패키지 구성으로 ${heroHint}`),
+    promoteCandidate
+  };
+}
 
 const POP_HEADLINE_STYLES = [
   { id: 'bold', label: '볼드 임팩트' },
@@ -556,7 +1088,42 @@ function hexToRgbTuple(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-// 클라이언트 사이드 스마트 흰색 배경 자동 제거 (WeakMap 캐시로 60fps 유지)
+function trimTransparentCanvas(srcCanvas, imgData, w, h, padRatio = 0.015) {
+  const d = imgData.data;
+  let minX = w;
+  let minY = h;
+  let maxX = 0;
+  let maxY = 0;
+  let remaining = 0;
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      if (d[(y * w + x) * 4 + 3] > 24) {
+        remaining += 1;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (remaining < 100 || maxX <= minX || maxY <= minY) return srcCanvas;
+  const bw = maxX - minX + 1;
+  const bh = maxY - minY + 1;
+  if (bw >= w - 4 && bh >= h - 4) return srcCanvas;
+  const pad = Math.max(2, Math.round(Math.max(bw, bh) * padRatio));
+  const sx = Math.max(0, minX - pad);
+  const sy = Math.max(0, minY - pad);
+  const sw = Math.min(w - sx, bw + pad * 2);
+  const sh = Math.min(h - sy, bh + pad * 2);
+  const outCv = document.createElement('canvas');
+  outCv.width = sw;
+  outCv.height = sh;
+  const outCtx = outCv.getContext('2d');
+  outCtx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+  return outCv;
+}
+
+// 클라이언트 사이드 스마트 흰색 배경 자동 제거 + 투명 여백 자동 제거 (WeakMap 캐시로 60fps 유지)
 const CUTOUT_CACHE = new WeakMap();
 
 function getCutoutImage(img) {
@@ -607,7 +1174,8 @@ function getCutoutImage(img) {
       }
     }
     if (transparentCorners >= 2) {
-      const res = { canvas: img, isCutout: true };
+      const trimmed = trimTransparentCanvas(cv, imgData, w, h, 0.015);
+      const res = { canvas: trimmed, isCutout: true };
       CUTOUT_CACHE.set(img, res);
       return res;
     }
@@ -731,7 +1299,7 @@ function getCutoutImage(img) {
     // 빈 투명 여백을 자동으로 잘라내(Auto-Trim) 사운드바 같은 슬림 제품도 크게 표시
     const bw = maxX - minX + 1;
     const bh = maxY - minY + 1;
-    const pad = Math.max(4, Math.round(Math.max(bw, bh) * 0.03));
+    const pad = Math.max(2, Math.round(Math.max(bw, bh) * 0.015));
     const sxTrim = Math.max(0, minX - pad);
     const syTrim = Math.max(0, minY - pad);
     const swTrim = Math.min(w - sxTrim, bw + pad * 2);
@@ -1012,7 +1580,9 @@ const createEmptyItem = () => ({
   qty: '1',
   sub: false,
   fee: '',
-  months: ''
+  months: '',
+  imgScale: 100,
+  imgOffsetY: 0
 });
 
 const num = (v) => Number(String(v ?? '').replace(/\D/g, '')) || 0;
@@ -1127,7 +1697,7 @@ function drawBox(c, x, y, w, h, r) {
   c.closePath();
 }
 
-function drawPicture(c, img, x, y, w, h, autoCutout = false, withCutoutShadow = false, alignBottom = false) {
+function drawPicture(c, img, x, y, w, h, autoCutout = false, withCutoutShadow = false, alignBottom = false, imgTune = null) {
   if (!img) {
     drawLine(c, '제품 이미지', x + w / 2, y + h / 2, 6, 400, w, '#999');
     return false;
@@ -1136,19 +1706,33 @@ function drawPicture(c, img, x, y, w, h, autoCutout = false, withCutoutShadow = 
   const src = srcObj.canvas || img;
   const sw = src.naturalWidth || src.width || img.naturalWidth;
   const sh = src.naturalHeight || src.height || img.naturalHeight;
-  const k = Math.min(w / sw, h / sh);
+  const scalePct = clamp(Number(imgTune?.scalePct) || 100, 75, 135);
+  const offsetY = clamp(Number(imgTune?.offsetY) || 0, -15, 15);
+  const k = Math.min(w / sw, h / sh) * (scalePct / 100);
   const dw = sw * k;
   const dh = sh * k;
-  const drawY = alignBottom ? y + (h - dh) : y + (h - dh) / 2;
+  const drawX = x + (w - dw) / 2;
+  const drawY = (alignBottom ? y + (h - dh) : y + (h - dh) / 2) + offsetY * 0.6;
+  const needsClip = scalePct > 100 || offsetY !== 0;
+
+  if (needsClip) {
+    c.save();
+    c.beginPath();
+    c.rect(x - 1, y - 1, w + 2, h + 2);
+    c.clip();
+  }
   if (autoCutout && srcObj.isCutout && withCutoutShadow) {
     c.save();
     c.shadowColor = 'rgba(0, 0, 0, 0.34)';
     c.shadowBlur = 5.5;
     c.shadowOffsetY = 2.2;
-    c.drawImage(src, x + (w - dw) / 2, drawY, dw, dh);
+    c.drawImage(src, drawX, drawY, dw, dh);
     c.restore();
   } else {
-    c.drawImage(src, x + (w - dw) / 2, drawY, dw, dh);
+    c.drawImage(src, drawX, drawY, dw, dh);
+  }
+  if (needsClip) {
+    c.restore();
   }
   return srcObj.isCutout;
 }
@@ -1509,7 +2093,8 @@ function drawItemTextsFit(c, it, cx, boxY, boxH, w, maxK = 1.0, isSubPkg = false
 }
 
 function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isSubPkg, autoCutout = true) {
-  const n = Math.min(4, Math.max(1, count));
+  const n = Math.min(MAX_POP_ITEMS, Math.max(1, count));
+  const tuneOf = (it) => ({ scalePct: it?.imgScale, offsetY: it?.imgOffsetY });
   const X = 16;
   const W = 265;
   const top = 93;
@@ -1539,15 +2124,19 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const mW = 152;
       const it0 = items[0];
       c.save();
-      c.shadowColor = isLightTheme ? 'rgba(15,23,42,0.16)' : 'rgba(0,0,0,0.32)';
-      c.shadowBlur = 6;
-      c.shadowOffsetY = 2;
+      c.shadowColor = isLightTheme ? 'rgba(15,23,42,0.22)' : 'rgba(0,0,0,0.42)';
+      c.shadowBlur = 7.5;
+      c.shadowOffsetY = 2.8;
       drawProductCardShell(c, X, top, mW, H, themeId, gold, true, autoCutout);
+      c.restore();
+      c.save();
+      c.fillStyle = gold;
+      c.fillRect(X + 3, top, mW - 6, 1.5);
       c.restore();
       drawBadgePill(c, '★ FOCUS', X + 4, top + 3.5, 29, 7.6, heroBg, heroFg);
       if (it0.sub) drawBadgePill(c, '구독', X + mW - 21, top + 3.5, 17, 7.6, subBadgeBg, '#fff');
       const mTextH = 38;
-      drawPicture(c, images[0], X + 6, top + 12.5, mW - 12, H - mTextH - 16, autoCutout, autoCutout);
+      drawPicture(c, images[0], X + 6, top + 12.5, mW - 12, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0));
       drawItemTextsFit(c, it0, X + mW / 2, top + H - mTextH - 2, mTextH, mW - 12, 1.08, isSubPkg, 'center', darkCard, themeId);
 
       // 우측 스태거드 서브 카드 (172..281, h=122)
@@ -1565,7 +2154,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const sTopPad = it1.sub ? 12.5 : 5;
       if (it1.sub) drawBadgePill(c, '구독', sX + 4, sY + 3.5, 17, 7.2, subBadgeBg, '#fff');
       const sTextH = 33;
-      drawPicture(c, images[1], sX + 5, sY + sTopPad, sW - 10, sH - sTextH - sTopPad - 3, autoCutout, autoCutout);
+      drawPicture(c, images[1], sX + 5, sY + sTopPad, sW - 10, sH - sTextH - sTopPad - 3, autoCutout, autoCutout, false, tuneOf(it1));
       drawItemTextsFit(c, it1, sX + sW / 2, sY + sH - sTextH - 2, sTextH, sW - 10, 0.9, isSubPkg, 'center', darkCard, themeId);
       return;
     }
@@ -1592,22 +2181,68 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
         const sTopPad = it.sub ? 12 : 5;
         if (it.sub) drawBadgePill(c, '구독', x + 3.5, sY + 3.5, 16, 6.8, subBadgeBg, '#fff');
         const sTextH = 31;
-        drawPicture(c, images[idx], x + 4, sY + sTopPad, sideW - 8, sH - sTextH - sTopPad - 3, autoCutout, autoCutout);
+        drawPicture(c, images[idx], x + 4, sY + sTopPad, sideW - 8, sH - sTextH - sTopPad - 3, autoCutout, autoCutout, false, tuneOf(it));
         drawItemTextsFit(c, it, x + sideW / 2, sY + sH - sTextH - 2, sTextH, sideW - 7, 0.74, isSubPkg, 'center', darkCard, themeId);
       });
 
       const it0 = items[0];
       c.save();
-      c.shadowColor = isLightTheme ? 'rgba(15,23,42,0.2)' : 'rgba(0,0,0,0.38)';
-      c.shadowBlur = 6;
-      c.shadowOffsetY = 2.5;
+      c.shadowColor = isLightTheme ? 'rgba(15,23,42,0.22)' : 'rgba(0,0,0,0.42)';
+      c.shadowBlur = 7.5;
+      c.shadowOffsetY = 2.8;
       drawProductCardShell(c, centerX, top, centerW, H, themeId, gold, true, autoCutout);
+      c.restore();
+      c.save();
+      c.fillStyle = gold;
+      c.fillRect(centerX + 3, top, centerW - 6, 1.5);
       c.restore();
       drawBadgePill(c, '★ FOCUS', centerX + 4, top + 3.5, 28, 7.6, heroBg, heroFg);
       if (it0.sub) drawBadgePill(c, '구독', centerX + centerW - 20, top + 3.5, 16, 7.6, subBadgeBg, '#fff');
       const mTextH = 36;
-      drawPicture(c, images[0], centerX + 5, top + 12.5, centerW - 10, H - mTextH - 16, autoCutout, autoCutout);
+      drawPicture(c, images[0], centerX + 5, top + 12.5, centerW - 10, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0));
       drawItemTextsFit(c, it0, centerX + centerW / 2, top + H - mTextH - 2, mTextH, centerW - 10, 0.96, isSubPkg, 'center', darkCard, themeId);
+      return;
+    }
+
+    if (n === 5) {
+      // 5개 포커스 콜라주: 좌 2스택(77) + 중앙 대형(103) + 우 2스택(77) — 완벽 대칭 265mm
+      const sideW = 77;
+      const centerW = 103;
+      const centerX = X + sideW + G; // 97
+      const rightX = centerX + centerW + G; // 204
+      const sH = (H - G) / 2; // 70
+      const sideDefs = [
+        { idx: 1, x: X, y: top },
+        { idx: 2, x: X, y: top + sH + G },
+        { idx: 3, x: rightX, y: top },
+        { idx: 4, x: rightX, y: top + sH + G }
+      ];
+      sideDefs.forEach(({ idx, x, y }) => {
+        const it = items[idx];
+        drawProductCardShell(c, x, y, sideW, sH, themeId, gold, false, autoCutout);
+        const sTopPad = it.sub ? 10.5 : 3.5;
+        if (it.sub) drawBadgePill(c, '구독', x + 3, y + 2.8, 14.5, 6.0, subBadgeBg, '#fff');
+        const sTextH = 26;
+        drawPicture(c, images[idx], x + 3.5, y + sTopPad, sideW - 7, sH - sTextH - sTopPad - 2.5, autoCutout, autoCutout, false, tuneOf(it));
+        drawItemTextsFit(c, it, x + sideW / 2, y + sH - sTextH - 1.5, sTextH, sideW - 6, 0.60, isSubPkg, 'center', darkCard, themeId);
+      });
+
+      const it0 = items[0];
+      c.save();
+      c.shadowColor = isLightTheme ? 'rgba(15,23,42,0.22)' : 'rgba(0,0,0,0.42)';
+      c.shadowBlur = 7.5;
+      c.shadowOffsetY = 2.8;
+      drawProductCardShell(c, centerX, top, centerW, H, themeId, gold, true, autoCutout);
+      c.restore();
+      c.save();
+      c.fillStyle = gold;
+      c.fillRect(centerX + 3, top, centerW - 6, 1.5);
+      c.restore();
+      drawBadgePill(c, '★ FOCUS', centerX + 4, top + 3.5, 28, 7.4, heroBg, heroFg);
+      if (it0.sub) drawBadgePill(c, '구독', centerX + centerW - 20, top + 3.5, 16, 7.4, subBadgeBg, '#fff');
+      const mTextH = 36;
+      drawPicture(c, images[0], centerX + 5, top + 12.5, centerW - 10, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0));
+      drawItemTextsFit(c, it0, centerX + centerW / 2, top + H - mTextH - 2, mTextH, centerW - 10, 0.90, isSubPkg, 'center', darkCard, themeId);
       return;
     }
 
@@ -1615,15 +2250,19 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     const mW = 126;
     const it0 = items[0];
     c.save();
-    c.shadowColor = isLightTheme ? 'rgba(15,23,42,0.18)' : 'rgba(0,0,0,0.32)';
-    c.shadowBlur = 6;
-    c.shadowOffsetY = 2;
+    c.shadowColor = isLightTheme ? 'rgba(15,23,42,0.22)' : 'rgba(0,0,0,0.42)';
+    c.shadowBlur = 7.5;
+    c.shadowOffsetY = 2.8;
     drawProductCardShell(c, X, top, mW, H, themeId, gold, true, autoCutout);
+    c.restore();
+    c.save();
+    c.fillStyle = gold;
+    c.fillRect(X + 3, top, mW - 6, 1.5);
     c.restore();
     drawBadgePill(c, '★ FOCUS', X + 4, top + 3.5, 28, 7.6, heroBg, heroFg);
     if (it0.sub) drawBadgePill(c, '구독', X + mW - 20, top + 3.5, 16, 7.6, subBadgeBg, '#fff');
     const mTextH = 36;
-    drawPicture(c, images[0], X + 5, top + 12.5, mW - 10, H - mTextH - 16, autoCutout, autoCutout);
+    drawPicture(c, images[0], X + 5, top + 12.5, mW - 10, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0));
     drawItemTextsFit(c, it0, X + mW / 2, top + H - mTextH - 2, mTextH, mW - 10, 0.96, isSubPkg, 'center', darkCard, themeId);
 
     const rX = X + mW + G; // 146
@@ -1633,7 +2272,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     const it1 = items[1];
     drawProductCardShell(c, rX, top, rW, topH, themeId, gold, false, autoCutout);
     const picW1 = rW * 0.44;
-    drawPicture(c, images[1], rX + 4, top + 4, picW1 - 4, topH - 8, autoCutout, autoCutout);
+    drawPicture(c, images[1], rX + 4, top + 4, picW1 - 4, topH - 8, autoCutout, autoCutout, false, tuneOf(it1));
     const tx1X = rX + picW1 + 2;
     const tx1W = rW - picW1 - 6;
     if (it1.sub) {
@@ -1654,15 +2293,108 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const bTopPad = it.sub ? 11 : 3.5;
       if (it.sub) drawBadgePill(c, '구독', bx + 3, botY + 3, 14.5, 6.2, subBadgeBg, '#fff');
       const bTextH = 27;
-      drawPicture(c, images[idx], bx + 3.5, botY + bTopPad, bW - 7, botH - bTextH - bTopPad - 2.5, autoCutout, autoCutout);
+      drawPicture(c, images[idx], bx + 3.5, botY + bTopPad, bW - 7, botH - bTextH - bTopPad - 2.5, autoCutout, autoCutout, false, tuneOf(it));
       drawItemTextsFit(c, it, bx + bW / 2, botY + botH - bTextH - 1.5, bTextH, bW - 6, 0.62, isSubPkg, 'center', darkCard, themeId);
     });
     return;
   }
 
   if (layoutMode === 'showroom') {
-    const stageY = top + H - 46;
     const isDarkStage = !isLightTheme;
+
+    if (n === 5) {
+      // 5개 쇼룸 진열: 2단 스포트라이트 진열대 (상단 2개 + 하단 3개)
+      const tiers = [
+        { rowY: top, idxs: [0, 1], slotW: W / 2, maxK: 0.68 },
+        { rowY: top + 73, idxs: [2, 3, 4], slotW: W / 3, maxK: 0.60 }
+      ];
+      tiers.forEach(({ rowY, idxs, slotW, maxK }) => {
+        const tierH = 71;
+        const floorY = rowY + 45;
+        c.save();
+        const glow = c.createRadialGradient(X + W / 2, rowY + tierH * 0.4, 8, X + W / 2, rowY + tierH * 0.4, W * 0.54);
+        glow.addColorStop(0, isDarkStage ? hexToRgba(gold, 0.2) : 'rgba(255, 255, 255, 0.8)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        c.fillStyle = glow;
+        drawBox(c, X, rowY, W, tierH, 5);
+        c.fill();
+        const flGrad = c.createLinearGradient(X, floorY - 3, X, rowY + tierH);
+        flGrad.addColorStop(0, isDarkStage ? 'rgba(255,255,255,0.03)' : 'rgba(23,26,38,0.02)');
+        flGrad.addColorStop(1, isDarkStage ? 'rgba(255,255,255,0.12)' : 'rgba(184,147,82,0.14)');
+        c.fillStyle = flGrad;
+        drawBox(c, X, floorY - 3, W, rowY + tierH - (floorY - 3), 4);
+        c.fill();
+        c.strokeStyle = hexToRgba(gold, isDarkStage ? 0.42 : 0.6);
+        c.lineWidth = 0.45;
+        c.beginPath();
+        c.moveTo(X + 8, floorY - 2);
+        c.lineTo(X + W - 8, floorY - 2);
+        c.stroke();
+        c.restore();
+
+        idxs.forEach((itemIdx, col) => {
+          const it = items[itemIdx];
+          const sx = X + col * slotW;
+          const cx = sx + slotW / 2;
+          const picW = Math.min(slotW - 10, idxs.length === 2 ? 96 : 68);
+          const badgePad = it.sub ? 7.5 : 0;
+          const picH = 38 - badgePad;
+          const frameX = cx - picW / 2;
+          const frameY = rowY + 3 + badgePad;
+          c.save();
+          const shadow = c.createRadialGradient(cx, floorY - 2, 2, cx, floorY - 2, picW * 0.42);
+          shadow.addColorStop(0, isDarkStage ? 'rgba(0,0,0,0.48)' : 'rgba(23,26,38,0.22)');
+          shadow.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = shadow;
+          c.beginPath();
+          c.ellipse(cx, floorY - 2, Math.max(10, picW * 0.4), 3.6, 0, 0, Math.PI * 2);
+          c.fill();
+          if (it.sub) drawBadgePill(c, '구독', cx - 7, rowY + 1.5, 14, 5.6, subBadgeBg, '#fff');
+          const img = images[itemIdx];
+          if (img) {
+            const cutInfo = autoCutout ? getCutoutImage(img) : { canvas: img, isCutout: false };
+            if (cutInfo.isCutout) {
+              c.shadowColor = isDarkStage ? 'rgba(0,0,0,0.45)' : 'rgba(23,26,38,0.18)';
+              c.shadowBlur = 5;
+              c.shadowOffsetY = 2;
+              drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it));
+              c.shadowColor = 'transparent';
+            } else {
+              c.fillStyle = 'rgba(255,255,255,0.94)';
+              drawBox(c, frameX, frameY, picW, picH, 4);
+              c.fill();
+              drawPicture(c, img, frameX + 2, frameY + 2, picW - 4, picH - 4, false, false, false, tuneOf(it));
+            }
+          } else {
+            c.strokeStyle = hexToRgba(gold, 0.48);
+            c.lineWidth = 0.45;
+            c.setLineDash([2, 2]);
+            drawBox(c, frameX, frameY, picW, picH, 4);
+            c.stroke();
+            c.setLineDash([]);
+            drawLine(c, '제품 이미지', cx, frameY + picH / 2 + 1.5, 4.4, 500, picW - 4, isDarkStage ? '#cbd5e1' : '#64748b');
+          }
+          c.restore();
+
+          const pillX = sx + 2.5;
+          const pillW = slotW - 5;
+          const pillY = floorY + 2;
+          const pillH = 23;
+          c.save();
+          c.fillStyle = isDarkStage ? 'rgba(10, 18, 42, 0.74)' : 'rgba(255, 255, 255, 0.92)';
+          drawBox(c, pillX, pillY, pillW, pillH, 3.5);
+          c.fill();
+          c.strokeStyle = hexToRgba(gold, isDarkStage ? 0.52 : 0.68);
+          c.lineWidth = 0.45;
+          c.stroke();
+          c.restore();
+          drawItemTextsFit(c, it, cx, pillY + 1.5, pillH - 3, pillW - 4, maxK, isSubPkg, 'center', isDarkStage, themeId);
+        });
+      });
+      return;
+    }
+
+    const stageY = top + H - 46;
 
     c.save();
     const glow = c.createRadialGradient(X + W / 2, top + H * 0.44, 12, X + W / 2, top + H * 0.44, W * 0.56);
@@ -1696,6 +2428,19 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const imgAreaW = slotW - pad * 2;
 
       c.save();
+      // 각 슬롯 상단 스포트라이트 빔
+      const slotBeam = c.createLinearGradient(cx, top, cx, stageY - 4);
+      slotBeam.addColorStop(0, isDarkStage ? hexToRgba(gold, 0.24) : 'rgba(255,255,255,0.78)');
+      slotBeam.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = slotBeam;
+      c.beginPath();
+      c.moveTo(cx - Math.min(12, slotW * 0.14), top);
+      c.lineTo(cx + Math.min(12, slotW * 0.14), top);
+      c.lineTo(cx + Math.min(44, slotW * 0.45), stageY - 4);
+      c.lineTo(cx - Math.min(44, slotW * 0.45), stageY - 4);
+      c.closePath();
+      c.fill();
+
       const shadow = c.createRadialGradient(cx, stageY - 5, 2, cx, stageY - 5, imgAreaW * 0.42);
       shadow.addColorStop(0, isDarkStage ? 'rgba(0,0,0,0.52)' : 'rgba(23,26,38,0.24)');
       shadow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1705,7 +2450,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       c.fill();
 
       const img = images[i];
-      const picW = Math.min(imgAreaW, n === 1 ? 156 : n === 2 ? 100 : n === 3 ? 76 : 58);
+      const picW = Math.min(imgAreaW, n === 1 ? 156 : n === 2 ? 108 : n === 3 ? 78 : 58);
       const badgePad = it.sub ? 10 : 0;
       const picH = imgAreaH - 4 - badgePad;
       const frameX = cx - picW / 2;
@@ -1719,7 +2464,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
           c.shadowColor = isDarkStage ? 'rgba(0,0,0,0.48)' : 'rgba(23,26,38,0.18)';
           c.shadowBlur = 7;
           c.shadowOffsetY = 3;
-          drawPicture(c, img, frameX, frameY, picW, picH, true);
+          drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it));
           c.shadowColor = 'transparent';
         } else {
           c.fillStyle = 'rgba(255,255,255,0.94)';
@@ -1729,7 +2474,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
           drawBox(c, frameX, frameY, picW, picH, 5);
           c.fill();
           c.shadowColor = 'transparent';
-          drawPicture(c, img, frameX + 2.5, frameY + 2.5, picW - 5, picH - 5, false);
+          drawPicture(c, img, frameX + 2.5, frameY + 2.5, picW - 5, picH - 5, false, false, false, tuneOf(it));
         }
       } else {
         c.strokeStyle = hexToRgba(gold, 0.48);
@@ -1747,12 +2492,14 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const pillY = stageY + 2;
       const pillH = 40;
       c.save();
-      c.fillStyle = isDarkStage ? 'rgba(10, 18, 42, 0.72)' : 'rgba(255, 255, 255, 0.92)';
+      c.fillStyle = isDarkStage ? 'rgba(10, 18, 42, 0.78)' : 'rgba(255, 255, 255, 0.94)';
       drawBox(c, pillX, pillY, pillW, pillH, 4);
       c.fill();
-      c.strokeStyle = hexToRgba(gold, isDarkStage ? 0.55 : 0.7);
-      c.lineWidth = 0.5;
+      c.strokeStyle = hexToRgba(gold, isDarkStage ? 0.58 : 0.75);
+      c.lineWidth = 0.55;
       c.stroke();
+      c.fillStyle = gold;
+      c.fillRect(pillX + 2.5, pillY, pillW - 5, 1.15);
       c.restore();
 
       const maxK = n === 1 ? 1.05 : n === 2 ? 0.96 : n === 3 ? 0.85 : 0.72;
@@ -1779,12 +2526,12 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const y = top + i * (rowH + G);
       drawProductCardShell(c, X, y, W, rowH, themeId, gold, i === 0, autoCutout);
 
-      const imgBoxW = Math.min(n === 1 ? 105 : 68, rowH * 1.15);
-      drawPicture(c, images[i], X + 6, y + 4, imgBoxW, rowH - 8, autoCutout, autoCutout);
+      const imgBoxW = n === 5 ? Math.min(54, rowH * 1.45) : Math.min(n === 1 ? 105 : 68, rowH * 1.15);
+      drawPicture(c, images[i], X + 6, y + (n === 5 ? 2.5 : 4), imgBoxW, rowH - (n === 5 ? 5 : 8), autoCutout, autoCutout, false, tuneOf(it));
 
       const idxColor = themeId === 'sale' ? '#dc2626' : themeId === 'tech' ? '#0284c7' : themeId === 'minimal' ? '#1428a0' : '#0b1438';
-      const badgeY = y + (n === 4 ? 3.5 : 6);
-      const badgeH = n === 4 ? 6.2 : 7.0;
+      const badgeY = y + (n === 5 ? 2.2 : n === 4 ? 3.5 : 6);
+      const badgeH = n === 5 ? 5.2 : n === 4 ? 6.2 : 7.0;
       drawBadgePill(c, `0${i + 1}`, X + imgBoxW + 11, badgeY, 13.5, badgeH, idxColor, '#fff');
       if (it.sub) {
         drawBadgePill(c, '구독', X + imgBoxW + 26.5, badgeY, 15.5, badgeH, subBadgeBg, '#fff');
@@ -1797,44 +2544,253 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const many = q > 1 ? ` × ${q}대` : '';
 
       // 배지 아래 안전 영역에 제품명·모델명 수직 중앙 배치
-      const textTop = badgeY + badgeH + 2;
-      const textH = rowH - (textTop - y) - 3;
-      const nameSize = n === 4 ? 6.8 : n === 3 ? 8.0 : 9.6;
-      const modelSize = n === 4 ? 4.2 : 4.9;
+      const textTop = badgeY + badgeH + (n === 5 ? 1.2 : 2);
+      const textH = rowH - (textTop - y) - (n === 5 ? 1.8 : 3);
+      const nameSize = n === 5 ? 5.8 : n === 4 ? 6.8 : n === 3 ? 8.0 : 9.6;
+      const modelSize = n === 5 ? 3.8 : n === 4 ? 4.2 : 4.9;
       if (it.model) {
-        const blockH = nameSize + modelSize + 2.5;
+        const blockH = nameSize + modelSize + (n === 5 ? 1.5 : 2.5);
         const startY = textTop + Math.max(0, (textH - blockH) / 2);
         drawLine(c, `${it.name || ''}${many}`, infoX, startY + nameSize * 0.85, nameSize, 900, infoMaxW, listNameColor, 'left');
-        drawLine(c, String(it.model).toUpperCase(), infoX, startY + nameSize + modelSize * 0.95 + 1.5, modelSize, 500, infoMaxW, listModelColor, 'left');
+        drawLine(c, String(it.model).toUpperCase(), infoX, startY + nameSize + modelSize * 0.95 + (n === 5 ? 0.9 : 1.5), modelSize, 500, infoMaxW, listModelColor, 'left');
       } else {
         drawLine(c, `${it.name || ''}${many}`, infoX, textTop + textH / 2 + nameSize * 0.35, nameSize, 900, infoMaxW, listNameColor, 'left');
       }
 
-      // 우측 정렬 가격/구독 정보
+      // 우측 정렬 가격/구독 정보 (세로 구분선 + 구독 하이라이트 필)
       const rx = X + W - 9;
       const cy = y + rowH / 2;
+      const divX = X + W - rightColW - 13;
+      c.save();
+      c.strokeStyle = darkCard ? hexToRgba(gold, 0.34) : 'rgba(148, 163, 184, 0.42)';
+      c.lineWidth = 0.45;
+      c.beginPath();
+      c.moveTo(divX, y + 3.5);
+      c.lineTo(divX, y + rowH - 3.5);
+      c.stroke();
+      c.restore();
+
+      const drawSubPillLine = (labelText, py, fontSz) => {
+        setFont(c, fontSz, 900);
+        const tw = Math.min(rightColW - 4, c.measureText(labelText).width);
+        const pillH = fontSz + 2.6;
+        const pillW = tw + 6;
+        const px = rx - pillW + 2;
+        const pTop = py - fontSz * 0.88 - 1.1;
+        c.save();
+        c.fillStyle = darkCard
+          ? themeId === 'sale'
+            ? 'rgba(253, 224, 71, 0.16)'
+            : themeId === 'tech'
+              ? 'rgba(56, 189, 248, 0.16)'
+              : 'rgba(227, 194, 122, 0.18)'
+          : 'rgba(196, 22, 28, 0.09)';
+        drawBox(c, px, pTop, pillW, pillH, pillH / 2);
+        c.fill();
+        c.restore();
+        drawLine(c, labelText, rx - 1, py, fontSz, 900, rightColW - 4, listSubColor, 'right');
+      };
+
       const hasSubInfo = it.sub && (num(it.fee) || isSubPkg);
       if (num(it.was) && hasSubInfo) {
-        drawLine(c, `정상가 ${w_(num(it.was))}`, rx, cy - 1.5, n === 4 ? 6.0 : 7.2, 800, rightColW, listPriceColor, 'right');
+        drawLine(c, `정상가 ${w_(num(it.was))}`, rx, cy - (n === 5 ? 1.8 : 2.1), n === 5 ? 5.2 : n === 4 ? 6.0 : 7.2, 800, rightColW, listPriceColor, 'right');
         const subLine = num(it.fee)
           ? `월 ${w_(num(it.fee))}${num(it.months) ? `/${num(it.months)}M` : ''}`
           : '패키지 구독 포함';
-        drawLine(c, subLine, rx, cy + (n === 4 ? 7.2 : 8.2), n === 4 ? 6.0 : 7.4, 900, rightColW, listSubColor, 'right');
+        drawSubPillLine(subLine, cy + (n === 5 ? 6.0 : n === 4 ? 7.4 : 8.4), n === 5 ? 5.0 : n === 4 ? 5.8 : 7.0);
       } else if (num(it.was)) {
-        drawLine(c, `정상가 ${w_(num(it.was))}`, rx, cy + 2.8, n === 4 ? 6.4 : 7.6, 800, rightColW, listPriceColor, 'right');
+        drawLine(c, `정상가 ${w_(num(it.was))}`, rx, cy + (n === 5 ? 2.2 : 2.8), n === 5 ? 5.6 : n === 4 ? 6.4 : 7.6, 800, rightColW, listPriceColor, 'right');
       } else if (hasSubInfo) {
         const subLine = num(it.fee)
           ? `월 ${w_(num(it.fee))}${num(it.months) ? `/${num(it.months)}M` : ''}`
           : '패키지 구독 포함';
-        drawLine(c, subLine, rx, cy + 2.8, n === 4 ? 6.4 : 7.6, 900, rightColW, listSubColor, 'right');
+        drawSubPillLine(subLine, cy + (n === 5 ? 2.2 : 2.8), n === 5 ? 5.4 : n === 4 ? 6.2 : 7.2);
       }
     });
     return;
   }
 
   if (layoutMode === 'showroom_vip' || layoutMode === 'zigzag') {
-    const stageY = top + H - 45;
     const isDarkStage = !isLightTheme;
+
+    if (n === 5) {
+      // 5개 VIP 쇼룸 스테이지: 좌측 대형 히어로 단상 + 우측 2×2 계단식 진열대 (히어로 높이 역전 완벽 방지)
+      const heroCx = X + 51; // 67
+      const heroFloorY = top + 98; // 191
+      const rightX = X + 105; // 121
+      const colW = 80;
+
+      c.save();
+      drawBox(c, X, top, W, H, 6);
+      c.clip();
+      const backGrad = c.createLinearGradient(X, top, X, top + H);
+      if (isDarkStage) {
+        backGrad.addColorStop(0, 'rgba(6, 11, 28, 0.65)');
+        backGrad.addColorStop(0.55, 'rgba(15, 24, 52, 0.34)');
+        backGrad.addColorStop(1, 'rgba(8, 14, 34, 0.52)');
+      } else if (themeId === 'luxury') {
+        backGrad.addColorStop(0, 'rgba(235, 224, 200, 0.52)');
+        backGrad.addColorStop(0.6, 'rgba(255, 252, 244, 0.68)');
+        backGrad.addColorStop(1, 'rgba(203, 176, 124, 0.2)');
+      } else {
+        backGrad.addColorStop(0, 'rgba(226, 232, 240, 0.52)');
+        backGrad.addColorStop(0.6, 'rgba(255, 255, 255, 0.8)');
+        backGrad.addColorStop(1, 'rgba(20, 40, 160, 0.1)');
+      }
+      c.fillStyle = backGrad;
+      c.fillRect(X, top, W, H);
+
+      // 좌측 히어로 스포트라이트 원뿔 빔
+      const beamGrad = c.createLinearGradient(heroCx, top, heroCx, heroFloorY);
+      beamGrad.addColorStop(0, isDarkStage ? hexToRgba(gold, 0.34) : 'rgba(255,255,255,0.9)');
+      beamGrad.addColorStop(0.55, isDarkStage ? 'rgba(255,248,220,0.12)' : 'rgba(255,255,255,0.35)');
+      beamGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = beamGrad;
+      c.beginPath();
+      c.moveTo(heroCx - 15, top);
+      c.lineTo(heroCx + 15, top);
+      c.lineTo(heroCx + 48, heroFloorY);
+      c.lineTo(heroCx - 48, heroFloorY);
+      c.closePath();
+      c.fill();
+
+      // 좌측 히어로 3D 원형 페데스탈
+      const pRx = 42;
+      const pRy = 4.6;
+      const pDepth = 2.4;
+      const pSide = c.createLinearGradient(heroCx - pRx, heroFloorY, heroCx + pRx, heroFloorY);
+      pSide.addColorStop(0, isDarkStage ? 'rgba(15, 23, 42, 0.9)' : 'rgba(148, 130, 96, 0.52)');
+      pSide.addColorStop(0.5, isDarkStage ? hexToRgba(gold, 0.55) : 'rgba(255, 250, 236, 0.95)');
+      pSide.addColorStop(1, isDarkStage ? 'rgba(15, 23, 42, 0.9)' : 'rgba(148, 130, 96, 0.52)');
+      c.fillStyle = pSide;
+      c.beginPath();
+      c.ellipse(heroCx, heroFloorY + pDepth, pRx, pRy, 0, 0, Math.PI);
+      c.lineTo(heroCx - pRx, heroFloorY);
+      c.ellipse(heroCx, heroFloorY, pRx, pRy, 0, Math.PI, 0, true);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = isDarkStage ? hexToRgba(gold, 0.30) : 'rgba(255,252,240,0.96)';
+      c.beginPath();
+      c.ellipse(heroCx, heroFloorY, pRx, pRy, 0, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = hexToRgba(gold, 0.85);
+      c.lineWidth = 0.55;
+      c.stroke();
+
+      // 좌·우 구분선 + 우측 2단 진열 수평선
+      c.strokeStyle = hexToRgba(gold, isDarkStage ? 0.28 : 0.42);
+      c.lineWidth = 0.45;
+      c.beginPath();
+      c.moveTo(X + 103.5, top + 6);
+      c.lineTo(X + 103.5, top + H - 6);
+      c.stroke();
+
+      [top + 48, top + 119].forEach((ly) => {
+        c.strokeStyle = hexToRgba(gold, isDarkStage ? 0.38 : 0.55);
+        c.lineWidth = 0.45;
+        c.beginPath();
+        c.moveTo(X + 107, ly);
+        c.lineTo(X + W - 6, ly);
+        c.stroke();
+      });
+      c.restore();
+
+      c.save();
+      c.strokeStyle = hexToRgba(gold, isDarkStage ? 0.35 : 0.48);
+      c.lineWidth = 0.5;
+      drawBox(c, X, top, W, H, 6);
+      c.stroke();
+      c.restore();
+
+      const vip5Slots = [
+        { idx: 0, x: X, w: 102, rowY: top, floorY: heroFloorY, pillY: top + 102, pillH: 40, maxK: 0.86, isHero: true },
+        { idx: 1, x: rightX, w: colW, rowY: top, floorY: top + 48, pillY: top + 50, pillH: 21, maxK: 0.58, isHero: false },
+        { idx: 2, x: rightX + colW, w: colW, rowY: top, floorY: top + 48, pillY: top + 50, pillH: 21, maxK: 0.58, isHero: false },
+        { idx: 3, x: rightX, w: colW, rowY: top + 74, floorY: top + 119, pillY: top + 121, pillH: 21, maxK: 0.58, isHero: false },
+        { idx: 4, x: rightX + colW, w: colW, rowY: top + 74, floorY: top + 119, pillY: top + 121, pillH: 21, maxK: 0.58, isHero: false }
+      ];
+
+      vip5Slots.forEach((slot) => {
+        const it = items[slot.idx];
+        const cx = slot.x + slot.w / 2;
+        const picW = slot.isHero ? 92 : 72;
+        const topSpace = slot.isHero ? 11 : it.sub ? 8.5 : 3;
+        const picH = slot.isHero ? 87 : Math.max(22, slot.floorY - (slot.rowY + topSpace) - 1);
+        const frameX = cx - picW / 2;
+        const frameY = slot.rowY + topSpace;
+
+        // 컨택트 섀도우
+        c.save();
+        const sh = c.createRadialGradient(cx, slot.floorY, 1.5, cx, slot.floorY, picW * 0.36);
+        sh.addColorStop(0, isDarkStage ? 'rgba(0,0,0,0.48)' : 'rgba(23,26,38,0.22)');
+        sh.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = sh;
+        c.beginPath();
+        c.ellipse(cx, slot.floorY, Math.max(10, picW * 0.35), slot.isHero ? 3.5 : 2.3, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+
+        if (slot.isHero) {
+          drawBadgePill(c, '★ HERO', slot.x + 4, slot.rowY + 3, 24, 6.2, heroBg, heroFg);
+          if (it.sub) drawBadgePill(c, '구독', slot.x + 30, slot.rowY + 3, 14.5, 6.2, subBadgeBg, '#fff');
+        } else if (it.sub) {
+          drawBadgePill(c, '구독', cx - 7, slot.rowY + 1.8, 14, 5.4, subBadgeBg, '#fff');
+        }
+
+        const img = images[slot.idx];
+        if (img) {
+          const cutInfo = autoCutout ? getCutoutImage(img) : { canvas: img, isCutout: false };
+          if (cutInfo.isCutout) {
+            c.save();
+            c.shadowColor = isDarkStage ? 'rgba(0,0,0,0.46)' : 'rgba(23,26,38,0.18)';
+            c.shadowBlur = slot.isHero ? 7.5 : 4.5;
+            c.shadowOffsetY = slot.isHero ? 2.5 : 2;
+            drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it));
+            c.restore();
+          } else {
+            c.save();
+            c.fillStyle = 'rgba(255,255,255,0.95)';
+            drawBox(c, frameX, frameY, picW, picH, 4);
+            c.fill();
+            drawPicture(c, img, frameX + 2, frameY + 2, picW - 4, picH - 4, false, false, false, tuneOf(it));
+            c.restore();
+          }
+        } else {
+          c.save();
+          c.strokeStyle = hexToRgba(gold, slot.isHero ? 0.6 : 0.4);
+          c.lineWidth = 0.45;
+          c.setLineDash([2, 2]);
+          drawBox(c, frameX, frameY, picW, picH, 4);
+          c.stroke();
+          c.setLineDash([]);
+          drawLine(c, slot.isHero ? '히어로 이미지' : '제품 이미지', cx, frameY + picH / 2 + 1.5, slot.isHero ? 5.0 : 4.2, 500, picW - 4, isDarkStage ? '#cbd5e1' : '#64748b');
+          c.restore();
+        }
+
+        const pillX = slot.x + (slot.isHero ? 2.5 : 2);
+        const pillW = slot.w - (slot.isHero ? 5 : 4);
+        c.save();
+        c.fillStyle = isDarkStage
+          ? slot.isHero ? 'rgba(10, 18, 42, 0.86)' : 'rgba(10, 18, 42, 0.7)'
+          : slot.isHero ? 'rgba(255, 255, 255, 0.96)' : 'rgba(255, 255, 255, 0.88)';
+        drawBox(c, pillX, slot.pillY, pillW, slot.pillH, 3.5);
+        c.fill();
+        c.strokeStyle = hexToRgba(gold, slot.isHero ? 0.88 : 0.5);
+        c.lineWidth = slot.isHero ? 0.8 : 0.45;
+        c.stroke();
+        if (slot.isHero) {
+          c.fillStyle = gold;
+          c.fillRect(pillX + 1.5, slot.pillY, pillW - 3, 1.3);
+        }
+        c.restore();
+
+        drawItemTextsFit(c, it, cx, slot.pillY + (slot.isHero ? 2.5 : 1.2), slot.pillH - (slot.isHero ? 4.5 : 2.4), pillW - 4, slot.maxK, isSubPkg, 'center', isDarkStage, themeId);
+      });
+      return;
+    }
+
+    const stageY = top + H - 45;
 
     const vipWeightsMap = {
       1: [1.0],
@@ -2060,7 +3016,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
           c.shadowColor = isDarkStage ? 'rgba(0,0,0,0.48)' : 'rgba(23,26,38,0.20)';
           c.shadowBlur = isHero ? 8 : 5;
           c.shadowOffsetY = isHero ? 3 : 2;
-          drawPicture(c, img, frameX, frameY, picW, picH, true, false, true);
+          drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it));
           c.restore();
         } else {
           c.save();
@@ -2074,7 +3030,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
           c.strokeStyle = hexToRgba(gold, isHero ? 0.65 : 0.38);
           c.lineWidth = isHero ? 0.6 : 0.4;
           c.stroke();
-          drawPicture(c, img, frameX + 2.2, frameY + 2.2, picW - 4.4, picH - 4.4, false, false, false);
+          drawPicture(c, img, frameX + 2.2, frameY + 2.2, picW - 4.4, picH - 4.4, false, false, false, tuneOf(it));
           c.restore();
         }
       } else {
@@ -2151,6 +3107,37 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
   }
 
   if (layoutMode === 'hero' && n >= 2) {
+    if (n === 5) {
+      // 5개 히어로 강조: 좌측 1번 풀높이(118×144) + 우측 2×2 격자(4칸)
+      const heroW = 118;
+      const h0 = items[0];
+      drawProductCardShell(c, X, top, heroW, H, themeId, gold, true, autoCutout);
+      drawBadgePill(c, '★ MAIN 추천', X + 4, top + 3.5, 34, 7.4, heroBg, heroFg);
+      if (h0.sub) drawBadgePill(c, '구독', X + heroW - 21, top + 3.5, 17, 7.4, subBadgeBg, '#fff');
+      const h0TextH = 38;
+      drawPicture(c, images[0], X + 5, top + 12.5, heroW - 10, H - h0TextH - 16, autoCutout, autoCutout, false, tuneOf(h0));
+      drawItemTextsFit(c, h0, X + heroW / 2, top + H - h0TextH - 2, h0TextH, heroW - 10, 1.0, isSubPkg, 'center', darkCard, themeId);
+
+      const subX = X + heroW + G; // 138
+      const subW = W - heroW - G; // 143
+      const cw = (subW - G) / 2; // 69.5
+      const ch = (H - G) / 2; // 70
+      [1, 2, 3, 4].forEach((idx, k) => {
+        const col = k % 2;
+        const row = Math.floor(k / 2);
+        const cx = subX + col * (cw + G);
+        const cy = top + row * (ch + G);
+        const it = items[idx];
+        drawProductCardShell(c, cx, cy, cw, ch, themeId, gold, false, autoCutout);
+        const topPad = it.sub ? 10.5 : 3.5;
+        if (it.sub) drawBadgePill(c, '구독', cx + 3, cy + 2.8, 14.5, 5.8, subBadgeBg, '#fff');
+        const tH = 26.5;
+        drawPicture(c, images[idx], cx + 3.5, cy + topPad, cw - 7, ch - tH - topPad - 2.5, autoCutout, autoCutout, false, tuneOf(it));
+        drawItemTextsFit(c, it, cx + cw / 2, cy + ch - tH - 1.5, tH, cw - 6, 0.58, isSubPkg, 'center', darkCard, themeId);
+      });
+      return;
+    }
+
     const heroW = n === 2 ? 162 : 148;
     const subX = X + heroW + G;
     const subW = W - heroW - G;
@@ -2162,7 +3149,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     drawBadgePill(c, '★ MAIN 추천', X + 4, top + 3.5, 34, 7.6, heroBg, heroFg);
     if (h0.sub) drawBadgePill(c, '구독', X + heroW - 21, top + 3.5, 17, 7.6, subBadgeBg, '#fff');
     const h0TextH = 38;
-    drawPicture(c, images[0], X + 6, top + 12.5, heroW - 12, H - h0TextH - 16, autoCutout, autoCutout);
+    drawPicture(c, images[0], X + 6, top + 12.5, heroW - 12, H - h0TextH - 16, autoCutout, autoCutout, false, tuneOf(h0));
     drawItemTextsFit(c, h0, X + heroW / 2, top + H - h0TextH - 2, h0TextH, heroW - 12, 1.08, isSubPkg, 'center', darkCard, themeId);
 
     items.slice(1, n).forEach((it, idx) => {
@@ -2173,11 +3160,11 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
         const topPad = it.sub ? 12.5 : 5;
         if (it.sub) drawBadgePill(c, '구독', subX + 4, sy + 3.5, 17, 7.2, subBadgeBg, '#fff');
         const tH = 35;
-        drawPicture(c, images[i], subX + 5, sy + topPad, subW - 10, subH - tH - topPad - 3, autoCutout, autoCutout);
+        drawPicture(c, images[i], subX + 5, sy + topPad, subW - 10, subH - tH - topPad - 3, autoCutout, autoCutout, false, tuneOf(it));
         drawItemTextsFit(c, it, subX + subW / 2, sy + subH - tH - 2, tH, subW - 10, 0.94, isSubPkg, 'center', darkCard, themeId);
       } else {
         const picW = subW * 0.42;
-        drawPicture(c, images[i], subX + 4, sy + 4, picW - 4, subH - 8, autoCutout, autoCutout);
+        drawPicture(c, images[i], subX + 4, sy + 4, picW - 4, subH - 8, autoCutout, autoCutout, false, tuneOf(it));
         const txtX = subX + picW + 2;
         const txtW = subW - picW - 6;
         const maxK = subCount === 2 ? 0.8 : 0.66;
@@ -2194,7 +3181,42 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     return;
   }
 
-  // 기본 균등 카드 (grid) — 1개일 때 hero/collage도 동일하게 크게 표시
+  // 기본 균등 카드 (grid) — 5개는 상단 2대형 + 하단 3컴팩트 피라미드
+  if (n === 5) {
+    const topH = 72;
+    const botH = H - topH - G; // 68
+    const topW = (W - G) / 2; // 130.5
+    [0, 1].forEach((idx) => {
+      const x = X + idx * (topW + G);
+      const y = top;
+      const it = items[idx];
+      drawProductCardShell(c, x, y, topW, topH, themeId, gold, idx === 0, autoCutout);
+      drawPicture(c, images[idx], x + 4, y + 4, topW * 0.4, topH - 8, autoCutout, autoCutout, false, tuneOf(it));
+      const txtX = x + topW * 0.43;
+      const txtW = topW * 0.54;
+      if (it.sub) {
+        drawBadgePill(c, '구독', txtX + txtW / 2 - 8, y + 4, 16, 6.4, subBadgeBg, '#fff');
+        drawItemTextsFit(c, it, txtX + txtW / 2, y + 12, topH - 14.5, txtW, 0.82, isSubPkg, 'center', darkCard, themeId);
+      } else {
+        drawItemTextsFit(c, it, txtX + txtW / 2, y + 4, topH - 8, txtW, 0.88, isSubPkg, 'center', darkCard, themeId);
+      }
+    });
+
+    const botY = top + topH + G;
+    const botW = (W - G * 2) / 3; // 85.67
+    [2, 3, 4].forEach((idx, col) => {
+      const x = X + col * (botW + G);
+      const it = items[idx];
+      drawProductCardShell(c, x, botY, botW, botH, themeId, gold, false, autoCutout);
+      const topPad = it.sub ? 10.5 : 3.5;
+      if (it.sub) drawBadgePill(c, '구독', x + 3, botY + 2.8, 14.5, 5.8, subBadgeBg, '#fff');
+      const tH = 26.5;
+      drawPicture(c, images[idx], x + 4, botY + topPad, botW - 8, botH - tH - topPad - 2.5, autoCutout, autoCutout, false, tuneOf(it));
+      drawItemTextsFit(c, it, x + botW / 2, botY + botH - tH - 1.5, tH, botW - 6, 0.64, isSubPkg, 'center', darkCard, themeId);
+    });
+    return;
+  }
+
   const cols = n === 4 ? 2 : n;
   const rows = n === 4 ? 2 : 1;
   items.slice(0, n).forEach((it, i) => {
@@ -2215,7 +3237,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     }
 
     if (n === 4) {
-      drawPicture(c, images[i], x + 4, y + 4, w * 0.38, h - 8, autoCutout, autoCutout);
+      drawPicture(c, images[i], x + 4, y + 4, w * 0.38, h - 8, autoCutout, autoCutout, false, tuneOf(it));
       const txtX = x + w * 0.41;
       const txtW = w * 0.56;
       if (it.sub) {
@@ -2235,7 +3257,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       }
       const tH = n === 1 ? 40 : n === 2 ? 36 : 33;
       const maxK = n === 1 ? 1.18 : n === 2 ? 1.0 : 0.82;
-      drawPicture(c, images[i], x + 5, y + topPad, w - 10, h - tH - topPad - 3, autoCutout, autoCutout);
+      drawPicture(c, images[i], x + 5, y + topPad, w - 10, h - tH - topPad - 3, autoCutout, autoCutout, false, tuneOf(it));
       drawItemTextsFit(c, it, x + w / 2, y + h - tH - 2, tH, w - 10, maxK, isSubPkg, 'center', darkCard, themeId);
     }
   });
@@ -3917,8 +4939,10 @@ export default function PopMakerModal({
   isAdminUser = false
 }) {
   const [count, setCount] = useState(1);
-  const [items, setItems] = useState(() => [0, 1, 2, 3].map(createEmptyItem));
-  const [itemMsgs, setItemMsgs] = useState(['', '', '', '']);
+  const [items, setItems] = useState(() => ITEM_INDICES.map(createEmptyItem));
+  const [itemMsgs, setItemMsgs] = useState(() => ITEM_INDICES.map(() => ''));
+  const [collapsedItems, setCollapsedItems] = useState(() => ITEM_INDICES.map(() => false));
+  const [recStylePref, setRecStylePref] = useState('auto');
   const [pkgName, setPkgName] = useState('');
   const [pkgPrice, setPkgPrice] = useState('');
   const [pkgCash, setPkgCash] = useState('');
@@ -4036,11 +5060,11 @@ export default function PopMakerModal({
 
   const asideRef = useRef(null);
   const canvasRef = useRef(null);
-  const imagesRef = useRef([null, null, null, null]);
-  const origImagesRef = useRef([null, null, null, null]);
+  const imagesRef = useRef([null, null, null, null, null]);
+  const origImagesRef = useRef([null, null, null, null, null]);
   const itemsRef = useRef(items);
   itemsRef.current = items;
-  const recallTimersRef = useRef([null, null, null, null]);
+  const recallTimersRef = useRef([null, null, null, null, null]);
   const monthlyAutoSaveTimerRef = useRef(null);
   const dirtyMonthlyRef = useRef(false);
   const [hasUnsavedWork, setHasUnsavedWork] = useState(false);
@@ -4778,6 +5802,137 @@ export default function PopMakerModal({
     }
   };
 
+  const handleSwapItems = (idxA, idxB) => {
+    if (idxA === idxB || idxA < 0 || idxB < 0 || idxA >= count || idxB >= count) return;
+    [idxA, idxB].forEach((k) => {
+      if (recallTimersRef.current[k]) {
+        clearTimeout(recallTimersRef.current[k]);
+        recallTimersRef.current[k] = null;
+      }
+    });
+    setItems((prev) => {
+      const next = [...prev];
+      const tmp = next[idxA];
+      next[idxA] = next[idxB];
+      next[idxB] = tmp;
+      return next;
+    });
+    setItemMsgs((prev) => {
+      const next = [...prev];
+      const tmp = next[idxA];
+      next[idxA] = next[idxB];
+      next[idxB] = tmp;
+      return next;
+    });
+    setCollapsedItems((prev) => {
+      const next = [...prev];
+      const tmp = next[idxA];
+      next[idxA] = next[idxB];
+      next[idxB] = tmp;
+      return next;
+    });
+    const tmpImg = imagesRef.current[idxA];
+    imagesRef.current[idxA] = imagesRef.current[idxB];
+    imagesRef.current[idxB] = tmpImg;
+    const tmpOrig = origImagesRef.current[idxA];
+    origImagesRef.current[idxA] = origImagesRef.current[idxB];
+    origImagesRef.current[idxB] = tmpOrig;
+    setImgTick((t) => t + 1);
+  };
+
+  const handleReorderItems = (newOrder) => {
+    if (!Array.isArray(newOrder) || newOrder.length !== count) return;
+    const isSame = newOrder.every((origIdx, pos) => origIdx === pos);
+    if (isSame) return;
+    const isValidPerm = new Set(newOrder).size === count && newOrder.every((idx) => idx >= 0 && idx < count);
+    if (!isValidPerm) return;
+    for (let k = 0; k < count; k += 1) {
+      if (recallTimersRef.current[k]) {
+        clearTimeout(recallTimersRef.current[k]);
+        recallTimersRef.current[k] = null;
+      }
+    }
+    const permute = (arr) => {
+      const next = [...arr];
+      newOrder.forEach((origIdx, pos) => {
+        next[pos] = arr[origIdx];
+      });
+      return next;
+    };
+    setItems((prev) => permute(prev));
+    setItemMsgs((prev) => permute(prev));
+    setCollapsedItems((prev) => permute(prev));
+    imagesRef.current = permute(imagesRef.current);
+    origImagesRef.current = permute(origImagesRef.current);
+    setImgTick((t) => t + 1);
+    setThemeBgMsg('🔀 사진 비율(세로·가로)에 맞춰 슬롯 순서를 정렬했습니다.');
+  };
+
+  const handlePromoteItemToMain = (idx) => {
+    if (idx > 0) handleSwapItems(idx, 0);
+  };
+
+  const handleMoveItem = (idx, dir) => {
+    handleSwapItems(idx, idx + dir);
+  };
+
+  const toggleItemCollapsed = (idx) => {
+    setCollapsedItems((prev) => {
+      const next = [...prev];
+      next[idx] = !next[idx];
+      return next;
+    });
+  };
+
+  const allActiveCollapsed = collapsedItems.slice(0, count).every(Boolean);
+  const handleToggleAllCollapsed = () => {
+    const nextVal = !allActiveCollapsed;
+    setCollapsedItems((prev) => {
+      const next = [...prev];
+      for (let i = 0; i < count; i += 1) next[i] = nextVal;
+      return next;
+    });
+  };
+
+  const countLayoutRec = analyzePopComposition(
+    items,
+    count,
+    recStylePref,
+    imagesRef.current,
+    autoCutout,
+    layoutMode
+  );
+  const handleSelectLayoutMode = (nextMode) => {
+    setLayoutMode(nextMode);
+    persistThemeBg({ layoutMode: nextMode });
+    const lm = POP_LAYOUT_MODES.find((m) => m.id === nextMode);
+    if (lm) {
+      setThemeBgMsg(`📐 ${count}개 구성에 '${lm.label}' 배치를 적용했습니다.`);
+    }
+  };
+
+  const recPickIdx = countLayoutRec.picks.indexOf(layoutMode);
+  const nextRecIdx = recPickIdx === -1 ? 0 : (recPickIdx + 1) % countLayoutRec.picks.length;
+  const recCycleLabel =
+    recPickIdx === -1
+      ? `✨ 추천 적용 (1/${countLayoutRec.picks.length})`
+      : nextRecIdx === 0
+        ? `✨ 1순위 다시 보기 (1/${countLayoutRec.picks.length})`
+        : `✨ 다음 추천 보기 (${nextRecIdx + 1}/${countLayoutRec.picks.length})`;
+
+  const handleCycleRecommendedLayout = () => {
+    const picks = countLayoutRec.picks;
+    const cur = picks.indexOf(layoutMode);
+    const next = cur === -1 ? 0 : (cur + 1) % picks.length;
+    const nextMode = picks[next];
+    setLayoutMode(nextMode);
+    persistThemeBg({ layoutMode: nextMode });
+    const lm = POP_LAYOUT_MODES.find((m) => m.id === nextMode);
+    if (lm) {
+      setThemeBgMsg(`✨ ${count}개 추천 (${next + 1}/${picks.length}): '${lm.label}' 배치를 적용했습니다.`);
+    }
+  };
+
   const handleUseFile = async (idx, file) => {
     if (!file || !file.type || !file.type.startsWith('image/')) {
       setItemMsg(idx, '이미지 파일이 아닙니다.');
@@ -4898,7 +6053,9 @@ export default function PopMakerModal({
       pickedId = count >= 3 ? 'ai_sub_club' : 'galleria_vip';
     } else if (calc.pct >= 18 || calc.subPctFinal >= 22) {
       pickedId = 'flash_sale';
-    } else if (count >= 4) {
+    } else if (count >= 5) {
+      pickedId = 'wedding_lookbook';
+    } else if (count === 4) {
       pickedId = 'modern_catalog';
     } else if (count === 3) {
       pickedId = 'wedding_lookbook';
@@ -4906,8 +6063,11 @@ export default function PopMakerModal({
       pickedId = 'galleria_vip';
     }
     const tpl = POP_STUDIO_TEMPLATES.find((x) => x.id === pickedId) || POP_STUDIO_TEMPLATES[0];
-    await handleApplyStudioTemplate(tpl);
-    setThemeBgMsg(`✨ 현재 구성(${count}개${calc.subs > 0 ? ' · 구독포함' : ''})에 최적인 '${tpl.label}'을 자동 적용했습니다.`);
+    await handleApplyStudioTemplate({ ...tpl, layoutMode: countLayoutRec.best });
+    const lm = POP_LAYOUT_MODES.find((m) => m.id === countLayoutRec.best);
+    setThemeBgMsg(
+      `✨ ${countLayoutRec.badgeText}(${count}개)에 맞춘 '${tpl.label}' + '${lm ? lm.label : countLayoutRec.best}' 배치를 적용했습니다.`
+    );
   };
 
   const handleSelectPreset = async (presetId) => {
@@ -5160,7 +6320,8 @@ export default function PopMakerModal({
   };
 
   const buildPopSnapshot = () => {
-    const serializedImgs = [0, 1, 2, 3].map((i) => serializePopImage(imagesRef.current[i], 900));
+    const imgMaxDim = count >= 5 ? 760 : 900;
+    const serializedImgs = ITEM_INDICES.map((i) => serializePopImage(imagesRef.current[i], imgMaxDim));
     return {
       count,
       items: items.map((it) => ({ ...it })),
@@ -5503,15 +6664,17 @@ export default function PopMakerModal({
       if (!ok) return;
     }
     skipNextDraftMarkRef.current = true;
-    setCount(Math.min(4, Math.max(1, Number(snap.count) || 1)));
-    const restoredItems = [0, 1, 2, 3].map((i) => {
+    setCount(Math.min(MAX_POP_ITEMS, Math.max(1, Number(snap.count) || 1)));
+    const restoredItems = ITEM_INDICES.map((i) => {
       const src = Array.isArray(snap.items) && snap.items[i] ? snap.items[i] : {};
       return {
         ...createEmptyItem(),
         ...src,
         model: sanitizeModelCode(src.model || ''),
         was: formatMoneyInput(src.was),
-        fee: formatMoneyInput(src.fee)
+        fee: formatMoneyInput(src.fee),
+        imgScale: clamp(Number(src.imgScale) || 100, 75, 135),
+        imgOffsetY: clamp(Number(src.imgOffsetY) || 0, -15, 15)
       };
     });
     setItems(restoredItems);
@@ -5542,9 +6705,9 @@ export default function PopMakerModal({
 
     // 이미지 복원
     const urls = Array.isArray(snap.imageDataUrls) ? snap.imageDataUrls : [];
-    const nextImgs = [null, null, null, null];
+    const nextImgs = ITEM_INDICES.map(() => null);
     await Promise.all(
-      [0, 1, 2, 3].map(async (i) => {
+      ITEM_INDICES.map(async (i) => {
         if (!urls[i]) return;
         try {
           nextImgs[i] = await loadImg(urls[i]);
@@ -5552,10 +6715,10 @@ export default function PopMakerModal({
       })
     );
     imagesRef.current = nextImgs;
-    origImagesRef.current = [null, null, null, null];
+    origImagesRef.current = ITEM_INDICES.map(() => null);
     setImgTick((tick) => tick + 1);
     setItemMsgs(
-      [0, 1, 2, 3].map((i) => (nextImgs[i] ? '저장된 이미지를 불러왔습니다.' : ''))
+      ITEM_INDICES.map((i) => (nextImgs[i] ? '저장된 이미지를 불러왔습니다.' : ''))
     );
 
     if (POP_DESIGN_THEMES.some((dt) => dt.id === snap.designTheme)) setDesignTheme(snap.designTheme);
@@ -5669,10 +6832,12 @@ export default function PopMakerModal({
     setActivePopCreator('');
     setPopTitle('');
     setCount(1);
-    setItems([0, 1, 2, 3].map(createEmptyItem));
-    setItemMsgs(['', '', '', '']);
-    imagesRef.current = [null, null, null, null];
-    origImagesRef.current = [null, null, null, null];
+    setItems(ITEM_INDICES.map(createEmptyItem));
+    setItemMsgs(ITEM_INDICES.map(() => ''));
+    setCollapsedItems(ITEM_INDICES.map(() => false));
+    setRecStylePref('auto');
+    imagesRef.current = ITEM_INDICES.map(() => null);
+    origImagesRef.current = ITEM_INDICES.map(() => null);
     setPkgName('');
     setPkgPrice('');
     setPkgCash('');
@@ -6024,7 +7189,7 @@ export default function PopMakerModal({
   };
 
   const classifyPopType = (entry) => {
-    const itemCount = Math.min(4, Math.max(1, Number(entry?.data?.count) || 1));
+    const itemCount = Math.min(MAX_POP_ITEMS, Math.max(1, Number(entry?.data?.count) || 1));
     const list = Array.isArray(entry?.data?.items) ? entry.data.items.slice(0, itemCount) : [];
     const hasSub = list.some((it) => it?.sub);
     const hasGen = list.some((it) => !it?.sub);
@@ -7093,26 +8258,36 @@ export default function PopMakerModal({
                   })}
                 </div>
 
-                <label style={{ marginTop: '10px' }}>제품 배치 엔진 (6종)</label>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '10px' }}>
+                  <label style={{ margin: 0 }}>제품 배치 엔진 (6종)</label>
+                  <button
+                    type="button"
+                    className="pop-mini-btn hero"
+                    onClick={handleCycleRecommendedLayout}
+                    title={`누를 때마다 ${count}개 진열 추천 배치 ${countLayoutRec.picks.length}종을 순서대로 바로 적용합니다`}
+                  >
+                    {recCycleLabel}
+                  </button>
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginTop: '5px' }}>
                   {POP_LAYOUT_MODES.map((lm) => {
                     const active = layoutMode === lm.id;
+                    const isBest = lm.id === countLayoutRec.best;
+                    const isPick = countLayoutRec.picks.includes(lm.id);
+                    const descText = count === 5 && POP_LAYOUT_DESC_5[lm.id] ? POP_LAYOUT_DESC_5[lm.id] : lm.desc;
                     return (
                       <button
                         key={lm.id}
                         type="button"
-                        onClick={() => {
-                          setLayoutMode(lm.id);
-                          persistThemeBg({ layoutMode: lm.id });
-                        }}
+                        onClick={() => handleSelectLayoutMode(lm.id)}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
                           gap: '7px',
                           padding: '7px 9px',
                           borderRadius: '7px',
-                          border: active ? '2px solid #1428a0' : '1px solid #cbd5e1',
-                          background: active ? '#eef2ff' : '#f8fafc',
+                          border: active ? '2px solid #1428a0' : isBest ? '1.5px solid #f59e0b' : '1px solid #cbd5e1',
+                          background: active ? '#eef2ff' : isBest ? '#fffbeb' : '#f8fafc',
                           color: active ? '#1428a0' : '#1e293b',
                           cursor: 'pointer',
                           textAlign: 'left'
@@ -7120,9 +8295,16 @@ export default function PopMakerModal({
                       >
                         <LayoutWireframeIcon mode={lm.id} active={active} />
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '13px', fontWeight: 800, whiteSpace: 'nowrap' }}>{lm.label}</div>
+                          <div style={{ fontSize: '13px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                            {lm.label}
+                            {isBest ? (
+                              <span className="pop-layout-rec-badge best">⭐ 추천</span>
+                            ) : isPick ? (
+                              <span className="pop-layout-rec-badge alt">추천</span>
+                            ) : null}
+                          </div>
                           <div style={{ fontSize: '11px', color: active ? '#3730a3' : '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {lm.desc}
+                            {descText}
                           </div>
                         </div>
                       </button>
@@ -7584,24 +8766,178 @@ export default function PopMakerModal({
           </section>
 
           <section className="pop-section">
-            <h2>제품 (직원 입력)</h2>
+            <h2>제품 (직원 입력 · 최대 5개)</h2>
             <label htmlFor="pop-count">진열 개수</label>
-            <select
-              id="pop-count"
-              value={count}
-              onChange={(e) => setCount(Number(e.target.value) || 1)}
-            >
-              <option value={1}>1개</option>
-              <option value={2}>2개</option>
-              <option value={3}>3개</option>
-              <option value={4}>4개</option>
-            </select>
+            <div className="pop-count-row">
+              <select
+                id="pop-count"
+                value={count}
+                onChange={(e) => setCount(Number(e.target.value) || 1)}
+              >
+                <option value={1}>1개</option>
+                <option value={2}>2개</option>
+                <option value={3}>3개</option>
+                <option value={4}>4개</option>
+                <option value={5}>5개</option>
+              </select>
+              {count >= 2 && (
+                <button
+                  type="button"
+                  className="pop-btn-ghost"
+                  onClick={handleToggleAllCollapsed}
+                >
+                  {allActiveCollapsed ? '📂 전체 펼치기' : '📁 전체 접기'}
+                </button>
+              )}
+            </div>
+            <div className="pop-rec-box">
+              <div className="pop-rec-head">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', minWidth: 0 }}>
+                  <span>✨ {count}개 · {countLayoutRec.badgeText}</span>
+                  {countLayoutRec.hasImageSignal && countLayoutRec.shapeSummary && (
+                    <span className="pop-rec-shape-tag">📐 {countLayoutRec.shapeSummary}</span>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  className="pop-mini-btn hero"
+                  onClick={handleCycleRecommendedLayout}
+                  title={`누를 때마다 ${countLayoutRec.badgeText} 추천 배치 ${countLayoutRec.picks.length}종을 순서대로 바로 적용합니다`}
+                >
+                  {recCycleLabel}
+                </button>
+              </div>
+              {count >= 2 && (
+                <div className="pop-rec-mode-row" role="group" aria-label="배치 추천 기준">
+                  {[
+                    { id: 'auto', label: '🤖 자동 판별' },
+                    { id: 'equal', label: '⚖️ 동급 메인' },
+                    { id: 'hero', label: '👑 히어로 중심' }
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={`pop-rec-mode-btn${recStylePref === m.id ? ' active' : ''}`}
+                      onClick={() => setRecStylePref(m.id)}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="pop-rec-reason">{countLayoutRec.reason}</div>
+              {countLayoutRec.promoteCandidate && (
+                <div className="pop-rec-promote-bar">
+                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    💡 최고가 '{countLayoutRec.promoteCandidate.name}'({w_(countLayoutRec.promoteCandidate.was)})가{' '}
+                    {countLayoutRec.promoteCandidate.idx + 1}번에 있습니다
+                  </span>
+                  <button
+                    type="button"
+                    className="pop-mini-btn hero"
+                    onClick={() => handlePromoteItemToMain(countLayoutRec.promoteCandidate.idx)}
+                  >
+                    ★ 1번 메인으로
+                  </button>
+                </div>
+              )}
+              {countLayoutRec.orderSuggestion && (
+                <div className="pop-rec-promote-bar">
+                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    💡 세로형은 상단·가로형은 하단으로 맞추면 사진이 약 +{countLayoutRec.orderSuggestion.gainPct}% 더 커집니다
+                  </span>
+                  <button
+                    type="button"
+                    className="pop-mini-btn hero"
+                    onClick={() => handleReorderItems(countLayoutRec.orderSuggestion.order)}
+                  >
+                    🔀 비율 맞춤 순서 정렬
+                  </button>
+                </div>
+              )}
+              <div className="pop-rec-chips">
+                {countLayoutRec.picks.map((modeId, idx) => {
+                  const lm = POP_LAYOUT_MODES.find((m) => m.id === modeId);
+                  if (!lm) return null;
+                  const active = layoutMode === modeId;
+                  return (
+                    <button
+                      key={modeId}
+                      type="button"
+                      className={`pop-rec-chip${idx === 0 ? ' best' : ''}${active ? ' active' : ''}`}
+                      onClick={() => handleSelectLayoutMode(modeId)}
+                    >
+                      {idx === 0 ? `⭐ ${lm.label}` : lm.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </section>
 
           <div>
-            {items.slice(0, count).map((it, i) => (
+            {items.slice(0, count).map((it, i) => {
+              const isCollapsed = Boolean(collapsedItems[i]);
+              const summaryParts = [
+                it.name || it.model || '미입력',
+                num(it.was) ? w_(num(it.was)) : ''
+              ].filter(Boolean);
+              return (
               <fieldset className="pop-fieldset" key={i}>
-                <legend>제품 {i + 1}</legend>
+                <div className={`pop-item-header${isCollapsed ? ' collapsed' : ''}`}>
+                  <button
+                    type="button"
+                    className="pop-item-toggle"
+                    onClick={() => toggleItemCollapsed(i)}
+                    aria-expanded={!isCollapsed}
+                  >
+                    <span>{isCollapsed ? '▶' : '▼'} 제품 {i + 1}</span>
+                    {isCollapsed && (
+                      <span className="pop-item-summary">· {summaryParts.join(' · ')}</span>
+                    )}
+                    {isCollapsed && it.sub && (
+                      <span className="pop-item-sub-tag">구독</span>
+                    )}
+                  </button>
+                  <div className="pop-item-order-btns">
+                    {i > 0 && (
+                      <button
+                        type="button"
+                        className="pop-mini-btn hero"
+                        onClick={() => handlePromoteItemToMain(i)}
+                        title="이 제품을 1번(메인)으로 이동"
+                      >
+                        ★ 메인
+                      </button>
+                    )}
+                    {count >= 2 && (
+                      <>
+                        <button
+                          type="button"
+                          className="pop-mini-btn"
+                          disabled={i === 0}
+                          onClick={() => handleMoveItem(i, -1)}
+                          title="위로 이동"
+                          aria-label={`제품 ${i + 1} 위로 이동`}
+                        >
+                          ▲
+                        </button>
+                        <button
+                          type="button"
+                          className="pop-mini-btn"
+                          disabled={i >= count - 1}
+                          onClick={() => handleMoveItem(i, 1)}
+                          title="아래로 이동"
+                          aria-label={`제품 ${i + 1} 아래로 이동`}
+                        >
+                          ▼
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                {!isCollapsed && (
+                <>
                 <div className="pop-field-head">
                   <label htmlFor={`pop-model-${i}`}>모델명 (풀네이밍 · 영문/숫자/하이픈)</label>
                   <a
@@ -7737,6 +9073,46 @@ export default function PopMakerModal({
                     )}
                   </div>
                 )}
+                {imagesRef.current[i] && (
+                  <div className="pop-img-tune-bar">
+                    <label className="pop-img-tune-item" htmlFor={`pop-img-scale-${i}`}>
+                      <span>크기 {it.imgScale ?? 100}%</span>
+                      <input
+                        id={`pop-img-scale-${i}`}
+                        type="range"
+                        min={75}
+                        max={135}
+                        step={5}
+                        value={it.imgScale ?? 100}
+                        onChange={(e) => handleItemChange(i, 'imgScale', Number(e.target.value))}
+                      />
+                    </label>
+                    <label className="pop-img-tune-item" htmlFor={`pop-img-oy-${i}`}>
+                      <span>상하 {it.imgOffsetY ?? 0}</span>
+                      <input
+                        id={`pop-img-oy-${i}`}
+                        type="range"
+                        min={-15}
+                        max={15}
+                        step={1}
+                        value={it.imgOffsetY ?? 0}
+                        onChange={(e) => handleItemChange(i, 'imgOffsetY', Number(e.target.value))}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="pop-mini-btn"
+                      disabled={(it.imgScale ?? 100) === 100 && (it.imgOffsetY ?? 0) === 0}
+                      onClick={() => {
+                        handleItemChange(i, 'imgScale', 100);
+                        handleItemChange(i, 'imgOffsetY', 0);
+                      }}
+                      title="크기·위치 기본값으로 복원"
+                    >
+                      ↺
+                    </button>
+                  </div>
+                )}
                 {itemMsgs[i] && <div className="pop-msg">{itemMsgs[i]}</div>}
 
                 <div className="pop-item-name-sub-row">
@@ -7796,8 +9172,11 @@ export default function PopMakerModal({
                     <div className="pop-sub-hint">※ 여러 품목 세트 구독료로 일괄 입력 시 위 두 칸은 비워두세요.</div>
                   </>
                 )}
+                </>
+                )}
               </fieldset>
-            ))}
+              );
+            })}
           </div>
 
           <section className="pop-section">
@@ -8226,7 +9605,7 @@ export default function PopMakerModal({
                 <div className="pop-lib-grid">
                   {filteredLibList.map((entry) => {
                     const isCurrent = activePopId === entry.id;
-                    const itemCount = Math.min(4, Math.max(1, Number(entry.data?.count) || 1));
+                    const itemCount = Math.min(MAX_POP_ITEMS, Math.max(1, Number(entry.data?.count) || 1));
                     const typeLabel = classifyPopType(entry);
                     const themeObj =
                       POP_DESIGN_THEMES.find((dt) => dt.id === entry.data?.designTheme) ||
