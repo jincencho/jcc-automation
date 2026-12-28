@@ -4844,6 +4844,112 @@ body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .them
   color: #ffffff !important;
 }
 
+/* 제품 입력 카드 컴팩트 최적화 레이아웃 */
+body .pop-maker-root .pop-field-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 2px 0 4px !important;
+}
+
+body .pop-maker-root .pop-field-head > label {
+  margin: 0 !important;
+}
+
+body .pop-maker-root .pop-field-head > .pop-link-inline {
+  margin: 0 !important;
+  font-size: 13px !important;
+  white-space: nowrap !important;
+}
+
+body .pop-maker-root .pop-item-img-row {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  margin-top: 8px !important;
+}
+
+body .pop-maker-root .pop-drop-compact {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  margin-top: 0 !important;
+  padding: 9px 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 13.5px !important;
+}
+
+body .pop-maker-root label.pop-file-btn {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 0 13px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  border-radius: 6px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #f8fafc !important;
+  color: #1e293b !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+
+body .pop-maker-root label.pop-file-btn:hover {
+  background: #e2e8f0 !important;
+}
+
+body .pop-maker-root label.pop-file-btn > input[type="file"] {
+  display: none !important;
+}
+
+body .pop-maker-root .pop-item-name-sub-row {
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 8px !important;
+  margin-top: 10px !important;
+}
+
+body .pop-maker-root .pop-field-col {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+}
+
+body .pop-maker-root .pop-field-col > label {
+  margin: 0 0 4px !important;
+}
+
+body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .theme-focus-dark, .theme-light-store, body) .pop-maker-root label.pop-sub-check.pop-sub-check-inline {
+  margin: 0 !important;
+  height: 42px !important;
+  padding: 0 13px !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+}
+
+body .pop-maker-root .pop-item-sub-grid {
+  display: grid !important;
+  grid-template-columns: 1.45fr 1fr !important;
+  gap: 8px !important;
+  margin-top: 8px !important;
+}
+
+body .pop-maker-root .pop-item-sub-grid .pop-field-col > label {
+  margin: 0 0 4px !important;
+}
+
+body .pop-maker-root .pop-sub-hint {
+  margin-top: 4px !important;
+  font-size: 12px !important;
+  color: #64748b !important;
+  line-height: 1.35 !important;
+}
+
 body .pop-maker-root input:not([type="checkbox"]):not([type="file"]):not([type="color"]),
 body .pop-maker-root select,
 body .pop-maker-root textarea {

@@ -6793,7 +6793,17 @@ export default function PopMakerModal({
             {items.slice(0, count).map((it, i) => (
               <fieldset className="pop-fieldset" key={i}>
                 <legend>제품 {i + 1}</legend>
-                <label htmlFor={`pop-model-${i}`}>모델명 (풀네이밍 입력 권장)</label>
+                <div className="pop-field-head">
+                  <label htmlFor={`pop-model-${i}`}>모델명 (풀네이밍)</label>
+                  <a
+                    className="pop-link pop-link-inline"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={`https://www.bing.com/images/search?q=${encodeURIComponent(`site:samsung.com/sec ${it.model.trim()}`)}`}
+                  >
+                    🔍 삼성 이미지 찾기
+                  </a>
+                </div>
                 <input
                   id={`pop-model-${i}`}
                   value={it.model}
@@ -6802,9 +6812,6 @@ export default function PopMakerModal({
                   style={{ textTransform: 'uppercase' }}
                   onChange={(e) => handleItemChange(i, 'model', e.target.value)}
                 />
-                <div className="pop-msg" style={{ marginTop: '3px', color: '#475569', lineHeight: 1.38 }}>
-                  💡 영문+숫자 <strong>전체 풀모델명</strong>(예: KQ85QD85AFXKR)을 입력해야 정확한 제품 이미지 검색과 POP 표기가 됩니다.
-                </div>
                 {it.model.trim().length > 0 && it.model.trim().length < 8 && (
                   <div
                     className="pop-msg"
@@ -6821,42 +6828,38 @@ export default function PopMakerModal({
                     ⚠️ 축약 모델명입니다. 정확한 검색·표기를 위해 풀네이밍을 입력해 주세요.
                   </div>
                 )}
-                <a
-                  className="pop-link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  href={`https://www.bing.com/images/search?q=${encodeURIComponent(`site:samsung.com/sec ${it.model.trim()}`)}`}
-                >
-                  삼성 제품 이미지 찾기
-                </a>
-                <div
-                  className="pop-drop"
-                  tabIndex={0}
-                  onPaste={(e) => {
-                    e.preventDefault();
-                    const file = Array.from(e.clipboardData?.files || [])[0];
-                    handleUseFile(i, file);
-                  }}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const file = e.dataTransfer?.files?.[0];
-                    handleUseFile(i, file);
-                  }}
-                >
-                  여기를 누르고 Ctrl+V (복사한 이미지 붙여넣기)
+                <div className="pop-item-img-row">
+                  <div
+                    className="pop-drop pop-drop-compact"
+                    tabIndex={0}
+                    onPaste={(e) => {
+                      e.preventDefault();
+                      const file = Array.from(e.clipboardData?.files || [])[0];
+                      handleUseFile(i, file);
+                    }}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const file = e.dataTransfer?.files?.[0];
+                      handleUseFile(i, file);
+                    }}
+                  >
+                    📋 클릭 후 Ctrl+V / 이미지 드래그
+                  </div>
+                  <label className="pop-file-btn">
+                    📁 파일 선택
+                    <input
+                      type="file"
+                      accept="image/*"
+                      aria-label={`제품 ${i + 1} 이미지 파일 선택`}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleUseFile(i, file);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
                 </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  aria-label={`제품 ${i + 1} 이미지 파일 선택`}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleUseFile(i, file);
-                    e.target.value = '';
-                  }}
-                  style={{ marginTop: '6px' }}
-                />
                 {imagesRef.current[i] && (
                   <div style={{ display: 'flex', gap: '5px', marginTop: '6px' }}>
                     {aiUnlocked ? (
@@ -6896,59 +6899,63 @@ export default function PopMakerModal({
                     )}
                   </div>
                 )}
-                <div className="pop-msg">{itemMsgs[i]}</div>
+                {itemMsgs[i] && <div className="pop-msg">{itemMsgs[i]}</div>}
 
-                <label htmlFor={`pop-name-${i}`}>제품명</label>
-                <input
-                  id={`pop-name-${i}`}
-                  value={it.name}
-                  onChange={(e) => handleItemChange(i, 'name', e.target.value)}
-                />
+                <div className="pop-item-name-sub-row">
+                  <div className="pop-field-col">
+                    <label htmlFor={`pop-name-${i}`}>제품명</label>
+                    <input
+                      id={`pop-name-${i}`}
+                      value={it.name}
+                      placeholder="예: 비스포크 AI 냉장고"
+                      onChange={(e) => handleItemChange(i, 'name', e.target.value)}
+                    />
+                  </div>
+                  <label htmlFor={`pop-sub-${i}`} className="pop-sub-check pop-sub-check-inline">
+                    <input
+                      id={`pop-sub-${i}`}
+                      type="checkbox"
+                      checked={it.sub}
+                      onChange={(e) => handleItemChange(i, 'sub', e.target.checked)}
+                    />
+                    <span>구독으로 구매</span>
+                  </label>
+                </div>
 
-                <label htmlFor={`pop-qty-${i}`}>수량 (대)</label>
-                <input
-                  id={`pop-qty-${i}`}
-                  inputMode="numeric"
-                  value={it.qty}
-                  onChange={(e) => handleItemChange(i, 'qty', e.target.value)}
-                />
-
-                <label htmlFor={`pop-sub-${i}`} className="pop-sub-check">
-                  <input
-                    id={`pop-sub-${i}`}
-                    type="checkbox"
-                    checked={it.sub}
-                    onChange={(e) => handleItemChange(i, 'sub', e.target.checked)}
-                  />
-                  <span>구독으로 구매</span>
-                </label>
-
-                <label htmlFor={`pop-was-${i}`}>정상가격 (1대, 원)</label>
+                <label htmlFor={`pop-was-${i}`}>정상가격 (원)</label>
                 <input
                   id={`pop-was-${i}`}
                   inputMode="numeric"
+                  placeholder="예: 5050000"
                   value={it.was}
                   onChange={(e) => handleItemChange(i, 'was', e.target.value)}
                 />
 
                 {it.sub && (
                   <>
-                    <label htmlFor={`pop-fee-${i}`}>월 구독료 (1대, 원 · 세트 일괄 시 비워두세요)</label>
-                    <input
-                      id={`pop-fee-${i}`}
-                      inputMode="numeric"
-                      placeholder="세트 패키지 월 구독료로 일괄 입력 가능"
-                      value={it.fee}
-                      onChange={(e) => handleItemChange(i, 'fee', e.target.value)}
-                    />
-                    <label htmlFor={`pop-months-${i}`}>구독 기간 (개월 · 세트 일괄 시 비워두세요)</label>
-                    <input
-                      id={`pop-months-${i}`}
-                      inputMode="numeric"
-                      placeholder="예: 60 또는 72"
-                      value={it.months}
-                      onChange={(e) => handleItemChange(i, 'months', e.target.value)}
-                    />
+                    <div className="pop-item-sub-grid">
+                      <div className="pop-field-col">
+                        <label htmlFor={`pop-fee-${i}`}>월 구독료 (원)</label>
+                        <input
+                          id={`pop-fee-${i}`}
+                          inputMode="numeric"
+                          placeholder="세트 일괄 시 비움"
+                          value={it.fee}
+                          onChange={(e) => handleItemChange(i, 'fee', e.target.value)}
+                        />
+                      </div>
+                      <div className="pop-field-col">
+                        <label htmlFor={`pop-months-${i}`}>구독 기간 (개월)</label>
+                        <input
+                          id={`pop-months-${i}`}
+                          inputMode="numeric"
+                          placeholder="예: 60, 72"
+                          value={it.months}
+                          onChange={(e) => handleItemChange(i, 'months', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="pop-sub-hint">※ 여러 품목 세트 구독료로 일괄 입력 시 위 두 칸은 비워두세요.</div>
                   </>
                 )}
               </fieldset>
