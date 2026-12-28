@@ -4613,7 +4613,11 @@ body.theme-light-store .pop-maker-root {
   z-index: 10050 !important;
   background: #eceef3 !important;
   color: #14161c !important;
-  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
   font-family: "Noto Sans KR", "Malgun Gothic", sans-serif !important;
   color-scheme: light !important;
   box-sizing: border-box !important;
@@ -4627,8 +4631,8 @@ body .pop-maker-root *::after {
 }
 
 body .pop-maker-root .pop-maker-topbar {
-  position: sticky !important;
-  top: 0 !important;
+  flex: 0 0 auto !important;
+  position: relative !important;
   z-index: 20 !important;
   display: flex !important;
   align-items: center !important;
@@ -4673,26 +4677,86 @@ body .pop-maker-root .pop-maker-close-btn {
 }
 
 body .pop-maker-root .pop-wrap {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
   display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
   gap: 16px !important;
-  flex-wrap: wrap !important;
-  align-items: flex-start !important;
-  padding: 16px !important;
-  max-width: 1440px !important;
+  padding: 12px 16px !important;
+  width: 100% !important;
+  max-width: 1520px !important;
   margin: 0 auto !important;
+  overflow: hidden !important;
 }
 
 body .pop-maker-root .pop-aside {
-  flex: 1 1 320px !important;
-  max-width: 420px !important;
-  min-width: 0 !important;
+  flex: 0 0 400px !important;
+  width: 400px !important;
+  max-width: 42vw !important;
+  min-width: 300px !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding-right: 8px !important;
+  overscroll-behavior: contain !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: #94a3b8 #e2e8f0 !important;
+}
+
+body .pop-maker-root .pop-aside::-webkit-scrollbar {
+  width: 8px !important;
+}
+
+body .pop-maker-root .pop-aside::-webkit-scrollbar-track {
+  background: #e2e8f0 !important;
+  border-radius: 999px !important;
+}
+
+body .pop-maker-root .pop-aside::-webkit-scrollbar-thumb {
+  background: #94a3b8 !important;
+  border-radius: 999px !important;
+}
+
+body .pop-maker-root .pop-aside::-webkit-scrollbar-thumb:hover {
+  background: #64748b !important;
 }
 
 body .pop-maker-root .pop-main {
-  flex: 2 1 360px !important;
+  flex: 1 1 0 !important;
   min-width: 0 !important;
-  position: sticky !important;
-  top: 66px !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  position: static !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 4px 8px !important;
+}
+
+@media (max-width: 820px) {
+  body .pop-maker-root {
+    overflow-y: auto !important;
+    display: block !important;
+  }
+  body .pop-maker-root .pop-wrap {
+    flex-direction: column !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  body .pop-maker-root .pop-aside {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding-right: 0 !important;
+  }
+  body .pop-maker-root .pop-main {
+    height: auto !important;
+    min-height: 55vh !important;
+  }
 }
 
 body .pop-maker-root .pop-section,
@@ -4890,9 +4954,12 @@ body .pop-maker-root .pop-link {
 
 body .pop-maker-root .pop-canvas {
   display: block !important;
-  width: 100% !important;
-  max-width: 640px !important;
+  width: auto !important;
   height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: 297 / 420 !important;
+  object-fit: contain !important;
   margin: 0 auto !important;
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.28) !important;
   background: #ffffff !important;
