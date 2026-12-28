@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 
 export const config = {
@@ -419,6 +420,28 @@ async function handleShowroomAction(ai, body) {
   };
 }
 
+function verifyPaidAiPassword(body) {
+  const requiredPw = String(process.env.POP_AI_ADMIN_PW || '1207').trim();
+  const providedPw = String(body?.aiPassword || '').trim();
+  if (!providedPw) {
+    return {
+      ok: false,
+      code: 'AI_AUTH_REQUIRED',
+      error: '유료 AI 기능(배경 생성·쇼룸 연출)은 관리자 비밀번호가 필요합니다.'
+    };
+  }
+  const a = Buffer.from(requiredPw, 'utf8');
+  const b = Buffer.from(providedPw, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return {
+      ok: false,
+      code: 'AI_AUTH_INVALID',
+      error: '유료 AI 비밀번호가 일치하지 않습니다.'
+    };
+  }
+  return { ok: true };
+}
+
 export default async function handler(req, res) {
   setCorsHeaders(res);
 
@@ -427,6 +450,30 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'POST 요청만 지원합니다.', code: 'METHOD_NOT_ALLOWED' });
+  }
+
+  let body;
+  try {
+    body = parseJsonBody(req);
+  } catch (_) {
+    return res.status(400).json({ error: '요청 JSON 형식이 올바르지 않습니다.', code: 'INVALID_JSON' });
+  }
+
+  const action = String(body?.action || '').trim();
+
+  if (action === 'verify_pw') {
+    const auth = verifyPaidAiPassword(body);
+    if (!auth.ok) {
+      return res.status(401).json({ error: auth.error, code: auth.code });
+    }
+    return res.status(200).json({ success: true });
+  }
+
+  if (action === 'background' || action === 'showroom') {
+    const auth = verifyPaidAiPassword(body);
+    if (!auth.ok) {
+      return res.status(401).json({ error: auth.error, code: auth.code });
+    }
   }
 
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
@@ -438,14 +485,6 @@ export default async function handler(req, res) {
     });
   }
 
-  let body;
-  try {
-    body = parseJsonBody(req);
-  } catch (_) {
-    return res.status(400).json({ error: '요청 JSON 형식이 올바르지 않습니다.', code: 'INVALID_JSON' });
-  }
-
-  const action = String(body?.action || '').trim();
   const ai = new GoogleGenAI({
     apiKey,
     httpOptions: { timeout: 45_000, retryOptions: { attempts: 1 } }

@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.2 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.3 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -296,6 +296,8 @@ const POP_AI_COPY_TONES = [
   { id: 'subscription', label: 'AI 구독 강조' },
   { id: 'wedding', label: '웨딩·신혼·입주' }
 ];
+
+const POP_AI_SESSION_KEY = 'pop_ai_paid_pw_v1';
 
 const POP_AI_ROOM_STYLES = [
   { id: 'living', label: '모던 럭셔리 거실' },
@@ -2553,9 +2555,25 @@ export default function PopMakerModal({
   const [aiCopyTone, setAiCopyTone] = useState('premium');
   const [aiShowroomIdx, setAiShowroomIdx] = useState(0);
   const [aiRoomStyle, setAiRoomStyle] = useState('living');
-  const [aiBusy, setAiBusy] = useState(''); // '' | 'bg' | 'copy' | 'showroom'
+  const [aiBusy, setAiBusy] = useState(''); // '' | 'bg' | 'copy' | 'showroom' | 'auth'
   const [aiMsg, setAiMsg] = useState('');
   const [aiErr, setAiErr] = useState('');
+  const [aiPaidPassword, setAiPaidPassword] = useState(() => {
+    try {
+      return sessionStorage.getItem(POP_AI_SESSION_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  });
+  const [aiUnlocked, setAiUnlocked] = useState(() => {
+    try {
+      return Boolean(sessionStorage.getItem(POP_AI_SESSION_KEY));
+    } catch (_) {
+      return false;
+    }
+  });
+  const [aiPwInput, setAiPwInput] = useState('');
+  const aiPwInputRef = useRef(null);
   const [designTheme, setDesignTheme] = useState('classic');
   const [layoutMode, setLayoutMode] = useState('grid');
   const [headlineStyle, setHeadlineStyle] = useState('bold');
@@ -3259,14 +3277,79 @@ export default function PopMakerModal({
     }
   };
 
+  const clearPaidAiLock = () => {
+    try {
+      sessionStorage.removeItem(POP_AI_SESSION_KEY);
+    } catch (_) {}
+    setAiPaidPassword('');
+    setAiUnlocked(false);
+    setAiPwInput('');
+  };
+
+  const promptPaidAiUnlock = (targetIdx) => {
+    setStudioTab('ai');
+    if (typeof targetIdx === 'number' && !Number.isNaN(targetIdx)) {
+      setAiShowroomIdx(Math.min(Math.max(0, targetIdx), count - 1));
+    }
+    setAiMsg('');
+    setAiErr('🔒 유료 AI 기능은 관리자 비밀번호를 입력해 잠금 해제 후 사용할 수 있습니다.');
+    setTimeout(() => {
+      if (aiPwInputRef.current) aiPwInputRef.current.focus();
+    }, 50);
+  };
+
+  const handleUnlockPaidAi = async (e) => {
+    if (e?.preventDefault) e.preventDefault();
+    if (aiBusy) return;
+    const pw = aiPwInput.trim();
+    if (!pw) {
+      setAiErr('관리자 비밀번호를 입력해 주세요.');
+      setAiMsg('');
+      if (aiPwInputRef.current) aiPwInputRef.current.focus();
+      return;
+    }
+    setAiBusy('auth');
+    setAiErr('');
+    setAiMsg('🔑 비밀번호를 확인하는 중...');
+    try {
+      await callPopAi({ action: 'verify_pw', aiPassword: pw });
+      try {
+        sessionStorage.setItem(POP_AI_SESSION_KEY, pw);
+      } catch (_) {}
+      setAiPaidPassword(pw);
+      setAiUnlocked(true);
+      setAiPwInput('');
+      setAiMsg('🔓 유료 AI 기능 잠금이 해제되었습니다. (브라우저 종료 시 자동 잠금)');
+    } catch (err) {
+      setAiMsg('');
+      setAiErr(err?.message || '비밀번호 확인에 실패했습니다.');
+      setTimeout(() => {
+        if (aiPwInputRef.current) aiPwInputRef.current.focus();
+      }, 30);
+    } finally {
+      setAiBusy('');
+    }
+  };
+
+  const handleLockPaidAi = () => {
+    clearPaidAiLock();
+    setAiMsg('🔒 유료 AI 기능을 다시 잠갔습니다.');
+    setAiErr('');
+  };
+
   const handleAiGenerateBg = async () => {
     if (aiBusy) return;
+    if (!aiUnlocked || !aiPaidPassword) {
+      promptPaidAiUnlock();
+      return;
+    }
     setAiBusy('bg');
     setAiErr('');
     setAiMsg('🎨 Gemini AI가 A3 맞춤 배경 이미지를 생성 중입니다... (약 10~20초)');
     try {
       const res = await callPopAi({
         action: 'background',
+        aiPassword: aiPaidPassword,
         prompt: aiBgPrompt.trim() || '갤러리아 웨딩 럭셔리 골드',
         designTheme,
         month: monthly.month
@@ -3294,6 +3377,9 @@ export default function PopMakerModal({
       setAiMsg(okText);
       setThemeBgMsg(okText);
     } catch (err) {
+      if (err?.code === 'AI_AUTH_REQUIRED' || err?.code === 'AI_AUTH_INVALID') {
+        clearPaidAiLock();
+      }
       setAiMsg('');
       setAiErr(err?.message || 'AI 배경 생성에 실패했습니다.');
     } finally {
@@ -3361,6 +3447,10 @@ export default function PopMakerModal({
 
   const handleAiShowroomTransform = async (targetIdx = aiShowroomIdx) => {
     if (aiBusy) return;
+    if (!aiUnlocked || !aiPaidPassword) {
+      promptPaidAiUnlock(targetIdx);
+      return;
+    }
     const idx = Math.min(Math.max(0, Number(targetIdx) || 0), count - 1);
     const currentImg = imagesRef.current[idx];
     if (!currentImg) {
@@ -3381,6 +3471,7 @@ export default function PopMakerModal({
     try {
       const res = await callPopAi({
         action: 'showroom',
+        aiPassword: aiPaidPassword,
         imageDataUrl,
         productName: items[idx]?.name || '',
         productModel: items[idx]?.model || '',
@@ -3395,6 +3486,9 @@ export default function PopMakerModal({
       setItemMsg(idx, '✨ AI 쇼룸 연출컷이 적용되었습니다.');
       setAiMsg(`✨ 제품 ${idx + 1} 쇼룸 연출컷 변환 완료! [↩️ 원본 복구]로 언제든 되돌릴 수 있습니다.`);
     } catch (err) {
+      if (err?.code === 'AI_AUTH_REQUIRED' || err?.code === 'AI_AUTH_INVALID') {
+        clearPaidAiLock();
+      }
       setAiMsg('');
       setAiErr(err?.message || 'AI 쇼룸 연출컷 변환에 실패했습니다.');
     } finally {
@@ -3592,6 +3686,27 @@ export default function PopMakerModal({
           font-weight: 700;
           line-height: 1.38;
           word-break: keep-all;
+        }
+        .pop-ai-lock-card {
+          background: #fffbeb;
+          border: 1px solid #fcd34d;
+          border-radius: 9px;
+          padding: 9px;
+          margin-bottom: 8px;
+        }
+        .pop-ai-unlock-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px;
+          background: #ecfdf5;
+          border: 1px solid #6ee7b7;
+          border-radius: 8px;
+          padding: 6px 8px;
+          margin-bottom: 8px;
+          font-size: 10.5px;
+          font-weight: 800;
+          color: #065f46;
         }
       `}</style>
       <div className="pop-maker-topbar">
@@ -3827,44 +3942,19 @@ export default function PopMakerModal({
               <div>
                 <div className="pop-ai-card">
                   <div className="pop-ai-card-title">
-                    <span>🎨 AI 맞춤 배경 생성</span>
-                    <span style={{ fontSize: '9.5px', color: '#6366f1' }}>Nano Banana</span>
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="예: 갤러리아 웨딩 럭셔리 골드"
-                    value={aiBgPrompt}
-                    onChange={(e) => setAiBgPrompt(e.target.value)}
-                    disabled={Boolean(aiBusy)}
-                    style={{ marginTop: '2px' }}
-                  />
-                  <div className="pop-ai-chips">
-                    {POP_AI_BG_CHIPS.map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        className="pop-ai-chip"
-                        disabled={Boolean(aiBusy)}
-                        onClick={() => setAiBgPrompt(chip)}
-                      >
-                        {chip}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="pop-btn-ai"
-                    disabled={Boolean(aiBusy)}
-                    onClick={handleAiGenerateBg}
-                  >
-                    {aiBusy === 'bg' ? '⏳ AI 배경 생성 중...' : '✨ AI 배경 생성'}
-                  </button>
-                </div>
-
-                <div className="pop-ai-card">
-                  <div className="pop-ai-card-title">
                     <span>✍️ AI 카피 · 혜택 자동 작성</span>
-                    <span style={{ fontSize: '9.5px', color: '#6366f1' }}>Gemini</span>
+                    <span
+                      style={{
+                        background: '#dcfce7',
+                        color: '#166534',
+                        padding: '1px 6px',
+                        borderRadius: '999px',
+                        fontSize: '9.5px',
+                        fontWeight: 800
+                      }}
+                    >
+                      무료
+                    </span>
                   </div>
                   <label htmlFor="pop-ai-tone" style={{ marginTop: '2px' }}>문구 톤앤매너</label>
                   <select
@@ -3888,61 +3978,166 @@ export default function PopMakerModal({
                   </button>
                 </div>
 
-                <div className="pop-ai-card">
-                  <div className="pop-ai-card-title">
-                    <span>🛋️ AI 쇼룸 인테리어 연출컷</span>
-                    <span style={{ fontSize: '9.5px', color: '#6366f1' }}>이미지 변환</span>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '0.8fr 1.2fr', gap: '5px', marginBottom: '6px' }}>
-                    <div>
-                      <label htmlFor="pop-ai-slot" style={{ marginTop: '2px' }}>대상 제품</label>
-                      <select
-                        id="pop-ai-slot"
-                        value={Math.min(aiShowroomIdx, count - 1)}
-                        disabled={Boolean(aiBusy)}
-                        onChange={(e) => setAiShowroomIdx(Number(e.target.value) || 0)}
-                      >
-                        {Array.from({ length: count }).map((_, idx) => (
-                          <option key={idx} value={idx}>
-                            제품 {idx + 1}{imagesRef.current[idx] ? '' : ' (사진없음)'}
-                          </option>
-                        ))}
-                      </select>
+                {!aiUnlocked ? (
+                  <div className="pop-ai-lock-card">
+                    <div className="pop-ai-card-title" style={{ color: '#92400e' }}>
+                      <span>🔒 유료 AI 이미지 기능 (관리자 잠금)</span>
                     </div>
-                    <div>
-                      <label htmlFor="pop-ai-room" style={{ marginTop: '2px' }}>공간 스타일</label>
-                      <select
-                        id="pop-ai-room"
-                        value={aiRoomStyle}
-                        disabled={Boolean(aiBusy)}
-                        onChange={(e) => setAiRoomStyle(e.target.value)}
-                      >
-                        {POP_AI_ROOM_STYLES.map((rs) => (
-                          <option key={rs.id} value={rs.id}>{rs.label}</option>
-                        ))}
-                      </select>
+                    <div className="pop-msg" style={{ marginTop: 0, marginBottom: '6px', color: '#78350f' }}>
+                      🎨 AI 맞춤 배경 생성 · 🛋️ AI 쇼룸 인테리어 연출컷은 관리자 비밀번호 입력 후 사용할 수 있습니다.
                     </div>
+                    <form onSubmit={handleUnlockPaidAi} style={{ display: 'flex', gap: '5px' }}>
+                      <input
+                        ref={aiPwInputRef}
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="관리자 비밀번호 입력"
+                        value={aiPwInput}
+                        disabled={Boolean(aiBusy)}
+                        onChange={(e) => setAiPwInput(e.target.value)}
+                        style={{ flex: '1 1 auto', marginTop: 0 }}
+                      />
+                      <button
+                        type="submit"
+                        className="pop-btn-amber"
+                        disabled={Boolean(aiBusy)}
+                        style={{ flex: '0 0 auto', padding: '6px 10px', fontSize: '11px', whiteSpace: 'nowrap', marginTop: 0 }}
+                      >
+                        {aiBusy === 'auth' ? '확인 중...' : '🔓 잠금 해제'}
+                      </button>
+                    </form>
                   </div>
-                  <button
-                    type="button"
-                    className="pop-btn-ai"
-                    disabled={Boolean(aiBusy)}
-                    onClick={() => handleAiShowroomTransform(Math.min(aiShowroomIdx, count - 1))}
-                  >
-                    {aiBusy === 'showroom' ? '⏳ 쇼룸 연출컷 변환 중...' : '✨ 쇼룸 연출컷 변환'}
-                  </button>
-                  {origImagesRef.current[Math.min(aiShowroomIdx, count - 1)] && (
-                    <button
-                      type="button"
-                      className="pop-btn-ghost"
-                      style={{ width: '100%', marginTop: '5px', padding: '5px 8px', fontSize: '11px' }}
-                      disabled={Boolean(aiBusy)}
-                      onClick={() => handleRestoreOriginalImage(Math.min(aiShowroomIdx, count - 1))}
-                    >
-                      ↩️ 제품 {Math.min(aiShowroomIdx, count - 1) + 1} 원본 복구
-                    </button>
-                  )}
-                </div>
+                ) : (
+                  <>
+                    <div className="pop-ai-unlock-bar">
+                      <span>🔓 유료 AI 잠금 해제됨</span>
+                      <button
+                        type="button"
+                        className="pop-btn-ghost"
+                        style={{ padding: '2px 8px', fontSize: '10px', whiteSpace: 'nowrap' }}
+                        disabled={Boolean(aiBusy)}
+                        onClick={handleLockPaidAi}
+                      >
+                        🔒 잠그기
+                      </button>
+                    </div>
+
+                    <div className="pop-ai-card">
+                      <div className="pop-ai-card-title">
+                        <span>🎨 AI 맞춤 배경 생성</span>
+                        <span
+                          style={{
+                            background: '#fef3c7',
+                            color: '#92400e',
+                            padding: '1px 6px',
+                            borderRadius: '999px',
+                            fontSize: '9.5px',
+                            fontWeight: 800
+                          }}
+                        >
+                          유료
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="예: 갤러리아 웨딩 럭셔리 골드"
+                        value={aiBgPrompt}
+                        onChange={(e) => setAiBgPrompt(e.target.value)}
+                        disabled={Boolean(aiBusy)}
+                        style={{ marginTop: '2px' }}
+                      />
+                      <div className="pop-ai-chips">
+                        {POP_AI_BG_CHIPS.map((chip) => (
+                          <button
+                            key={chip}
+                            type="button"
+                            className="pop-ai-chip"
+                            disabled={Boolean(aiBusy)}
+                            onClick={() => setAiBgPrompt(chip)}
+                          >
+                            {chip}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="pop-btn-ai"
+                        disabled={Boolean(aiBusy)}
+                        onClick={handleAiGenerateBg}
+                      >
+                        {aiBusy === 'bg' ? '⏳ AI 배경 생성 중...' : '✨ AI 배경 생성'}
+                      </button>
+                    </div>
+
+                    <div className="pop-ai-card">
+                      <div className="pop-ai-card-title">
+                        <span>🛋️ AI 쇼룸 인테리어 연출컷</span>
+                        <span
+                          style={{
+                            background: '#fef3c7',
+                            color: '#92400e',
+                            padding: '1px 6px',
+                            borderRadius: '999px',
+                            fontSize: '9.5px',
+                            fontWeight: 800
+                          }}
+                        >
+                          유료
+                        </span>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '0.8fr 1.2fr', gap: '5px', marginBottom: '6px' }}>
+                        <div>
+                          <label htmlFor="pop-ai-slot" style={{ marginTop: '2px' }}>대상 제품</label>
+                          <select
+                            id="pop-ai-slot"
+                            value={Math.min(aiShowroomIdx, count - 1)}
+                            disabled={Boolean(aiBusy)}
+                            onChange={(e) => setAiShowroomIdx(Number(e.target.value) || 0)}
+                          >
+                            {Array.from({ length: count }).map((_, idx) => (
+                              <option key={idx} value={idx}>
+                                제품 {idx + 1}{imagesRef.current[idx] ? '' : ' (사진없음)'}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="pop-ai-room" style={{ marginTop: '2px' }}>공간 스타일</label>
+                          <select
+                            id="pop-ai-room"
+                            value={aiRoomStyle}
+                            disabled={Boolean(aiBusy)}
+                            onChange={(e) => setAiRoomStyle(e.target.value)}
+                          >
+                            {POP_AI_ROOM_STYLES.map((rs) => (
+                              <option key={rs.id} value={rs.id}>{rs.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="pop-btn-ai"
+                        disabled={Boolean(aiBusy)}
+                        onClick={() => handleAiShowroomTransform(Math.min(aiShowroomIdx, count - 1))}
+                      >
+                        {aiBusy === 'showroom' ? '⏳ 쇼룸 연출컷 변환 중...' : '✨ 쇼룸 연출컷 변환'}
+                      </button>
+                      {origImagesRef.current[Math.min(aiShowroomIdx, count - 1)] && (
+                        <button
+                          type="button"
+                          className="pop-btn-ghost"
+                          style={{ width: '100%', marginTop: '5px', padding: '5px 8px', fontSize: '11px' }}
+                          disabled={Boolean(aiBusy)}
+                          onClick={() => handleRestoreOriginalImage(Math.min(aiShowroomIdx, count - 1))}
+                        >
+                          ↩️ 제품 {Math.min(aiShowroomIdx, count - 1) + 1} 원본 복구
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
 
                 {aiMsg && (
                   <div className="pop-ai-status" role="status">{aiMsg}</div>
@@ -4349,18 +4544,30 @@ export default function PopMakerModal({
                 />
                 {imagesRef.current[i] && (
                   <div style={{ display: 'flex', gap: '5px', marginTop: '6px' }}>
-                    <button
-                      type="button"
-                      className="pop-btn-ai"
-                      style={{ flex: '1 1 auto', padding: '5px 8px', fontSize: '10.5px' }}
-                      disabled={Boolean(aiBusy)}
-                      onClick={() => {
-                        setStudioTab('ai');
-                        handleAiShowroomTransform(i);
-                      }}
-                    >
-                      {aiBusy === 'showroom' && aiShowroomIdx === i ? '⏳ 변환 중...' : '🛋️ AI 쇼룸 연출'}
-                    </button>
+                    {aiUnlocked ? (
+                      <button
+                        type="button"
+                        className="pop-btn-ai"
+                        style={{ flex: '1 1 auto', padding: '5px 8px', fontSize: '10.5px' }}
+                        disabled={Boolean(aiBusy)}
+                        onClick={() => {
+                          setStudioTab('ai');
+                          handleAiShowroomTransform(i);
+                        }}
+                      >
+                        {aiBusy === 'showroom' && aiShowroomIdx === i ? '⏳ 변환 중...' : '🛋️ AI 쇼룸 연출'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="pop-btn-ghost"
+                        style={{ flex: '1 1 auto', padding: '5px 8px', fontSize: '10.5px' }}
+                        disabled={Boolean(aiBusy)}
+                        onClick={() => promptPaidAiUnlock(i)}
+                      >
+                        🔒 AI 쇼룸 연출 (관리자)
+                      </button>
+                    )}
                     {origImagesRef.current[i] && (
                       <button
                         type="button"
