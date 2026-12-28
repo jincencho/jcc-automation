@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.4 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.5 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -54,6 +54,7 @@ const STORE = {
 };
 const DEFAULT_MONTHLY = {
   month: '2027년 1월',
+  promoLogo: '',
   headline: '새해 맞이 가전 혜택전',
   subcopy: '결혼 · 이사 · 입주 고객을 위한 특별 제안',
   period: '2027.01.01 ~ 01.31',
@@ -63,6 +64,7 @@ const DEFAULT_MONTHLY = {
 };
 const MF = {
   month: '행사 월',
+  promoLogo: '행사 로고 · 배지 (자동 추출)',
   headline: '큰 제목',
   subcopy: '부제',
   period: '행사 기간',
@@ -2274,6 +2276,41 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null) {
   const periodFg = isMinimal ? '#ffffff' : isLuxury ? '#f0d9a8' : isSale ? '#991b1b' : '#0b1438';
 
   drawSamsungLogo(c, 16, 14.2, 52, headerLogoColor, Boolean(themeBgImg) && !isLightTheme);
+  const rawPromoLogo = String(monthly.promoLogo || '').trim();
+  if (rawPromoLogo) {
+    const logoLabel = /^[★◆●▶✨]/.test(rawPromoLogo) ? rawPromoLogo : `★ ${rawPromoLogo}`;
+    const maxLogoTextW = 128;
+    setFont(c, 6.2, 900);
+    const measuredW = Math.min(maxLogoTextW, c.measureText(logoLabel).width);
+    const pillW = clamp(measuredW + 14, 58, 142);
+    const pillH = 11.8;
+    const pillX = 147 - pillW / 2;
+    const pillY = 11.4;
+    c.save();
+    if (isSale) {
+      c.fillStyle = '#fde047';
+      drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
+      c.fill();
+      drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, '#991b1b');
+    } else if (isLightTheme) {
+      c.fillStyle = isMinimal ? '#1428a0' : '#191c28';
+      drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
+      c.fill();
+      c.strokeStyle = isMinimal ? '#93c5fd' : '#cbb07c';
+      c.lineWidth = 0.45;
+      c.stroke();
+      drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, isMinimal ? '#ffffff' : '#f0d9a8');
+    } else {
+      c.fillStyle = hexToRgba(gold, 0.18);
+      drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
+      c.fill();
+      c.strokeStyle = hexToRgba(gold, 0.85);
+      c.lineWidth = 0.5;
+      c.stroke();
+      drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, '#ffffff');
+    }
+    c.restore();
+  }
   drawLine(c, monthly.month, 281, 22, 8.2, 800, 95, isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : gold, 'right');
   c.fillStyle = isSale ? '#fde047' : gold;
   c.fillRect(16, 27.5, 265, isSale ? 0.55 : 0.35);
@@ -2549,7 +2586,11 @@ export default function PopMakerModal({
   // 통합 POP 디자인 스튜디오 상태 (6테마 × 6배치 × 누끼 × 배경·컬러)
   const themeBgRef = useRef(null);
   const themeBgDataUrlRef = useRef(null);
+  const bgFileInputRef = useRef(null);
   const [themeBgTick, setThemeBgTick] = useState(0);
+  const [autoExtractPromo, setAutoExtractPromo] = useState(true);
+  const [isExtractingPromo, setIsExtractingPromo] = useState(false);
+  const [promoExtractInfo, setPromoExtractInfo] = useState(null);
   const [studioTab, setStudioTab] = useState('template'); // 'template' | 'ai' | 'layout' | 'bg'
   const [aiBgPrompt, setAiBgPrompt] = useState('갤러리아 웨딩 럭셔리 골드');
   const [aiCopyTone, setAiCopyTone] = useState('premium');
@@ -3006,6 +3047,7 @@ export default function PopMakerModal({
     if (!presetObj) return;
     setThemePreset(presetId);
     setThemePalette(null);
+    setPromoExtractInfo(null);
     themeBgRef.current = null;
     themeBgDataUrlRef.current = null;
     setThemeBgTick((t) => t + 1);
@@ -3017,6 +3059,66 @@ export default function PopMakerModal({
       dataUrl: null
     });
     setThemeBgMsg(`🎨 '${presetObj.label}' 테마를 적용했습니다.`);
+  };
+
+  const handleExtractPromoFromBg = async (targetImg = themeBgRef.current, bgPalette = themePalette) => {
+    if (!targetImg) {
+      setThemeBgMsg('먼저 회사 프로모션·배경 이미지를 첨부해 주세요.');
+      return;
+    }
+    const imageDataUrl = serializePopImage(targetImg, 1024);
+    if (!imageDataUrl) {
+      setThemeBgMsg('첨부 이미지를 분석용 데이터로 읽지 못했습니다.');
+      return;
+    }
+    setIsExtractingPromo(true);
+    setThemeBgMsg('🔍 프로모션 이미지에서 행사 로고·문구·혜택을 자동 추출하는 중...');
+    try {
+      const res = await callPopAi({
+        action: 'extract_promo',
+        imageDataUrl,
+        currentMonth: monthly.month
+      });
+      dirtyMonthlyRef.current = true;
+      setMonthly((prev) => ({
+        ...prev,
+        promoLogo: res.promoLogo !== undefined && res.promoLogo !== '' ? res.promoLogo : prev.promoLogo,
+        headline: res.headline || prev.headline,
+        subcopy: res.subcopy || prev.subcopy,
+        month: res.month || prev.month,
+        period: res.period || prev.period,
+        benefits: Array.isArray(res.benefits) && res.benefits.length ? res.benefits.join('\n') : prev.benefits,
+        notice: res.notice || prev.notice
+      }));
+      if (res.hasHeavyText) {
+        const nextStyle = 'ambient';
+        const nextBlur = 16;
+        const nextDim = 35;
+        setThemeBgStyle(nextStyle);
+        setThemeBgBlur(nextBlur);
+        setThemeBgDim(nextDim);
+        await persistThemeBg({
+          style: nextStyle,
+          blur: nextBlur,
+          dim: nextDim,
+          palette: bgPalette || themePalette
+        });
+      }
+      setPromoExtractInfo({
+        promoLogo: res.promoLogo || '',
+        recommendedTheme: res.recommendedTheme || 'classic',
+        hasHeavyText: Boolean(res.hasHeavyText)
+      });
+      setThemeBgMsg(
+        res.hasHeavyText
+          ? '✨ 행사 로고·문구·혜택 자동 변환 완료! (원본 글자와 겹치지 않게 배경을 부드럽게 흐림 처리했습니다)'
+          : '✨ 행사 로고·문구·혜택 자동 변환 완료! (하단 이달의 행사에서 자유롭게 수정 가능)'
+      );
+    } catch (err) {
+      setThemeBgMsg(`배경은 적용됐지만 문구 자동 추출에 실패했습니다: ${err?.message || '다시 시도해 주세요.'}`);
+    } finally {
+      setIsExtractingPromo(false);
+    }
   };
 
   const handleUseThemeBgFile = async (file) => {
@@ -3046,7 +3148,11 @@ export default function PopMakerModal({
         dim: nextDim,
         dataUrl: savedUrl
       });
-      setThemeBgMsg(`✅ 색상 팔레트 자동 추출 완료 (포인트 ${palette.accentColor} · 추천 명암 ${nextDim}%)`);
+      if (autoExtractPromo) {
+        await handleExtractPromoFromBg(img, palette);
+      } else {
+        setThemeBgMsg(`✅ 색상 팔레트 자동 추출 완료 (포인트 ${palette.accentColor} · 추천 명암 ${nextDim}%)`);
+      }
     } catch (_) {
       URL.revokeObjectURL(url);
       setThemeBgMsg('배경 이미지를 열 수 없습니다.');
@@ -3065,6 +3171,7 @@ export default function PopMakerModal({
     themeBgRef.current = null;
     themeBgDataUrlRef.current = null;
     setThemePalette(null);
+    setPromoExtractInfo(null);
     setThemeBgBlur(3);
     setThemeBgDim(35);
     setThemeBgStyle('cinematic');
@@ -3943,6 +4050,31 @@ export default function PopMakerModal({
           gap: 7px;
           margin-top: 2px;
         }
+        .pop-promo-upload-box {
+          border: 2px dashed #6366f1;
+          background: linear-gradient(180deg, #eef2ff, #f8fafc);
+          border-radius: 10px;
+          padding: 10px;
+          text-align: center;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .pop-promo-upload-box:hover {
+          background: linear-gradient(180deg, #e0e7ff, #eef2ff);
+          border-color: #4338ca;
+        }
+        .pop-promo-extract-box {
+          margin-top: 8px;
+          padding: 8px;
+          border-radius: 8px;
+          background: #eef2ff;
+          border: 1px solid #c7d2fe;
+          font-size: 11px;
+          color: #1e1b4b;
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+        }
       `}</style>
       <div className="pop-maker-topbar">
         <div className="pop-maker-topbar-title">
@@ -4508,9 +4640,29 @@ export default function PopMakerModal({
                   })}
                 </div>
 
+                <input
+                  ref={bgFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  aria-label="회사 프로모션 및 배경 이미지 파일 선택"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleUseThemeBgFile(file);
+                    e.target.value = '';
+                  }}
+                />
                 <div
-                  className="pop-drop"
+                  className="pop-promo-upload-box"
+                  role="button"
                   tabIndex={0}
+                  onClick={() => bgFileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      bgFileInputRef.current?.click();
+                    }
+                  }}
                   onPaste={(e) => {
                     e.preventDefault();
                     const file = Array.from(e.clipboardData?.files || [])[0];
@@ -4523,21 +4675,82 @@ export default function PopMakerModal({
                     handleUseThemeBgFile(file);
                   }}
                 >
-                  제안/배경 이미지 Ctrl+V 붙여넣기 또는 드래그
+                  <div style={{ fontSize: '12px', fontWeight: 900, color: '#312e81', marginBottom: '3px' }}>
+                    📁 회사 프로모션 · 배경 이미지 첨부
+                  </div>
+                  <div style={{ fontSize: '10px', color: '#475569', lineHeight: 1.4, wordBreak: 'keep-all' }}>
+                    클릭 · 드래그 · Ctrl+V 붙여넣기<br />
+                    행사 포스터 첨부 시 <strong>배경·색상·행사 로고·문구</strong>를 자동 추출합니다.
+                  </div>
                 </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  aria-label="배경 테마 이미지 파일 선택"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleUseThemeBgFile(file);
-                    e.target.value = '';
-                  }}
-                  style={{ marginTop: '6px' }}
-                />
+                <label className="pop-care-check" style={{ marginTop: '6px' }}>
+                  <input
+                    type="checkbox"
+                    checked={autoExtractPromo}
+                    onChange={(e) => setAutoExtractPromo(e.target.checked)}
+                  />
+                  <span>첨부 시 프로모션 로고·문구 자동 추출 (무료 AI)</span>
+                </label>
                 {themeBgRef.current && (
                   <>
+                    <button
+                      type="button"
+                      className="pop-btn-ai"
+                      style={{ marginTop: '6px' }}
+                      disabled={isExtractingPromo}
+                      onClick={() => handleExtractPromoFromBg(themeBgRef.current, themePalette)}
+                    >
+                      {isExtractingPromo ? '⏳ 행사 로고·문구 분석 중...' : '✨ 프로모션 로고·문구 다시 추출'}
+                    </button>
+                    {promoExtractInfo && (
+                      <div className="pop-promo-extract-box">
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                          <span style={{ fontWeight: 800 }}>
+                            {promoExtractInfo.promoLogo
+                              ? `추출 로고: ${promoExtractInfo.promoLogo}`
+                              : '문구·혜택 자동 반영됨'}
+                          </span>
+                          {monthly.promoLogo && (
+                            <button
+                              type="button"
+                              className="pop-btn-ghost"
+                              style={{ padding: '2px 6px', fontSize: '10px', whiteSpace: 'nowrap' }}
+                              onClick={() => {
+                                dirtyMonthlyRef.current = true;
+                                setMonthly((prev) => ({ ...prev, promoLogo: '' }));
+                              }}
+                            >
+                              로고 숨김
+                            </button>
+                          )}
+                        </div>
+                        {promoExtractInfo.recommendedTheme &&
+                          promoExtractInfo.recommendedTheme !== designTheme && (
+                            <button
+                              type="button"
+                              className="pop-btn-sub"
+                              style={{ width: '100%', padding: '5px 8px', fontSize: '10.5px', fontWeight: 800 }}
+                              onClick={async () => {
+                                const dt =
+                                  POP_DESIGN_THEMES.find((d) => d.id === promoExtractInfo.recommendedTheme) ||
+                                  POP_DESIGN_THEMES[0];
+                                setDesignTheme(dt.id);
+                                dirtyMonthlyRef.current = true;
+                                setMonthly((prev) => ({ ...prev, gold: dt.accent }));
+                                await persistThemeBg({ designTheme: dt.id });
+                                setThemeBgMsg(`🎨 추천 테마 '${dt.label}'를 적용했습니다.`);
+                              }}
+                            >
+                              🎨 추천 테마 (
+                              {(
+                                POP_DESIGN_THEMES.find((d) => d.id === promoExtractInfo.recommendedTheme) ||
+                                POP_DESIGN_THEMES[0]
+                              ).label}
+                              ) 적용
+                            </button>
+                          )}
+                      </div>
+                    )}
                     {themePalette && (
                       <div
                         style={{
@@ -4679,15 +4892,34 @@ export default function PopMakerModal({
             {items.slice(0, count).map((it, i) => (
               <fieldset className="pop-fieldset" key={i}>
                 <legend>제품 {i + 1}</legend>
-                <label htmlFor={`pop-model-${i}`}>모델명</label>
+                <label htmlFor={`pop-model-${i}`}>모델명 (풀네이밍 입력 권장)</label>
                 <input
                   id={`pop-model-${i}`}
                   value={it.model}
-                  placeholder="RF85DB91F1AP"
+                  placeholder="예: RF85DB91F1AP, KQ85QD85AFXKR (전체 모델코드)"
                   autoCapitalize="characters"
                   style={{ textTransform: 'uppercase' }}
                   onChange={(e) => handleItemChange(i, 'model', e.target.value)}
                 />
+                <div className="pop-msg" style={{ marginTop: '3px', color: '#475569', lineHeight: 1.38 }}>
+                  💡 영문+숫자 <strong>전체 풀모델명</strong>(예: KQ85QD85AFXKR)을 입력해야 정확한 제품 이미지 검색과 POP 표기가 됩니다.
+                </div>
+                {it.model.trim().length > 0 && it.model.trim().length < 8 && (
+                  <div
+                    className="pop-msg"
+                    style={{
+                      marginTop: '3px',
+                      color: '#b45309',
+                      background: '#fffbeb',
+                      border: '1px solid #fcd34d',
+                      borderRadius: '6px',
+                      padding: '4px 6px',
+                      fontWeight: 700
+                    }}
+                  >
+                    ⚠️ 축약 모델명입니다. 정확한 검색·표기를 위해 풀네이밍을 입력해 주세요.
+                  </div>
+                )}
                 <a
                   className="pop-link"
                   target="_blank"

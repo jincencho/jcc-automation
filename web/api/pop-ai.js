@@ -125,7 +125,7 @@ function isTransientOrUnavailableError(err) {
   return false;
 }
 
-async function createTextInteraction(ai, params) {
+async function createTextInteraction(ai, params, timeoutMs = 15_000) {
   let lastErr = null;
   for (const model of TEXT_MODELS) {
     try {
@@ -137,7 +137,7 @@ async function createTextInteraction(ai, params) {
         },
         {
           retries: { strategy: 'none' },
-          timeout_ms: 15_000
+          timeout_ms: timeoutMs
         }
       );
       return { interaction, modelUsed: model };
@@ -420,6 +420,109 @@ async function handleShowroomAction(ai, body) {
   };
 }
 
+const VALID_DESIGN_THEMES = ['classic', 'luxury', 'tech', 'sale', 'wedding_editorial', 'minimal'];
+
+async function handleExtractPromoAction(ai, body) {
+  const imageDataUrl = String(body.imageDataUrl || '');
+  const match = imageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!match) {
+    const err = new Error('분석할 프로모션 이미지 데이터가 올바르지 않습니다.');
+    err.status = 400;
+    throw err;
+  }
+
+  const inputMime = match[1];
+  const inputBase64 = match[2];
+  const currentMonth = String(body.currentMonth || '').trim();
+
+  const prompt = [
+    `첨부된 삼성스토어/백화점 행사·프로모션 이미지를 분석해서 A3 POP 제작기에 바로 넣을 행사 로고 배지, 문구, 혜택, 테마 정보를 JSON으로 추출해 주세요.`,
+    currentMonth ? `(현재 설정된 행사 월 참고: ${currentMonth})` : '',
+    `규칙:`,
+    `1. 이미지에 실제로 적힌 행사명/캠페인 로고 문구, 헤드라인, 부제, 기간, 혜택, 유의사항만 추출하세요. 없는 금액·할인율·사은품은 절대 지어내지 마세요.`,
+    `2. promoLogo는 행사 타이틀 로고 배지용 짧은 문구(2~16자, 예: '삼성 AI 세일 페스타', '웨딩 마일리지 기획전', '갤러리아 VIP 초대전')로 추출하세요.`,
+    `3. benefits는 글머리 기호 없이 2~3줄(각 28자 이내)로 핵심만 정리하세요.`,
+    `4. month나 period가 이미지에 안 보이면 빈 문자열("")로 반환하세요.`,
+    `5. recommendedTheme는 이미지의 전반적인 색감·분위기와 가장 잘 어울리는 classic | luxury | tech | sale | wedding_editorial | minimal 중 하나를 고르세요.`,
+    `6. hasHeavyText는 이미지 내부에 큰 글씨·로고·배너 텍스트가 많아 배경으로 그대로 깔면 POP 글자와 겹쳐 보일지 여부를 true/false로 판단하세요.`
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const { interaction, modelUsed } = await createTextInteraction(
+    ai,
+    {
+      system_instruction:
+        '당신은 삼성스토어 진주 및 갤러리아 백화점 가전 매장의 리테일 비주얼 디자이너입니다. 프로모션 포스터 이미지에서 캠페인 로고 문구와 핵심 홍보 텍스트를 정확하게 추출하여 지정된 JSON 스키마로만 반환합니다.',
+      input: [
+        { type: 'text', text: prompt },
+        { type: 'image', data: inputBase64, mime_type: inputMime }
+      ],
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            promoLogo: { type: 'string', description: '상단 행사 로고 배지 문구 (2~16자)' },
+            headline: { type: 'string', description: 'A3 POP 큰 제목 (8~20자)' },
+            subcopy: { type: 'string', description: 'A3 POP 부제 (10~30자)' },
+            month: { type: 'string', description: '이미지에 표기된 행사 월 (없으면 빈 문자열)' },
+            period: { type: 'string', description: '이미지에 표기된 행사 기간 (없으면 빈 문자열)' },
+            benefits: {
+              type: 'array',
+              items: { type: 'string' },
+              description: '핵심 혜택 문구 2~3줄 (각 28자 이내)'
+            },
+            notice: { type: 'string', description: '간단한 유의사항 (없으면 빈 문자열)' },
+            recommendedTheme: {
+              type: 'string',
+              description: 'classic | luxury | tech | sale | wedding_editorial | minimal 중 하나'
+            },
+            hasHeavyText: {
+              type: 'boolean',
+              description: '배경 이미지 자체에 큰 텍스트가 많이 들어있는지 여부'
+            }
+          },
+          required: ['promoLogo', 'headline', 'subcopy', 'month', 'period', 'benefits', 'notice', 'recommendedTheme', 'hasHeavyText']
+        }
+      }
+    },
+    22_000
+  );
+
+  const parsed = parseJsonSafe(interaction.output_text);
+  const promoLogo = String(parsed?.promoLogo || '').replace(/^[•·\-★◆*]\s*/, '').trim().slice(0, 22);
+  const headline = String(parsed?.headline || '').trim();
+  const subcopy = String(parsed?.subcopy || '').trim();
+  const month = String(parsed?.month || '').trim();
+  const period = String(parsed?.period || '').trim();
+  const notice = String(parsed?.notice || '').trim();
+  const benefits = Array.isArray(parsed?.benefits)
+    ? parsed.benefits
+        .map((b) => String(b || '').replace(/^[•·\-★◆*]\s*/, '').trim())
+        .filter(Boolean)
+        .slice(0, 3)
+    : [];
+  const rawTheme = String(parsed?.recommendedTheme || '').trim();
+  const recommendedTheme = VALID_DESIGN_THEMES.includes(rawTheme) ? rawTheme : 'classic';
+  const hasHeavyText = Boolean(parsed?.hasHeavyText);
+
+  return {
+    success: true,
+    promoLogo,
+    headline,
+    subcopy,
+    month,
+    period,
+    benefits,
+    notice,
+    recommendedTheme,
+    hasHeavyText,
+    modelUsed
+  };
+}
+
 function verifyPaidAiPassword(body) {
   const requiredPw = String(process.env.POP_AI_ADMIN_PW || '1207').trim();
   const providedPw = String(body?.aiPassword || '').trim();
@@ -494,6 +597,8 @@ export default async function handler(req, res) {
     let result;
     if (action === 'copy') {
       result = await handleCopyAction(ai, body);
+    } else if (action === 'extract_promo') {
+      result = await handleExtractPromoAction(ai, body);
     } else if (action === 'background') {
       result = await handleBackgroundAction(ai, body);
     } else if (action === 'showroom') {
