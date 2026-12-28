@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.13 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.14 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -2353,6 +2353,288 @@ function calcBenefitSummary(t, { pkgCash = '', subCash = '', mixPriceMode = 'sep
   };
 }
 
+function cutoutLogoImageData(d, dw, dh) {
+  const origD = new Uint8ClampedArray(d);
+  const distRgb = (r1, g1, b1, r2, g2, b2) => {
+    const dr = r1 - r2;
+    const dg = g1 - g2;
+    const db = b1 - b2;
+    return Math.sqrt(dr * dr + dg * dg + db * db);
+  };
+
+  // 4면 테두리 샘플링으로 배경색 중앙값(median RGB) 추출
+  const samples = [];
+  const stepX = Math.max(1, Math.floor(dw / 16));
+  const stepY = Math.max(1, Math.floor(dh / 12));
+  for (let x = 0; x < dw; x += stepX) {
+    samples.push((0 * dw + x) * 4);
+    samples.push(((dh - 1) * dw + x) * 4);
+  }
+  for (let y = 0; y < dh; y += stepY) {
+    samples.push((y * dw + 0) * 4);
+    samples.push((y * dw + (dw - 1)) * 4);
+  }
+  const rs = [];
+  const gs = [];
+  const bs = [];
+  let transparentEdge = 0;
+  for (const idx of samples) {
+    if (origD[idx + 3] < 200) {
+      transparentEdge += 1;
+      continue;
+    }
+    rs.push(origD[idx]);
+    gs.push(origD[idx + 1]);
+    bs.push(origD[idx + 2]);
+  }
+  if (transparentEdge > samples.length * 0.4 || rs.length < 4) {
+    return { applied: false, opaqueCount: 0, minX: 0, minY: 0, maxX: 0, maxY: 0 };
+  }
+  rs.sort((a, b) => a - b);
+  gs.sort((a, b) => a - b);
+  bs.sort((a, b) => a - b);
+  const mid = Math.floor(rs.length / 2);
+  const bgR = rs[mid];
+  const bgG = gs[mid];
+  const bgB = bs[mid];
+
+  let uniformCount = 0;
+  for (let i = 0; i < rs.length; i += 1) {
+    if (distRgb(rs[i], gs[i], bs[i], bgR, bgG, bgB) <= 52) uniformCount += 1;
+  }
+  if (uniformCount / rs.length < 0.6) {
+    return { applied: false, opaqueCount: 0, minX: 0, minY: 0, maxX: 0, maxY: 0 };
+  }
+
+  // Pass 1: 4면 BFS 플러드필로 외곽 연결 배경 제거 (+ 완만한 그라디언트 추적 및 안티앨리어싱 페더링)
+  const visited = new Uint8Array(dw * dh);
+  const queue = new Int32Array(dw * dh);
+  let head = 0;
+  let tail = 0;
+
+  const seedOuter = (x, y) => {
+    const p = y * dw + x;
+    if (visited[p]) return;
+    const idx = p * 4;
+    const a = origD[idx + 3];
+    const dist = distRgb(origD[idx], origD[idx + 1], origD[idx + 2], bgR, bgG, bgB);
+    if (dist <= 56 || a < 40) {
+      visited[p] = 1;
+      if (dist <= 40 || a < 40) {
+        d[idx + 3] = 0;
+      } else if (dist <= 64) {
+        d[idx + 3] = Math.round(a * ((dist - 40) / 24));
+      }
+      queue[tail++] = p;
+    }
+  };
+
+  for (let x = 0; x < dw; x += 1) {
+    seedOuter(x, 0);
+    seedOuter(x, dh - 1);
+  }
+  for (let y = 0; y < dh; y += 1) {
+    seedOuter(0, y);
+    seedOuter(dw - 1, y);
+  }
+
+  while (head < tail) {
+    const p = queue[head++];
+    const x = p % dw;
+    const y = (p - x) / dw;
+    const pIdx = p * 4;
+    const pR = origD[pIdx];
+    const pG = origD[pIdx + 1];
+    const pB = origD[pIdx + 2];
+
+    const expandOuter = (nx, ny) => {
+      const np = ny * dw + nx;
+      if (visited[np]) return;
+      const nIdx = np * 4;
+      const a = origD[nIdx + 3];
+      const r = origD[nIdx];
+      const g = origD[nIdx + 1];
+      const b = origD[nIdx + 2];
+      const distMed = distRgb(r, g, b, bgR, bgG, bgB);
+      const distParent = distRgb(r, g, b, pR, pG, pB);
+      const isSolidBg = distMed <= 48 || a < 40;
+      const isGradBg = distMed <= 68 && distParent <= 18;
+      if (isSolidBg || isGradBg) {
+        visited[np] = 1;
+        if (distMed <= 40 || a < 40 || (isGradBg && distParent <= 12)) {
+          d[nIdx + 3] = 0;
+        } else if (distMed <= 64) {
+          d[nIdx + 3] = Math.round(a * ((distMed - 40) / 24));
+        }
+        queue[tail++] = np;
+      } else if (distMed <= 64) {
+        const faded = Math.round(a * ((distMed - 40) / 24));
+        if (faded < d[nIdx + 3]) d[nIdx + 3] = faded;
+      }
+    };
+
+    if (x > 0) expandOuter(x - 1, y);
+    if (x < dw - 1) expandOuter(x + 1, y);
+    if (y > 0) expandOuter(x, y - 1);
+    if (y < dh - 1) expandOuter(x, y + 1);
+  }
+
+  // Pass 1 외곽 배경 픽셀 기반 행·열 로컬 배경색 참조표 (그라디언트 배경 내 ㅇ/ㅁ 속 구멍 정확 검출)
+  const rowSumR = new Float64Array(dh);
+  const rowSumG = new Float64Array(dh);
+  const rowSumB = new Float64Array(dh);
+  const rowCnt = new Int32Array(dh);
+  const colSumR = new Float64Array(dw);
+  const colSumG = new Float64Array(dw);
+  const colSumB = new Float64Array(dw);
+  const colCnt = new Int32Array(dw);
+
+  for (let y = 0; y < dh; y += 1) {
+    for (let x = 0; x < dw; x += 1) {
+      const p = y * dw + x;
+      if (visited[p] === 1 && d[p * 4 + 3] === 0 && origD[p * 4 + 3] >= 40) {
+        const idx = p * 4;
+        rowSumR[y] += origD[idx];
+        rowSumG[y] += origD[idx + 1];
+        rowSumB[y] += origD[idx + 2];
+        rowCnt[y] += 1;
+        colSumR[x] += origD[idx];
+        colSumG[x] += origD[idx + 1];
+        colSumB[x] += origD[idx + 2];
+        colCnt[x] += 1;
+      }
+    }
+  }
+
+  const rowBgR = new Float32Array(dh);
+  const rowBgG = new Float32Array(dh);
+  const rowBgB = new Float32Array(dh);
+  const hasRowBg = new Uint8Array(dh);
+  for (let y = 0; y < dh; y += 1) {
+    if (rowCnt[y] >= 2) {
+      hasRowBg[y] = 1;
+      rowBgR[y] = rowSumR[y] / rowCnt[y];
+      rowBgG[y] = rowSumG[y] / rowCnt[y];
+      rowBgB[y] = rowSumB[y] / rowCnt[y];
+    }
+  }
+
+  const colBgR = new Float32Array(dw);
+  const colBgG = new Float32Array(dw);
+  const colBgB = new Float32Array(dw);
+  const hasColBg = new Uint8Array(dw);
+  for (let x = 0; x < dw; x += 1) {
+    if (colCnt[x] >= 2) {
+      hasColBg[x] = 1;
+      colBgR[x] = colSumR[x] / colCnt[x];
+      colBgG[x] = colSumG[x] / colCnt[x];
+      colBgB[x] = colSumB[x] / colCnt[x];
+    }
+  }
+
+  const holeDistAt = (x, y, idx) => {
+    const r = origD[idx];
+    const g = origD[idx + 1];
+    const b = origD[idx + 2];
+    const dMed = distRgb(r, g, b, bgR, bgG, bgB);
+    const dRow = hasRowBg[y] ? distRgb(r, g, b, rowBgR[y], rowBgG[y], rowBgB[y]) : dMed;
+    const dCol = hasColBg[x] ? distRgb(r, g, b, colBgR[x], colBgG[x], colBgB[x]) : dMed;
+    return Math.min(dMed, dRow, dCol);
+  };
+
+  // Pass 2: 닫힌 내부 구멍(ㅇ, ㅁ, ㅂ, ㅎ, ㅍ, O, 0, A, B, D, P, R, 8 등) 배경 제거 + 1px 8방향 페더링
+  const holeChecked = new Uint8Array(dw * dh);
+  const maxHolePixels = dw * dh * 0.35;
+  const hQueue = new Int32Array(dw * dh);
+
+  for (let y = 0; y < dh; y += 1) {
+    for (let x = 0; x < dw; x += 1) {
+      const p = y * dw + x;
+      if (visited[p] || holeChecked[p] || origD[p * 4 + 3] < 40) continue;
+      const startDist = holeDistAt(x, y, p * 4);
+      if (startDist > 50) continue;
+
+      let hHead = 0;
+      let hTail = 0;
+      holeChecked[p] = 1;
+      hQueue[hTail++] = p;
+      let minDist = startDist;
+      let sumDist = startDist;
+
+      while (hHead < hTail) {
+        const cp = hQueue[hHead++];
+        const cx = cp % dw;
+        const cy = (cp - cx) / dw;
+        const checkNeighbor = (nx, ny) => {
+          const np = ny * dw + nx;
+          if (visited[np] || holeChecked[np] || origD[np * 4 + 3] < 40) return;
+          const nd = holeDistAt(nx, ny, np * 4);
+          if (nd <= 54) {
+            holeChecked[np] = 1;
+            hQueue[hTail++] = np;
+            if (nd < minDist) minDist = nd;
+            sumDist += nd;
+          }
+        };
+        if (cx > 0) checkNeighbor(cx - 1, cy);
+        if (cx < dw - 1) checkNeighbor(cx + 1, cy);
+        if (cy > 0) checkNeighbor(cx, cy - 1);
+        if (cy < dh - 1) checkNeighbor(cx, cy + 1);
+      }
+
+      if (hTail <= maxHolePixels && minDist <= 42 && sumDist / hTail <= 48) {
+        for (let i = 0; i < hTail; i += 1) {
+          const cp = hQueue[i];
+          visited[cp] = 1;
+          d[cp * 4 + 3] = 0;
+        }
+        // 구멍 경계 1px 8방향 안티앨리어싱 페더링
+        for (let i = 0; i < hTail; i += 1) {
+          const cp = hQueue[i];
+          const cx = cp % dw;
+          const cy = (cp - cx) / dw;
+          for (let dy = -1; dy <= 1; dy += 1) {
+            const ny = cy + dy;
+            if (ny < 0 || ny >= dh) continue;
+            for (let dx = -1; dx <= 1; dx += 1) {
+              if (dx === 0 && dy === 0) continue;
+              const nx = cx + dx;
+              if (nx < 0 || nx >= dw) continue;
+              const np = ny * dw + nx;
+              if (visited[np] || d[np * 4 + 3] <= 0) continue;
+              const nd = holeDistAt(nx, ny, np * 4);
+              if (nd <= 76) {
+                const f = Math.min(1, Math.max(0, (nd - 34) / 42));
+                d[np * 4 + 3] = Math.min(d[np * 4 + 3], Math.round(origD[np * 4 + 3] * f));
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  let opaqueCount = 0;
+  let minX = dw;
+  let minY = dh;
+  let maxX = 0;
+  let maxY = 0;
+  for (let y = 0; y < dh; y += 1) {
+    for (let x = 0; x < dw; x += 1) {
+      const idx = (y * dw + x) * 4;
+      if (d[idx + 3] > 30) {
+        opaqueCount += 1;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  return { applied: true, opaqueCount, minX, minY, maxX, maxY };
+}
+
 function extractLogoDataUrlFromPoster(img, logoBox, applyCutout = true) {
   if (!img || !img.naturalWidth || !img.naturalHeight) return null;
   if (!Array.isArray(logoBox) || logoBox.length !== 4) return null;
@@ -2393,129 +2675,19 @@ function extractLogoDataUrlFromPoster(img, logoBox, applyCutout = true) {
     const ctx = workCv.getContext('2d');
     ctx.drawImage(origCv, 0, 0);
     const imgData = ctx.getImageData(0, 0, dw, dh);
-    const d = imgData.data;
 
-    // 4면 테두리 샘플링으로 배경색 중앙값(median RGB) 추출
-    const samples = [];
-    const stepX = Math.max(1, Math.floor(dw / 16));
-    const stepY = Math.max(1, Math.floor(dh / 12));
-    for (let x = 0; x < dw; x += stepX) {
-      samples.push((0 * dw + x) * 4);
-      samples.push(((dh - 1) * dw + x) * 4);
-    }
-    for (let y = 0; y < dh; y += stepY) {
-      samples.push((y * dw + 0) * 4);
-      samples.push((y * dw + (dw - 1)) * 4);
-    }
-    const rs = [];
-    const gs = [];
-    const bs = [];
-    let transparentEdge = 0;
-    for (const idx of samples) {
-      if (d[idx + 3] < 200) {
-        transparentEdge += 1;
-        continue;
-      }
-      rs.push(d[idx]);
-      gs.push(d[idx + 1]);
-      bs.push(d[idx + 2]);
-    }
-    if (transparentEdge > samples.length * 0.4 || rs.length < 4) {
-      return origCv.toDataURL('image/png');
-    }
-    rs.sort((a, b) => a - b);
-    gs.sort((a, b) => a - b);
-    bs.sort((a, b) => a - b);
-    const mid = Math.floor(rs.length / 2);
-    const bgR = rs[mid];
-    const bgG = gs[mid];
-    const bgB = bs[mid];
-
-    const distAt = (idx) => {
-      const dr = d[idx] - bgR;
-      const dg = d[idx + 1] - bgG;
-      const db = d[idx + 2] - bgB;
-      return Math.sqrt(dr * dr + dg * dg + db * db);
-    };
-
-    let uniformCount = 0;
-    for (let i = 0; i < rs.length; i += 1) {
-      const dr = rs[i] - bgR;
-      const dg = gs[i] - bgG;
-      const db = bs[i] - bgB;
-      if (Math.sqrt(dr * dr + dg * dg + db * db) <= 52) uniformCount += 1;
-    }
-    if (uniformCount / rs.length < 0.6) {
-      return origCv.toDataURL('image/png');
-    }
-
-    // 4면 BFS 플러드필로 연결된 배경만 제거 (내부 로고 색상은 100% 보호)
-    const visited = new Uint8Array(dw * dh);
-    const queue = new Int32Array(dw * dh);
-    let head = 0;
-    let tail = 0;
-    const pushIfBg = (x, y) => {
-      const p = y * dw + x;
-      if (visited[p]) return;
-      const idx = p * 4;
-      const dist = distAt(idx);
-      if (dist <= 62 || d[idx + 3] < 40) {
-        visited[p] = 1;
-        if (dist <= 38) {
-          d[idx + 3] = 0;
-        } else if (dist <= 62) {
-          const factor = (dist - 38) / 24;
-          d[idx + 3] = Math.round(d[idx + 3] * factor);
-        }
-        queue[tail++] = p;
-      }
-    };
-    for (let x = 0; x < dw; x += 1) {
-      pushIfBg(x, 0);
-      pushIfBg(x, dh - 1);
-    }
-    for (let y = 0; y < dh; y += 1) {
-      pushIfBg(0, y);
-      pushIfBg(dw - 1, y);
-    }
-    while (head < tail) {
-      const p = queue[head++];
-      const x = p % dw;
-      const y = (p - x) / dw;
-      if (x > 0) pushIfBg(x - 1, y);
-      if (x < dw - 1) pushIfBg(x + 1, y);
-      if (y > 0) pushIfBg(x, y - 1);
-      if (y < dh - 1) pushIfBg(x, y + 1);
-    }
-
-    let opaqueCount = 0;
-    let minX = dw;
-    let minY = dh;
-    let maxX = 0;
-    let maxY = 0;
-    for (let y = 0; y < dh; y += 1) {
-      for (let x = 0; x < dw; x += 1) {
-        const idx = (y * dw + x) * 4;
-        if (d[idx + 3] > 30) {
-          opaqueCount += 1;
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-    // 안전장치: 로고가 지워져 남은 픽셀이 4% 미만이면 원본 크롭 반환
-    if (opaqueCount < dw * dh * 0.04 || maxX <= minX || maxY <= minY) {
+    const res = cutoutLogoImageData(imgData.data, dw, dh);
+    // 안전장치: 미적용 또는 로고가 지워져 남은 픽셀이 4% 미만이면 원본 크롭 반환
+    if (!res.applied || res.opaqueCount < dw * dh * 0.04 || res.maxX <= res.minX || res.maxY <= res.minY) {
       return origCv.toDataURL('image/png');
     }
 
     ctx.putImageData(imgData, 0, 0);
     const pad = 2;
-    const tx = Math.max(0, minX - pad);
-    const ty = Math.max(0, minY - pad);
-    const tw = Math.min(dw - tx, maxX - minX + 1 + pad * 2);
-    const th = Math.min(dh - ty, maxY - minY + 1 + pad * 2);
+    const tx = Math.max(0, res.minX - pad);
+    const ty = Math.max(0, res.minY - pad);
+    const tw = Math.min(dw - tx, res.maxX - res.minX + 1 + pad * 2);
+    const th = Math.min(dh - ty, res.maxY - res.minY + 1 + pad * 2);
     const trimCv = document.createElement('canvas');
     trimCv.width = tw;
     trimCv.height = th;
