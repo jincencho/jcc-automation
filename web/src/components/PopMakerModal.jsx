@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.14 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.15 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -152,9 +152,9 @@ const POP_LAYOUT_MODES = [
   { id: 'grid', label: '균등 카드', desc: '기본 격자 분할' },
   { id: 'hero', label: '히어로 강조', desc: '1번 주력 대형' },
   { id: 'collage', label: '포커스 콜라주', desc: '중앙 메인·주변 떠있는 카드' },
-  { id: 'showroom', label: '쇼룸 진열', desc: '누끼 · 스포트라이트' },
-  { id: 'list', label: '가로 리스트', desc: '카탈로그 줄맞춤' },
-  { id: 'zigzag', label: '지그재그 룩북', desc: 'Z패턴 좌우 교차' }
+  { id: 'showroom', label: '쇼룸 진열', desc: '누끼 · 균등 스포트라이트' },
+  { id: 'showroom_vip', label: 'VIP 쇼룸 스테이지', desc: '히어로 대형 · 계단식 축소' },
+  { id: 'list', label: '가로 리스트', desc: '카탈로그 줄맞춤' }
 ];
 
 const POP_HEADLINE_STYLES = [
@@ -217,9 +217,9 @@ const POP_STUDIO_TEMPLATES = [
   {
     id: 'wedding_lookbook',
     label: '웨딩·혼수 에디토리얼',
-    desc: '로즈골드 · 지그재그 룩북',
+    desc: '로즈골드 · VIP 쇼룸 스테이지',
     designTheme: 'wedding_editorial',
-    layoutMode: 'zigzag',
+    layoutMode: 'showroom_vip',
     headlineStyle: 'serif',
     badgeSticker: 'best',
     autoCutout: true
@@ -649,14 +649,16 @@ function LayoutWireframeIcon({ mode, active }) {
           <rect x="3.5" y="14" width="4" height="2.4" rx="0.4" fill={hero} />
         </>
       )}
-      {mode === 'zigzag' && (
+      {mode === 'showroom_vip' && (
         <>
-          <rect x="2.5" y="2.8" width="9" height="6.2" rx="1" fill={hero} />
-          <line x1="13.5" y1="4.8" x2="23" y2="4.8" stroke={stroke} strokeWidth="1.2" strokeLinecap="round" />
-          <line x1="13.5" y1="7.2" x2="20" y2="7.2" stroke={fill} strokeWidth="1.2" strokeLinecap="round" />
-          <line x1="3" y1="13.2" x2="12.5" y2="13.2" stroke={stroke} strokeWidth="1.2" strokeLinecap="round" />
-          <line x1="3" y1="15.6" x2="9.5" y2="15.6" stroke={fill} strokeWidth="1.2" strokeLinecap="round" />
-          <rect x="14.5" y="11" width="9" height="6.2" rx="1" fill={hero} />
+          <line x1="2" y1="13.2" x2="24" y2="13.2" stroke={stroke} strokeWidth="0.8" strokeOpacity="0.65" />
+          <ellipse cx="7.6" cy="13.1" rx="4.4" ry="1.2" fill={stroke} fillOpacity="0.35" />
+          <rect x="3.5" y="2.2" width="8.2" height="10.8" rx="1.2" fill={hero} />
+          <rect x="13.2" y="5.1" width="5.2" height="7.6" rx="1" fill={fill} stroke={stroke} strokeWidth="0.4" />
+          <rect x="19.6" y="7.5" width="3.7" height="4.8" rx="0.9" fill={fill} stroke={stroke} strokeWidth="0.35" />
+          <rect x="2.8" y="14.7" width="9.6" height="2.8" rx="0.7" fill={hero} fillOpacity="0.85" />
+          <rect x="13.2" y="14.7" width="5.2" height="2.8" rx="0.7" fill={fill} />
+          <rect x="19.4" y="14.7" width="4.1" height="2.8" rx="0.7" fill={fill} />
         </>
       )}
     </svg>
@@ -930,7 +932,7 @@ function drawBox(c, x, y, w, h, r) {
   c.closePath();
 }
 
-function drawPicture(c, img, x, y, w, h, autoCutout = false, withCutoutShadow = false) {
+function drawPicture(c, img, x, y, w, h, autoCutout = false, withCutoutShadow = false, alignBottom = false) {
   if (!img) {
     drawLine(c, '제품 이미지', x + w / 2, y + h / 2, 6, 400, w, '#999');
     return false;
@@ -942,15 +944,16 @@ function drawPicture(c, img, x, y, w, h, autoCutout = false, withCutoutShadow = 
   const k = Math.min(w / sw, h / sh);
   const dw = sw * k;
   const dh = sh * k;
+  const drawY = alignBottom ? y + (h - dh) : y + (h - dh) / 2;
   if (autoCutout && srcObj.isCutout && withCutoutShadow) {
     c.save();
     c.shadowColor = 'rgba(0, 0, 0, 0.34)';
     c.shadowBlur = 5.5;
     c.shadowOffsetY = 2.2;
-    c.drawImage(src, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    c.drawImage(src, x + (w - dw) / 2, drawY, dw, dh);
     c.restore();
   } else {
-    c.drawImage(src, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    c.drawImage(src, x + (w - dw) / 2, drawY, dw, dh);
   }
   return srcObj.isCutout;
 }
@@ -1634,43 +1637,320 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     return;
   }
 
-  if (layoutMode === 'zigzag') {
-    const rowH = (H - (n - 1) * G) / n;
+  if (layoutMode === 'showroom_vip' || layoutMode === 'zigzag') {
+    const stageY = top + H - 45;
+    const isDarkStage = !isLightTheme;
+
+    const vipWeightsMap = {
+      1: [1.0],
+      2: [0.62, 0.38],
+      3: [0.47, 0.30, 0.23],
+      4: [0.36, 0.24, 0.21, 0.19]
+    };
+    const vipHScalesMap = {
+      1: [1.0],
+      2: [1.0, 0.70],
+      3: [1.0, 0.72, 0.53],
+      4: [1.0, 0.74, 0.56, 0.43]
+    };
+    const vipFloorOffsetsMap = {
+      1: [0],
+      2: [0, -4.0],
+      3: [0, -3.5, -7.0],
+      4: [0, -3.0, -5.8, -8.2]
+    };
+    const weights = vipWeightsMap[n];
+    const hScales = vipHScalesMap[n];
+    const floorOffsets = vipFloorOffsetsMap[n];
+
+    let cursorX = X;
+    const slots = weights.map((wt, i) => {
+      const slotW = W * wt;
+      const sx = cursorX;
+      cursorX += slotW;
+      return {
+        x: sx,
+        w: slotW,
+        cx: sx + slotW / 2,
+        hScale: hScales[i],
+        floorY: stageY - 5.5 + floorOffsets[i]
+      };
+    });
+    const heroCx = slots[0].cx;
+
+    // 1) 럭셔리 부티크 갤러리 백드롭 + 히어로 스포트라이트 + 원근 플로어 + 3D 페데스탈
+    c.save();
+    drawBox(c, X, top, W, H, 6);
+    c.clip();
+
+    const backGrad = c.createLinearGradient(X, top, X, stageY);
+    if (isDarkStage) {
+      backGrad.addColorStop(0, 'rgba(6, 11, 28, 0.62)');
+      backGrad.addColorStop(0.58, 'rgba(15, 24, 52, 0.34)');
+      backGrad.addColorStop(1, 'rgba(255, 255, 255, 0.05)');
+    } else if (themeId === 'luxury') {
+      backGrad.addColorStop(0, 'rgba(235, 224, 200, 0.52)');
+      backGrad.addColorStop(0.6, 'rgba(255, 252, 244, 0.68)');
+      backGrad.addColorStop(1, 'rgba(203, 176, 124, 0.16)');
+    } else {
+      backGrad.addColorStop(0, 'rgba(226, 232, 240, 0.52)');
+      backGrad.addColorStop(0.6, 'rgba(255, 255, 255, 0.78)');
+      backGrad.addColorStop(1, 'rgba(20, 40, 160, 0.08)');
+    }
+    c.fillStyle = backGrad;
+    c.fillRect(X, top, W, H);
+
+    // 천장 갤러리 레일 + 히어로 스포트 조명 도트
+    c.strokeStyle = hexToRgba(gold, isDarkStage ? 0.34 : 0.48);
+    c.lineWidth = 0.4;
+    c.beginPath();
+    c.moveTo(X + 12, top + 2.2);
+    c.lineTo(X + W - 12, top + 2.2);
+    c.stroke();
+
+    const railGlow = c.createRadialGradient(heroCx, top + 2.2, 0.5, heroCx, top + 2.2, 11);
+    railGlow.addColorStop(0, isDarkStage ? 'rgba(255, 250, 220, 0.95)' : hexToRgba(gold, 0.9));
+    railGlow.addColorStop(1, 'rgba(255, 250, 220, 0)');
+    c.fillStyle = railGlow;
+    c.beginPath();
+    c.arc(heroCx, top + 2.2, 11, 0, Math.PI * 2);
+    c.fill();
+
+    // 히어로 스포트라이트 원뿔 빔 (천장 -> 무대 바닥)
+    const beamTopHalf = Math.min(20, slots[0].w * 0.16);
+    const beamBotHalf = Math.min(slots[0].w * 0.62, 86);
+    const beamGrad = c.createLinearGradient(heroCx, top, heroCx, stageY);
+    if (isDarkStage) {
+      beamGrad.addColorStop(0, hexToRgba(gold, 0.30));
+      beamGrad.addColorStop(0.45, 'rgba(255, 248, 220, 0.14)');
+      beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0.02)');
+    } else {
+      beamGrad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+      beamGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.35)');
+      beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+    }
+    c.fillStyle = beamGrad;
+    c.beginPath();
+    c.moveTo(heroCx - beamTopHalf, top + 2.2);
+    c.lineTo(heroCx + beamTopHalf, top + 2.2);
+    c.lineTo(heroCx + beamBotHalf, stageY - 1);
+    c.lineTo(heroCx - beamBotHalf, stageY - 1);
+    c.closePath();
+    c.fill();
+
+    // 히어로 배후 소프트 아우라 글로우
+    const heroHalo = c.createRadialGradient(heroCx, top + (stageY - top) * 0.48, 8, heroCx, top + (stageY - top) * 0.48, Math.max(48, slots[0].w * 0.56));
+    heroHalo.addColorStop(0, isDarkStage ? hexToRgba(gold, 0.28) : 'rgba(255, 255, 255, 0.88)');
+    heroHalo.addColorStop(0.6, isDarkStage ? 'rgba(255, 255, 255, 0.06)' : hexToRgba(gold, 0.12));
+    heroHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = heroHalo;
+    c.fillRect(X, top, W, stageY - top + 6);
+
+    // 원근 스테이지 플로어
+    const floorGrad = c.createLinearGradient(X, stageY - 9, X, top + H);
+    if (isDarkStage) {
+      floorGrad.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
+      floorGrad.addColorStop(0.24, hexToRgba(gold, 0.11));
+      floorGrad.addColorStop(1, 'rgba(8, 14, 34, 0.52)');
+    } else {
+      floorGrad.addColorStop(0, 'rgba(23, 26, 38, 0.03)');
+      floorGrad.addColorStop(0.24, hexToRgba(gold, 0.18));
+      floorGrad.addColorStop(1, 'rgba(23, 26, 38, 0.07)');
+    }
+    c.fillStyle = floorGrad;
+    c.fillRect(X, stageY - 9, W, top + H - (stageY - 9));
+
+    // 메탈릭 수평선 (히어로 뒤쪽에서 가장 선명하게 빛나는 베벨 라인)
+    const horizonGrad = c.createLinearGradient(X, stageY - 8.5, X + W, stageY - 8.5);
+    const hPeak = Math.min(0.95, Math.max(0.05, (heroCx - X) / W));
+    horizonGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    horizonGrad.addColorStop(hPeak, hexToRgba(gold, isDarkStage ? 0.78 : 0.85));
+    horizonGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    c.strokeStyle = horizonGrad;
+    c.lineWidth = 0.65;
+    c.beginPath();
+    c.moveTo(X + 6, stageY - 8.5);
+    c.lineTo(X + W - 6, stageY - 8.5);
+    c.stroke();
+
+    // 히어로 #1 3D 쇼케이스 원형 페데스탈 (플린스)
+    const plinthRx = Math.min(slots[0].w * 0.44, 62);
+    const plinthRy = 6.8;
+    const plinthCy = stageY - 4.5;
+    const plinthDepth = 3.2;
+
+    const plinthSideGrad = c.createLinearGradient(heroCx - plinthRx, plinthCy, heroCx + plinthRx, plinthCy);
+    plinthSideGrad.addColorStop(0, isDarkStage ? 'rgba(15, 23, 42, 0.92)' : 'rgba(148, 130, 96, 0.55)');
+    plinthSideGrad.addColorStop(0.5, isDarkStage ? hexToRgba(gold, 0.55) : 'rgba(255, 250, 236, 0.95)');
+    plinthSideGrad.addColorStop(1, isDarkStage ? 'rgba(15, 23, 42, 0.92)' : 'rgba(148, 130, 96, 0.55)');
+    c.fillStyle = plinthSideGrad;
+    c.beginPath();
+    c.ellipse(heroCx, plinthCy + plinthDepth, plinthRx, plinthRy, 0, 0, Math.PI);
+    c.lineTo(heroCx - plinthRx, plinthCy);
+    c.ellipse(heroCx, plinthCy, plinthRx, plinthRy, 0, Math.PI, 0, true);
+    c.closePath();
+    c.fill();
+
+    const plinthTopGrad = c.createRadialGradient(heroCx, plinthCy - 1.5, 4, heroCx, plinthCy, plinthRx);
+    if (isDarkStage) {
+      plinthTopGrad.addColorStop(0, hexToRgba(gold, 0.34));
+      plinthTopGrad.addColorStop(0.65, 'rgba(255, 255, 255, 0.14)');
+      plinthTopGrad.addColorStop(1, 'rgba(10, 18, 42, 0.65)');
+    } else {
+      plinthTopGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+      plinthTopGrad.addColorStop(0.7, 'rgba(244, 236, 220, 0.92)');
+      plinthTopGrad.addColorStop(1, hexToRgba(gold, 0.32));
+    }
+    c.fillStyle = plinthTopGrad;
+    c.beginPath();
+    c.ellipse(heroCx, plinthCy, plinthRx, plinthRy, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = hexToRgba(gold, isDarkStage ? 0.78 : 0.92);
+    c.lineWidth = 0.6;
+    c.stroke();
+
+    c.restore();
+
+    // 외곽 갤러리 프레임 라인
+    c.save();
+    c.strokeStyle = hexToRgba(gold, isDarkStage ? 0.35 : 0.48);
+    c.lineWidth = 0.5;
+    drawBox(c, X, top, W, H, 6);
+    c.stroke();
+    c.restore();
+
+    // 2) 계단식 제품 배치 (히어로 대형 -> 보조제품 점점 축소) + 바닥 밀착 정렬
+    const maxPicH = stageY - top - 16;
     items.slice(0, n).forEach((it, i) => {
-      const y = top + i * (rowH + G);
-      const imgOnRight = i % 2 === 1;
-      drawProductCardShell(c, X, y, W, rowH, themeId, gold, false, autoCutout);
+      const slot = slots[i];
+      const isHero = i === 0;
+      const picH = Math.max(30, maxPicH * slot.hScale);
+      const picW = Math.max(28, slot.w - (isHero ? 12 : 8));
+      const itemFloorY = slot.floorY;
+      const frameY = Math.max(top + 11.5, itemFloorY - picH);
+      const frameX = slot.cx - picW / 2;
 
-      const imgZoneW = n === 1 ? 128 : 108;
-      const imgX = imgOnRight ? X + W - imgZoneW - 6 : X + 6;
-      const textZoneX = imgOnRight ? X + 6 : X + imgZoneW + 10;
-      const textW = W - imgZoneW - 22;
-      const textCx = textZoneX + textW / 2;
-
-      c.fillStyle = darkCard
-        ? 'rgba(255,255,255,0.08)'
-        : themeId === 'luxury'
-          ? '#efe6d5'
-          : themeId === 'minimal'
-            ? '#e2e8f0'
-            : '#f4f6fb';
-      drawBox(c, imgX, y + 4, imgZoneW, rowH - 8, 3.5);
+      // 컨택트 섀도우 (히어로 진하고 넓게, 보조제품 갈수록 옅고 작게)
+      c.save();
+      const shadowRx = Math.max(10, picW * (isHero ? 0.38 : 0.36));
+      const shadowRy = isHero ? 4.2 : Math.max(2.1, 3.6 - i * 0.5);
+      const shadowAlpha = isDarkStage
+        ? Math.max(0.24, 0.56 - i * 0.1)
+        : Math.max(0.11, 0.28 - i * 0.05);
+      const shGrad = c.createRadialGradient(slot.cx, itemFloorY + 0.5, 1.5, slot.cx, itemFloorY + 0.5, shadowRx);
+      shGrad.addColorStop(0, isDarkStage ? `rgba(0,0,0,${shadowAlpha})` : `rgba(23,26,38,${shadowAlpha})`);
+      shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = shGrad;
+      c.beginPath();
+      c.ellipse(slot.cx, itemFloorY + 0.5, shadowRx, shadowRy, 0, 0, Math.PI * 2);
       c.fill();
-      drawPicture(c, images[i], imgX + 4, y + 6, imgZoneW - 8, rowH - 12, autoCutout, autoCutout);
+      c.restore();
 
-      const barX = imgOnRight ? imgX - 3 : imgX + imgZoneW + 2.5;
-      c.fillStyle = hexToRgba(gold, 0.85);
-      c.fillRect(barX, y + 7, 0.7, rowH - 14);
-
-      const maxK = n === 1 ? 1.2 : n === 2 ? 1.0 : n === 3 ? 0.86 : 0.72;
-      if (it.sub) {
-        const bH = n === 4 ? 5.6 : 6.8;
-        drawBadgePill(c, '구독', textCx - 8, y + (n === 4 ? 2.5 : 4.5), 16, bH, subBadgeBg, '#fff');
-        const txtTop = y + (n === 4 ? 2.5 : 4.5) + bH + 1.5;
-        drawItemTextsFit(c, it, textCx, txtTop, rowH - (txtTop - y) - 2.5, textW, maxK, isSubPkg, 'center', darkCard, themeId);
-      } else {
-        drawItemTextsFit(c, it, textCx, y + 3, rowH - 6, textW, maxK, isSubPkg, 'center', darkCard, themeId);
+      // 배지 (히어로: ★ HERO + 구독, 보조: 구독 전용)
+      if (isHero) {
+        drawBadgePill(c, '★ HERO', slot.x + 5, top + 3.5, 26, 6.6, heroBg, heroFg);
+        if (it.sub) {
+          drawBadgePill(c, '구독', slot.x + 33, top + 3.5, 15, 6.6, subBadgeBg, '#fff');
+        }
+      } else if (it.sub) {
+        drawBadgePill(c, '구독', slot.cx - 7.25, Math.max(top + 3.5, frameY - 7.8), 14.5, 6.0, subBadgeBg, '#fff');
       }
+
+      // 제품 이미지 (누끼 시 바닥 정렬로 페데스탈/플로어 위에 자연스럽게 안착)
+      const img = images[i];
+      if (img) {
+        const cutInfo = autoCutout ? getCutoutImage(img) : { canvas: img, isCutout: false };
+        if (cutInfo.isCutout) {
+          c.save();
+          c.shadowColor = isDarkStage ? 'rgba(0,0,0,0.48)' : 'rgba(23,26,38,0.20)';
+          c.shadowBlur = isHero ? 8 : 5;
+          c.shadowOffsetY = isHero ? 3 : 2;
+          drawPicture(c, img, frameX, frameY, picW, picH, true, false, true);
+          c.restore();
+        } else {
+          c.save();
+          c.fillStyle = 'rgba(255,255,255,0.95)';
+          c.shadowColor = isDarkStage ? 'rgba(0,0,0,0.36)' : 'rgba(23,26,38,0.14)';
+          c.shadowBlur = isHero ? 6 : 4;
+          c.shadowOffsetY = 2;
+          drawBox(c, frameX, frameY, picW, picH, 4.5);
+          c.fill();
+          c.shadowColor = 'transparent';
+          c.strokeStyle = hexToRgba(gold, isHero ? 0.65 : 0.38);
+          c.lineWidth = isHero ? 0.6 : 0.4;
+          c.stroke();
+          drawPicture(c, img, frameX + 2.2, frameY + 2.2, picW - 4.4, picH - 4.4, false, false, false);
+          c.restore();
+        }
+      } else {
+        c.save();
+        c.strokeStyle = hexToRgba(gold, isHero ? 0.6 : 0.4);
+        c.lineWidth = 0.5;
+        c.setLineDash([2.5, 2.5]);
+        drawBox(c, frameX, frameY, picW, picH, 4.5);
+        c.stroke();
+        c.setLineDash([]);
+        drawLine(c, isHero ? '히어로 이미지' : '제품 이미지', slot.cx, frameY + picH / 2 + 1.8, isHero ? 5.6 : 4.6, 500, picW - 6, isDarkStage ? '#cbd5e1' : '#64748b');
+        c.restore();
+      }
+
+      // 3) 하단 뮤지엄 명판 (Plaque) — 히어로는 골드 상단 바 + 굵은 테두리
+      const pillX = slot.x + (isHero ? 3.5 : 2.5);
+      const pillW = slot.w - (isHero ? 7 : 5);
+      const pillY = stageY + 3;
+      const pillH = 39.5;
+      c.save();
+      c.fillStyle = isDarkStage
+        ? isHero
+          ? 'rgba(10, 18, 42, 0.86)'
+          : 'rgba(10, 18, 42, 0.68)'
+        : isHero
+          ? 'rgba(255, 255, 255, 0.96)'
+          : 'rgba(255, 255, 255, 0.86)';
+      drawBox(c, pillX, pillY, pillW, pillH, 4);
+      c.fill();
+      c.strokeStyle = hexToRgba(gold, isHero ? (isDarkStage ? 0.82 : 0.92) : (isDarkStage ? 0.42 : 0.55));
+      c.lineWidth = isHero ? 0.85 : 0.45;
+      c.stroke();
+      if (isHero) {
+        c.fillStyle = gold;
+        c.fillRect(pillX + 1.8, pillY, pillW - 3.6, 1.4);
+      }
+      c.restore();
+
+      const maxK =
+        i === 0
+          ? n === 1
+            ? 1.12
+            : n === 2
+              ? 1.05
+              : n === 3
+                ? 0.96
+                : 0.86
+          : i === 1
+            ? n === 2
+              ? 0.90
+              : n === 3
+                ? 0.82
+                : 0.74
+            : i === 2
+              ? n === 3
+                ? 0.74
+                : 0.68
+              : 0.64;
+      drawItemTextsFit(
+        c,
+        it,
+        slot.cx,
+        pillY + (isHero ? 3.5 : 2.5),
+        pillH - 5.5,
+        pillW - 5,
+        maxK,
+        isSubPkg,
+        'center',
+        isDarkStage,
+        themeId
+      );
     });
     return;
   }
@@ -3647,7 +3927,8 @@ export default function PopMakerModal({
       .then(async (bgData) => {
         if (!active || !bgData) return;
         if (POP_DESIGN_THEMES.some((dt) => dt.id === bgData.designTheme)) setDesignTheme(bgData.designTheme);
-        if (POP_LAYOUT_MODES.some((lm) => lm.id === bgData.layoutMode)) setLayoutMode(bgData.layoutMode);
+        const migratedBgLayout = bgData.layoutMode === 'zigzag' ? 'showroom_vip' : bgData.layoutMode;
+        if (POP_LAYOUT_MODES.some((lm) => lm.id === migratedBgLayout)) setLayoutMode(migratedBgLayout);
         if (POP_HEADLINE_STYLES.some((hs) => hs.id === bgData.headlineStyle)) setHeadlineStyle(bgData.headlineStyle);
         if (POP_BADGE_STICKERS.some((bs) => bs.id === bgData.badgeSticker)) setBadgeSticker(bgData.badgeSticker);
         if (typeof bgData.showNoPhoto === 'boolean') setShowNoPhoto(bgData.showNoPhoto);
@@ -4353,7 +4634,8 @@ export default function PopMakerModal({
     );
 
     if (POP_DESIGN_THEMES.some((dt) => dt.id === snap.designTheme)) setDesignTheme(snap.designTheme);
-    if (POP_LAYOUT_MODES.some((lm) => lm.id === snap.layoutMode)) setLayoutMode(snap.layoutMode);
+    const migratedSnapLayout = snap.layoutMode === 'zigzag' ? 'showroom_vip' : snap.layoutMode;
+    if (POP_LAYOUT_MODES.some((lm) => lm.id === migratedSnapLayout)) setLayoutMode(migratedSnapLayout);
     if (POP_HEADLINE_STYLES.some((hs) => hs.id === snap.headlineStyle)) setHeadlineStyle(snap.headlineStyle);
     if (POP_BADGE_STICKERS.some((bs) => bs.id === snap.badgeSticker)) setBadgeSticker(snap.badgeSticker);
     if (typeof snap.showNoPhoto === 'boolean') setShowNoPhoto(snap.showNoPhoto);
