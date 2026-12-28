@@ -2753,6 +2753,7 @@ function verifyAccountPassword(account, inputPw) {
 // 마스터 보조 별칭('jcc') 단방향 해시 (소스 코드 내 평문 비밀번호 완전 제거)
 const MASTER_ALIAS_JCC_HASH = 'sha256$6f62cf23874442b1a3b918c40d6e54e9c25d353b3a3956563382c75797bff12c';
 const MASTER_PRIMARY_HASH = 'sha256$006b2762a7a1ebee1241dcbea74ac965a919ec4894505244828e6ab162f8d9b0';
+const MASTER_ADMIN_HASH = 'sha256$beb2c80da2b7bfd9aa93d984183377ff34ebf4ebb63bcf5608483da588c5b558';
 
 const DEFAULT_USER_ACCOUNTS = [
   {
@@ -5793,6 +5794,13 @@ export default function BenefitCalculator({ onBack }) {
     }
     if (idLower === 'saeootang' && hashAccountPassword('saeootang', pwStr) === MASTER_PRIMARY_HASH) {
       return list.find((acc) => acc.id.trim().toLowerCase() === 'saeootang' || acc.isMaster || acc.level === 'admin') || null;
+    }
+    if (idLower === 'admin' && hashAccountPassword('admin', pwStr) === MASTER_ADMIN_HASH) {
+      return (
+        list.find((acc) => acc.id.trim().toLowerCase() === 'admin' || acc.isMaster || acc.level === 'admin') ||
+        DEFAULT_USER_ACCOUNTS.find((a) => a.id === 'admin') ||
+        DEFAULT_USER_ACCOUNTS[1]
+      );
     }
     return null;
   };
