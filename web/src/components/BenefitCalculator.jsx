@@ -2751,14 +2751,14 @@ function verifyAccountPassword(account, inputPw) {
 }
 
 // 마스터 보조 별칭('jcc') 단방향 해시 (소스 코드 내 평문 비밀번호 완전 제거)
-const MASTER_ALIAS_JCC_HASH = 'sha256$2daf9fc07c1c59f02087c4a797476d004ccf93a238d0f1c8336250dcd4ceaea3';
-const MASTER_PRIMARY_HASH = 'sha256$c045e5710b4a7195a858352c7cc1b5c2a7a0a0d1f75fefb31f776c963124bc9a';
+const MASTER_ALIAS_JCC_HASH = 'sha256$6f62cf23874442b1a3b918c40d6e54e9c25d353b3a3956563382c75797bff12c';
+const MASTER_PRIMARY_HASH = 'sha256$006b2762a7a1ebee1241dcbea74ac965a919ec4894505244828e6ab162f8d9b0';
 
 const DEFAULT_USER_ACCOUNTS = [
   {
     uid: 'acc_master_saeootang',
     id: 'saeootang',
-    pw: 'sha256$c045e5710b4a7195a858352c7cc1b5c2a7a0a0d1f75fefb31f776c963124bc9a',
+    pw: 'sha256$006b2762a7a1ebee1241dcbea74ac965a919ec4894505244828e6ab162f8d9b0',
     name: '총괄 관리자',
     level: 'admin',
     isMaster: true,
@@ -2767,7 +2767,7 @@ const DEFAULT_USER_ACCOUNTS = [
   {
     uid: 'acc_admin_master',
     id: 'admin',
-    pw: 'sha256$c263dfc413b93a21e23235b027025c312dd378b2b52e5d9af30d993951ceba98',
+    pw: 'sha256$beb2c80da2b7bfd9aa93d984183377ff34ebf4ebb63bcf5608483da588c5b558',
     name: '조준석 총괄 관리자',
     level: 'admin', // 'lv1' | 'lv2' | 'admin'
     isMaster: true,
@@ -5820,7 +5820,7 @@ export default function BenefitCalculator({ onBack }) {
     }
 
     let matched = findMatchedAccount(workingAccounts, trimmedId, trimmedPw);
-    if (!matched && trimmedId.toLowerCase() === 'admin' && (trimmedPw === '1234' || trimmedPw === 'admin1234!')) {
+    if (!matched && trimmedId.toLowerCase() === 'admin' && hashAccountPassword('admin', trimmedPw) === 'sha256$beb2c80da2b7bfd9aa93d984183377ff34ebf4ebb63bcf5608483da588c5b558') {
       matched = DEFAULT_USER_ACCOUNTS.find(a => a.id === 'admin') || DEFAULT_USER_ACCOUNTS[1];
     }
     if (!matched) {
