@@ -3958,13 +3958,17 @@ body.theme-dark-contrast :is(.calc-input-editable, .calc-money-input-field, text
   font-weight: 600 !important;
 }
 
-body.theme-dark-contrast .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-body.theme-dark-contrast select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+body.theme-dark-contrast .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *, .pop-maker-root *)),
+body.theme-dark-contrast select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) {
   background-color: #e0f2fe !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230c4a6e' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important;
   background-position: right 0.7rem center !important;
   background-size: 14px !important;
+  padding-right: 2.2rem !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
   border: 2px solid #0284c7 !important;
   color: #0c4a6e !important;
   color-scheme: light !important;
@@ -3972,8 +3976,8 @@ body.theme-dark-contrast select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sh
   box-shadow: 0 2px 6px rgba(2, 132, 199, 0.2) !important;
 }
 
-body.theme-dark-contrast .calc-select-clickable:hover,
-body.theme-dark-contrast select:not(:disabled):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
+body.theme-dark-contrast .calc-select-clickable:not(:is(.pop-maker-root *)):hover,
+body.theme-dark-contrast select:not(:disabled):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *, .pop-maker-root *)):hover {
   background-color: #bae6fd !important;
   border-color: #0369a1 !important;
 }
@@ -4058,13 +4062,17 @@ body.theme-gold-dark :is(.calc-input-editable, .calc-money-input-field, textarea
   font-weight: 600 !important;
 }
 
-body.theme-gold-dark .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-body.theme-gold-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+body.theme-gold-dark .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *, .pop-maker-root *)),
+body.theme-gold-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) {
   background-color: #f3ebd8 !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2378350f' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important;
   background-position: right 0.7rem center !important;
   background-size: 14px !important;
+  padding-right: 2.2rem !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
   border: 2px solid #b48a1e !important;
   color: #292524 !important;
   color-scheme: light !important;
@@ -4072,8 +4080,8 @@ body.theme-gold-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-
   box-shadow: 0 2px 6px rgba(212, 175, 55, 0.2) !important;
 }
 
-body.theme-gold-dark .calc-select-clickable:hover,
-body.theme-gold-dark select:not(:disabled):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):hover {
+body.theme-gold-dark .calc-select-clickable:not(:is(.pop-maker-root *)):hover,
+body.theme-gold-dark select:not(:disabled):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *, .pop-maker-root *)):hover {
   background-color: #e9dec4 !important;
   border-color: #eab308 !important;
 }
@@ -4157,20 +4165,24 @@ body.theme-focus-dark textarea:focus::placeholder {
   color: #64748b !important;
 }
 
-body.theme-focus-dark .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-body.theme-focus-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+body.theme-focus-dark .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *, .pop-maker-root *)),
+body.theme-focus-dark select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) {
   background-color: #1d3557 !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237dd3fc' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important;
   background-position: right 0.7rem center !important;
   background-size: 14px !important;
+  padding-right: 2.2rem !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
   border: 2px solid #60a5fa !important;
   color: #f0f9ff !important;
   color-scheme: dark !important;
 }
 
-body.theme-focus-dark .calc-select-clickable:focus,
-body.theme-focus-dark select:not(:disabled):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)):focus {
+body.theme-focus-dark .calc-select-clickable:not(:is(.pop-maker-root *)):focus,
+body.theme-focus-dark select:not(:disabled):not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *, .pop-maker-root *)):focus {
   background-color: #ffffff !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
   border-color: #fbbf24 !important;
@@ -4238,11 +4250,27 @@ body.theme-light-store .calc-money-input-field:not(:is(.a4-print-sheet *, #custo
   box-shadow: none !important;
 }
 
-body.theme-light-store .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *)),
-body.theme-light-store select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *)) {
+body.theme-light-store .calc-select-clickable:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *, .pop-maker-root *)),
+body.theme-light-store select:not(:disabled):not(:is(.a4-print-sheet *, .a4-sheet-wrapper *, .a4-sheet-container *, #customer-survey-a4-sheet *, .customer-survey-root *, #pos-cashier-print-area *, .pop-maker-root *)) {
   background-color: #e0f2fe !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230c4a6e' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.7rem center !important;
+  background-size: 14px !important;
+  padding-right: 2.2rem !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
   border: 2px solid #0369a1 !important;
   color: #0c4a6e !important;
+}
+
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  select:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *, .pop-maker-root *))::-ms-expand,
+:is(body.theme-dark-contrast, body.theme-gold-dark, body.theme-focus-dark, body.theme-light-store)
+  select:not(:is(.a4-print-sheet *, #customer-survey-a4-sheet *, #pos-cashier-print-area *, .pop-maker-root *))::picker-icon {
+  display: none !important;
+  content: none !important;
 }
 
 /* ============================================================================
@@ -4951,7 +4979,6 @@ body .pop-maker-root .pop-sub-hint {
 }
 
 body .pop-maker-root input:not([type="checkbox"]):not([type="file"]):not([type="color"]),
-body .pop-maker-root select,
 body .pop-maker-root textarea {
   font: inherit !important;
   font-size: 15.5px !important;
@@ -4969,6 +4996,36 @@ body .pop-maker-root textarea {
   color-scheme: light !important;
   appearance: auto !important;
   -webkit-appearance: auto !important;
+}
+
+body:is(.theme-light, .theme-dark, .theme-dark-contrast, .theme-gold-dark, .theme-focus-dark, .theme-light-store, body) .pop-maker-root select {
+  font: inherit !important;
+  font-size: 15.5px !important;
+  font-weight: 600 !important;
+  width: 100% !important;
+  height: auto !important;
+  border-radius: 6px !important;
+  border: 1px solid #c9ccd6 !important;
+  background-color: #ffffff !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 15px !important;
+  color: #14161c !important;
+  padding: 9px 34px 9px 10px !important;
+  box-shadow: none !important;
+  animation: none !important;
+  color-scheme: light !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  cursor: pointer !important;
+}
+
+body .pop-maker-root select::-ms-expand,
+body .pop-maker-root select::picker-icon {
+  display: none !important;
+  content: none !important;
 }
 
 body .pop-maker-root input[type="color"] {
