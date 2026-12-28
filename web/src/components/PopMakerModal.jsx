@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.8 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.9 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -980,6 +980,58 @@ function drawStrike(c, t, x, y, s, wt, max, color) {
 // 공식 Samsung 워드마크 SVG path (simple-icons/samsung, viewBox 0 0 24 24)
 const SAMSUNG_WORDMARK_PATH =
   'M19.8166 10.2808l.0459 2.6934h-.023l-.7793-2.6934h-1.2837v3.3925h.8481l-.0458-2.785h.023l.8366 2.785h1.2264v-3.3925zm-16.149 0l-.6418 3.427h.9284l.4699-3.1175h.0229l.4585 3.1174h.9169l-.6304-3.4269zm5.1805 0l-.424 2.6132h-.023l-.424-2.6132H6.5788l-.0688 3.427h.8596l.023-3.0832h.0114l.573 3.0831h.8711l.5731-3.083h.023l.0228 3.083h.8596l-.0802-3.4269zm-7.2664 2.4527c.0343.0802.0229.1949.0114.2522-.0229.1146-.1031.2292-.3324.2292-.2177 0-.3438-.126-.3438-.3095v-.3323H0v.2636c0 .7679.6074.9971 1.2493.9971.6189 0 1.1346-.2178 1.2149-.7794.0458-.298.0114-.4928 0-.5616-.1605-.722-1.467-.9283-1.5588-1.3295-.0114-.0688-.0114-.1375 0-.1834.023-.1146.1032-.2292.3095-.2292.2063 0 .321.126.321.3095v.2063h.8595v-.2407c0-.745-.6762-.8596-1.1576-.8596-.6074 0-1.1117.2063-1.2034.7564-.023.149-.0344.2866.0114.4585.1376.7106 1.364.9169 1.5358 1.3524m11.152 0c.0343.0803.0228.1834.0114.2522-.023.1146-.1032.2292-.3324.2292-.2178 0-.3438-.126-.3438-.3095v-.3323h-.917v.2636c0 .7564.596.9857 1.2379.9857.6189 0 1.1232-.2063 1.2034-.7794.0459-.298.0115-.4814 0-.5616-.1375-.7106-1.4327-.9284-1.5243-1.318-.0115-.0688-.0115-.1376 0-.1835.0229-.1146.1031-.2292.3094-.2292.1948 0 .321.126.321.3095v.2063h.848v-.2407c0-.745-.6647-.8596-1.146-.8596-.6075 0-1.1004.1948-1.192.7564-.023.149-.023.2866.0114.4585.1376.7106 1.341.9054 1.513 1.3524m2.8882.4585c.2407 0 .3094-.1605.3323-.2522.0115-.0343.0115-.0917.0115-.126v-2.533h.871v2.4642c0 .0688 0 .1948-.0114.2292-.0573.6419-.5616.8482-1.192.8482-.6303 0-1.1346-.2063-1.192-.8482 0-.0344-.0114-.1604-.0114-.2292v-2.4642h.871v2.533c0 .0458 0 .0916.0115.126 0 .0917.0688.2522.3095.2522m7.1518-.0344c.2522 0 .3324-.1605.3553-.2522.0115-.0343.0115-.0917.0115-.126v-.4929h-.3553v-.5043H24v.917c0 .0687 0 .1145-.0115.2292-.0573.6303-.596.8481-1.2034.8481-.6075 0-1.1461-.2178-1.2034-.8481-.0115-.1147-.0115-.1605-.0115-.2293v-1.444c0-.0574.0115-.172.0115-.2293.0802-.6419.596-.8482 1.2034-.8482s1.1347.2063 1.2034.8482c.0115.1031.0115.2292.0115.2292v.1146h-.8596v-.1948s0-.0803-.0115-.1261c-.0114-.0802-.0802-.2521-.3438-.2521-.2521 0-.321.1604-.3438.2521-.0115.0458-.0115.1032-.0115.1605v1.5702c0 .0458 0 .0916.0115.126 0 .0917.0917.2522.3323.2522';
+
+function drawNoPhotoBadge(c, x = 240, y = 10.8, w = 43, h = 13.5) {
+  c.save();
+  // 고대비 흰색 둥근 배지 + 레드 테두리 (다크/라이트 6종 테마 모두 선명)
+  c.shadowColor = 'rgba(0, 0, 0, 0.22)';
+  c.shadowBlur = 2.6;
+  c.shadowOffsetY = 0.7;
+  c.fillStyle = 'rgba(255, 255, 255, 0.96)';
+  drawBox(c, x, y, w, h, h / 2);
+  c.fill();
+  c.shadowColor = 'transparent';
+  c.shadowBlur = 0;
+  c.shadowOffsetY = 0;
+  c.strokeStyle = '#dc2626';
+  c.lineWidth = 0.75;
+  drawBox(c, x, y, w, h, h / 2);
+  c.stroke();
+
+  // 좌측 벡터 카메라 실루엣
+  const icx = x + 7.2;
+  const icy = y + h / 2;
+  const ir = 4.6;
+  c.fillStyle = '#1e293b';
+  drawBox(c, icx - 2.9, icy - 1.65, 5.8, 3.85, 0.65);
+  c.fill();
+  drawBox(c, icx - 1.25, icy - 2.65, 2.5, 1.35, 0.35);
+  c.fill();
+  c.fillStyle = '#ffffff';
+  c.beginPath();
+  c.arc(icx, icy + 0.25, 1.25, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#1e293b';
+  c.beginPath();
+  c.arc(icx, icy + 0.25, 0.7, 0, Math.PI * 2);
+  c.fill();
+
+  // 레드 금지 원 + 대각선 슬래시
+  c.strokeStyle = '#dc2626';
+  c.lineWidth = 0.95;
+  c.beginPath();
+  c.arc(icx, icy, ir, 0, Math.PI * 2);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(icx - ir * 0.69, icy - ir * 0.69);
+  c.lineTo(icx + ir * 0.69, icy + ir * 0.69);
+  c.stroke();
+
+  // 우측 텍스트: 촬영금지 / NO PHOTO
+  drawLine(c, '촬영금지', x + 13.8, y + 6.4, 5.5, 900, w - 16, '#b91c1c', 'left');
+  drawLine(c, 'NO PHOTO', x + 13.8, y + 10.6, 3.15, 800, w - 16, '#334155', 'left');
+  c.restore();
+}
 
 function drawSamsungLogo(c, x, topY, targetWidth = 52, color = '#ffffff', withShadow = false) {
   const scale = targetWidth / 24;
@@ -2210,6 +2262,7 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     layoutMode = 'grid',
     headlineStyle = 'bold',
     badgeSticker = 'auto',
+    showNoPhoto = true,
     autoCutout = true,
     themePreset = '',
     useBgPaletteTint = false,
@@ -2495,7 +2548,20 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     Math.abs(logoOy) < 20;
 
   if (!hideMonthForRightLogo) {
-    drawLine(c, monthly.month, 281, 22, 8.2, 800, 95, isLightTheme ? (isMinimal ? '#1428a0' : '#8d6c32') : gold, 'right');
+    drawLine(
+      c,
+      monthly.month,
+      showNoPhoto ? 235 : 281,
+      22,
+      showNoPhoto ? 7.6 : 8.2,
+      800,
+      showNoPhoto ? 54 : 95,
+      isLightTheme ? (isMinimal ? '#1428a0' : '#8d6c32') : gold,
+      'right'
+    );
+  }
+  if (showNoPhoto) {
+    drawNoPhotoBadge(c, 240, 10.8, 43, 13.5);
   }
   c.fillStyle = isSale ? '#fde047' : gold;
   c.fillRect(16, 27.5, 265, isSale ? 0.55 : 0.35);
@@ -2558,7 +2624,7 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
         maxW = clamp(headerMaxW * logoScaleFactor, 80, 270);
         maxH = clamp(38 * logoScaleFactor, 18, 110);
       } else if (promoLogoMode === 'graphic_right') {
-        baseCx = 246;
+        baseCx = showNoPhoto ? 204 : 246;
         baseCy = 17.5;
         maxW = clamp(92 * logoScaleFactor, 40, 220);
         maxH = clamp(24 * logoScaleFactor, 10, 90);
@@ -2900,6 +2966,7 @@ export default function PopMakerModal({
   const [layoutMode, setLayoutMode] = useState('grid');
   const [headlineStyle, setHeadlineStyle] = useState('bold');
   const [badgeSticker, setBadgeSticker] = useState('auto');
+  const [showNoPhoto, setShowNoPhoto] = useState(true);
   const [autoCutout, setAutoCutout] = useState(true);
   const [themePreset, setThemePreset] = useState('');
   const [useBgPaletteTint, setUseBgPaletteTint] = useState(false);
@@ -3029,6 +3096,7 @@ export default function PopMakerModal({
         if (POP_LAYOUT_MODES.some((lm) => lm.id === bgData.layoutMode)) setLayoutMode(bgData.layoutMode);
         if (POP_HEADLINE_STYLES.some((hs) => hs.id === bgData.headlineStyle)) setHeadlineStyle(bgData.headlineStyle);
         if (POP_BADGE_STICKERS.some((bs) => bs.id === bgData.badgeSticker)) setBadgeSticker(bgData.badgeSticker);
+        if (typeof bgData.showNoPhoto === 'boolean') setShowNoPhoto(bgData.showNoPhoto);
         if (typeof bgData.autoCutout === 'boolean') setAutoCutout(bgData.autoCutout);
         if (typeof bgData.preset === 'string') setThemePreset(bgData.preset);
         if (typeof bgData.useBgPaletteTint === 'boolean') setUseBgPaletteTint(bgData.useBgPaletteTint);
@@ -3115,6 +3183,7 @@ export default function PopMakerModal({
     layoutMode,
     headlineStyle,
     badgeSticker,
+    showNoPhoto,
     autoCutout,
     themePreset,
     useBgPaletteTint,
@@ -3149,7 +3218,7 @@ export default function PopMakerModal({
         subCond,
         subCareText
       ]) +
-      '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
+      '촬영금지이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
     loadNotoFonts(sampleText).then(() => {
       if (myTick === drawTickRef.current && canvasRef.current) {
         const meta2 = { logoRect: null };
@@ -3176,6 +3245,7 @@ export default function PopMakerModal({
     layoutMode,
     headlineStyle,
     badgeSticker,
+    showNoPhoto,
     autoCutout,
     themePreset,
     useBgPaletteTint,
@@ -3309,6 +3379,7 @@ export default function PopMakerModal({
       layoutMode: overrides.layoutMode !== undefined ? overrides.layoutMode : layoutMode,
       headlineStyle: overrides.headlineStyle !== undefined ? overrides.headlineStyle : headlineStyle,
       badgeSticker: overrides.badgeSticker !== undefined ? overrides.badgeSticker : badgeSticker,
+      showNoPhoto: overrides.showNoPhoto !== undefined ? overrides.showNoPhoto : showNoPhoto,
       autoCutout: overrides.autoCutout !== undefined ? overrides.autoCutout : autoCutout,
       preset: overrides.preset !== undefined ? overrides.preset : themePreset,
       useBgPaletteTint: overrides.useBgPaletteTint !== undefined ? overrides.useBgPaletteTint : useBgPaletteTint,
@@ -3639,6 +3710,7 @@ export default function PopMakerModal({
       layoutMode,
       headlineStyle,
       badgeSticker,
+      showNoPhoto,
       autoCutout,
       themePreset,
       useBgPaletteTint,
@@ -3718,6 +3790,7 @@ export default function PopMakerModal({
     if (POP_LAYOUT_MODES.some((lm) => lm.id === snap.layoutMode)) setLayoutMode(snap.layoutMode);
     if (POP_HEADLINE_STYLES.some((hs) => hs.id === snap.headlineStyle)) setHeadlineStyle(snap.headlineStyle);
     if (POP_BADGE_STICKERS.some((bs) => bs.id === snap.badgeSticker)) setBadgeSticker(snap.badgeSticker);
+    if (typeof snap.showNoPhoto === 'boolean') setShowNoPhoto(snap.showNoPhoto);
     if (typeof snap.autoCutout === 'boolean') setAutoCutout(snap.autoCutout);
     if (typeof snap.themePreset === 'string') setThemePreset(snap.themePreset);
     if (typeof snap.useBgPaletteTint === 'boolean') setUseBgPaletteTint(snap.useBgPaletteTint);
@@ -5150,6 +5223,18 @@ export default function PopMakerModal({
                     }}
                   />
                   <span>✨ 흰 배경 자동 누끼 (쇼룸·콜라주 입체 연출)</span>
+                </label>
+                <label className="pop-care-check" style={{ marginTop: '6px' }}>
+                  <input
+                    type="checkbox"
+                    checked={showNoPhoto}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setShowNoPhoto(next);
+                      persistThemeBg({ showNoPhoto: next });
+                    }}
+                  />
+                  <span>📵 우측 상단 '사진촬영 금지' 로고 표시</span>
                 </label>
               </div>
             )}
