@@ -5387,6 +5387,18 @@ export default function PopMakerModal({
     };
   };
 
+  const defaultPointColor = (() => {
+    if (themeBgRef.current && useBgPaletteTint && themePalette?.accentColor) {
+      return themePalette.accentColor;
+    }
+    const activePreset = themePreset ? POP_THEME_PRESETS.find((p) => p.id === themePreset) : null;
+    if (activePreset?.accent) return activePreset.accent;
+    const dt = POP_DESIGN_THEMES.find((d) => d.id === designTheme) || POP_DESIGN_THEMES[0];
+    return dt?.accent || DEFAULT_MONTHLY.gold;
+  })();
+  const isPointColorModified =
+    String(monthly.gold || '').trim().toLowerCase() !== String(defaultPointColor || '').trim().toLowerCase();
+
   const hitTestLogo = (pt) => {
     const r = logoDrawRectRef.current;
     if (!pt || !r) return false;
@@ -7201,10 +7213,38 @@ export default function PopMakerModal({
                       ⚖️ 법적 고지 기본 문구 복원
                     </button>
                   </>
+                ) : k === 'gold' ? (
+                  <div className="pop-color-row">
+                    <input
+                      id={`pop-m-${k}`}
+                      type="color"
+                      value={monthly[k]}
+                      onChange={(e) => {
+                        dirtyMonthlyRef.current = true;
+                        const val = e.target.value;
+                        setMonthly((prev) => ({ ...prev, gold: val }));
+                      }}
+                    />
+                    <span className="pop-color-hex">{String(monthly.gold || '').toUpperCase()}</span>
+                    <button
+                      type="button"
+                      className="pop-btn-ghost pop-color-reset-btn"
+                      disabled={!isPointColorModified}
+                      title={`처음 기본 포인트 색상(${defaultPointColor.toUpperCase()})으로 되돌리기`}
+                      onClick={() => {
+                        dirtyMonthlyRef.current = true;
+                        setMonthly((prev) => ({ ...prev, gold: defaultPointColor }));
+                        setMmsg(`↩️ 기본 포인트 색상(${defaultPointColor.toUpperCase()})으로 복원했습니다.`);
+                      }}
+                    >
+                      <span className="pop-color-swatch" style={{ background: defaultPointColor }} />
+                      ↩️ 기본색 복원
+                    </button>
+                  </div>
                 ) : (
                   <input
                     id={`pop-m-${k}`}
-                    type={k === 'gold' ? 'color' : 'text'}
+                    type="text"
                     value={monthly[k]}
                     onChange={(e) => {
                       dirtyMonthlyRef.current = true;

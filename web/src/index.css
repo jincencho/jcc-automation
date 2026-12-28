@@ -5038,6 +5038,57 @@ body .pop-maker-root input[type="color"] {
   cursor: pointer !important;
 }
 
+body .pop-maker-root .pop-color-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+body .pop-maker-root .pop-color-row > input[type="color"] {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  height: 40px !important;
+}
+
+body .pop-maker-root .pop-color-hex {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 6px !important;
+  padding: 0 9px !important;
+  height: 40px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+}
+
+body .pop-maker-root .pop-color-reset-btn {
+  height: 40px !important;
+  padding: 0 12px !important;
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+}
+
+body .pop-maker-root .pop-color-reset-btn:disabled {
+  opacity: 0.45 !important;
+  cursor: default !important;
+}
+
+body .pop-maker-root .pop-color-swatch {
+  width: 13px !important;
+  height: 13px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(15, 23, 42, 0.35) !important;
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+}
+
 body .pop-maker-root input[type="file"] {
   width: 100% !important;
   font-size: 14px !important;
