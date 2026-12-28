@@ -8,6 +8,167 @@ import {
 
 const SAVED_POPS_KEY = 'saved_pops_v1';
 const DRAFT_POP_KEY = 'draft_pop_v1';
+const PENDING_POP_DELETES_KEY = 'pending_pop_deletes_v1';
+const POP_ADMIN_AUTH_SALT = 'JCC_SCHEDULE_ADMIN_SALT_2026::';
+const POP_ADMIN_AUTH_HASH = '05cd4fcb34e265ff90d11e63994b970aeb14545147dede907664515306d7fe5a';
+
+const POP_SHA256_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+];
+
+function computePopSha256Sync(str) {
+  const bytes = new TextEncoder().encode(String(str));
+  const bitLen = bytes.length * 8;
+  const padLen = (bytes.length + 9 + 63) & ~63;
+  const buf = new Uint8Array(padLen);
+  buf.set(bytes);
+  buf[bytes.length] = 0x80;
+  const view = new DataView(buf.buffer);
+  view.setUint32(padLen - 4, bitLen >>> 0, false);
+  view.setUint32(padLen - 8, Math.floor(bitLen / 4294967296) >>> 0, false);
+
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  const w = new Uint32Array(64);
+
+  for (let i = 0; i < padLen; i += 64) {
+    for (let t = 0; t < 16; t++) w[t] = view.getUint32(i + t * 4, false);
+    for (let t = 16; t < 64; t++) {
+      const s0 = ((w[t - 15] >>> 7) | (w[t - 15] << 25)) ^ ((w[t - 15] >>> 18) | (w[t - 15] << 14)) ^ (w[t - 15] >>> 3);
+      const s1 = ((w[t - 2] >>> 17) | (w[t - 2] << 15)) ^ ((w[t - 2] >>> 19) | (w[t - 2] << 13)) ^ (w[t - 2] >>> 10);
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let t = 0; t < 64; t++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + POP_SHA256_K[t] + w[t]) >>> 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+  }
+  return [h0, h1, h2, h3, h4, h5, h6, h7].map((v) => v.toString(16).padStart(8, '0')).join('');
+}
+
+function verifyPopAdminPasswordSync(inputPw) {
+  const normalized = String(inputPw ?? '')
+    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .trim();
+  return computePopSha256Sync(`${POP_ADMIN_AUTH_SALT}${normalized}`) === POP_ADMIN_AUTH_HASH;
+}
+
+function formatMoneyInput(raw) {
+  const digits = String(raw ?? '').replace(/\D/g, '');
+  return digits ? Number(digits).toLocaleString('ko-KR') : '';
+}
+
+function handleFormattedMoneyChange(e, onValue) {
+  const el = e.target;
+  const raw = String(el.value ?? '');
+  const caret = typeof el.selectionStart === 'number' ? el.selectionStart : raw.length;
+  const digitsBefore = raw.slice(0, caret).replace(/\D/g, '').length;
+  const formatted = formatMoneyInput(raw);
+  onValue(formatted);
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      if (!el || document.activeElement !== el) return;
+      let nextCaret = 0;
+      let seen = 0;
+      while (nextCaret < formatted.length && seen < digitsBefore) {
+        if (/\d/.test(formatted[nextCaret])) seen += 1;
+        nextCaret += 1;
+      }
+      try {
+        el.setSelectionRange(nextCaret, nextCaret);
+      } catch (_) {}
+    });
+  }
+}
+
+function buildPopJpgFilename(popTitle, pkgName, items, count) {
+  const cleanPart = (s, maxLen = 28) =>
+    String(s ?? '')
+      .replace(/[\\/:*?"<>|]/g, '')
+      .replace(/\s+/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, maxLen);
+
+  const activeItems = Array.isArray(items) ? items.slice(0, Math.min(4, Math.max(1, Number(count) || 1))) : [];
+  const rawTitle = popTitle || pkgName || activeItems[0]?.name || '삼성스토어진주POP';
+  const titlePart = cleanPart(rawTitle, 28);
+  const models = activeItems
+    .map((it) => String(it?.model || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''))
+    .filter(Boolean);
+  let modelPart = '';
+  if (models.length > 0) {
+    const joinedModels =
+      models.length > 2 ? `${models.slice(0, 2).join('+')}외${models.length - 2}` : models.join('+');
+    if (!titlePart.toUpperCase().includes(models[0])) {
+      modelPart = cleanPart(joinedModels, 32);
+    }
+  }
+  const d = new Date();
+  const datePart = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const full = [titlePart, modelPart, datePart].filter(Boolean).join('_');
+  return `${full || 'POP_A3'}.jpg`;
+}
+
+function computePriceAnomalies(items, count, t, bs, subPkgMonths) {
+  const warnings = [];
+  if (bs.isMix && bs.combinedTotalPct >= 75) {
+    warnings.push(`통합 할인율이 ${bs.combinedTotalPct}%로 비정상적으로 높습니다. 정상가·금액·캐시백 단위를 확인하세요.`);
+  }
+  if (!bs.isMix && t.gen > 0 && bs.genTotalPct >= 75) {
+    warnings.push(`일반구매 할인율이 ${bs.genTotalPct}%로 비정상적으로 높습니다. 정상가 또는 패키지 금액을 확인하세요.`);
+  }
+  if (!bs.isMix && t.subs > 0 && bs.subTotalPct >= 75) {
+    warnings.push(`구독 총 할인율이 ${bs.subTotalPct}%로 비정상적으로 높습니다. 정상가·월 구독료·제휴카드 할인을 확인하세요.`);
+  }
+  if (t.gen > 0 && !t.subs && t.sum > 0 && t.pkg > t.sum) {
+    warnings.push(`패키지 금액(${w_(t.pkg)})이 정상가 합계(${w_(t.sum)})보다 큽니다.`);
+  }
+  if (t.gen > 0 && t.pkg > 0 && bs.genCashNum >= t.pkg) {
+    warnings.push(`일반 캐시백(${w_(bs.genCashNum)})이 결제금액(${w_(t.pkg)}) 이상입니다.`);
+  }
+  if (t.subs > 0 && t.displayAll > 0 && bs.subCashNum >= t.displayAll) {
+    warnings.push(`구독 캐시백(${w_(bs.subCashNum)})이 구독 총 납입액(${w_(t.displayAll)}) 이상입니다.`);
+  }
+  if (t.subs > 0 && t.month > 0 && t.cardMonthly >= t.month) {
+    warnings.push(`제휴카드 월 청구할인(${w_(t.cardMonthly)})이 월 구독료(${w_(t.month)}) 이상입니다.`);
+  }
+  const active = Array.isArray(items) ? items.slice(0, count) : [];
+  active.forEach((it, idx) => {
+    if (!it?.sub) return;
+    const was = num(it.was);
+    const fee = num(it.fee);
+    const months = num(it.months);
+    if (fee > 0 && was > 0 && fee >= was) {
+      warnings.push(`제품 ${idx + 1}: 월 구독료(${w_(fee)})가 정상가(${w_(was)}) 이상입니다.`);
+    } else if (fee > 0 && months > 0 && was > 0 && fee * months > was * 2) {
+      warnings.push(`제품 ${idx + 1}: 구독 총 납입액(${w_(fee * months)})이 정상가(${w_(was)})의 2배를 초과합니다.`);
+    }
+    if (months > 0 && (months < 12 || months > 120)) {
+      warnings.push(`제품 ${idx + 1}: 구독 기간(${months}개월)이 일반 범위(12~120개월)를 벗어났습니다.`);
+    }
+  });
+  const pkgM = num(subPkgMonths);
+  if (t.subs > 0 && pkgM > 0 && (pkgM < 12 || pkgM > 120)) {
+    warnings.push(`구독 패키지 기간(${pkgM}개월)이 일반 범위(12~120개월)를 벗어났습니다.`);
+  }
+  return warnings;
+}
 
 function snapshotHasMeaningfulWork(snap, title = '') {
   if (String(title || '').trim()) return true;
@@ -3884,6 +4045,18 @@ export default function PopMakerModal({
   const dirtyMonthlyRef = useRef(false);
   const [hasUnsavedWork, setHasUnsavedWork] = useState(false);
   const [draftMsg, setDraftMsg] = useState('');
+  const [activePopCreator, setActivePopCreator] = useState('');
+  const [deleteAuthModal, setDeleteAuthModal] = useState(null);
+  const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
+  const pendingDeletesRef = useRef([]);
+  const deleteAuthModalRef = useRef(null);
+  deleteAuthModalRef.current = deleteAuthModal;
+  const historyStackRef = useRef([]);
+  const historyIdxRef = useRef(-1);
+  const isRestoringHistoryRef = useRef(false);
+  const historyTimerRef = useRef(null);
+  const undoRef = useRef(null);
+  const redoRef = useRef(null);
   const hasUnsavedWorkRef = useRef(false);
   const draftHydratedRef = useRef(false);
   const skipNextDraftMarkRef = useRef(false);
@@ -3915,10 +4088,14 @@ export default function PopMakerModal({
     if (onClose) onClose();
   }, [onClose]);
 
-  // ESC 키로 닫기, 새로고침/탭 닫기 이탈 확인 & 모달 오픈 중 배경 스크롤 방지
+  // ESC 키로 닫기, Ctrl+Z/Y 되돌리기/다시하기, 이탈 확인 & 모달 오픈 중 배경 스크롤 방지
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
+        if (deleteAuthModalRef.current) {
+          setDeleteAuthModal(null);
+          return;
+        }
         if (zoomModalOpenRef.current) {
           setZoomModalOpen(false);
           setLoupeState(null);
@@ -3929,6 +4106,27 @@ export default function PopMakerModal({
           return;
         }
         requestClosePop();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const key = String(e.key || '').toLowerCase();
+        if (key === 'z' || key === 'y') {
+          const tgt = e.target;
+          const tag = tgt?.tagName ? String(tgt.tagName).toUpperCase() : '';
+          const type = tgt?.type ? String(tgt.type).toLowerCase() : '';
+          const isTextEditing =
+            tag === 'TEXTAREA' ||
+            (tag === 'INPUT' &&
+              !['checkbox', 'radio', 'button', 'submit', 'color', 'range', 'file'].includes(type));
+          if (isTextEditing) return;
+          if (key === 'z' && !e.shiftKey) {
+            e.preventDefault();
+            if (undoRef.current) undoRef.current();
+          } else {
+            e.preventDefault();
+            if (redoRef.current) redoRef.current();
+          }
+        }
       }
     };
     const onBeforeUnload = (e) => {
@@ -3947,6 +4145,7 @@ export default function PopMakerModal({
       recallTimersRef.current.forEach((t) => t && clearTimeout(t));
       if (monthlyAutoSaveTimerRef.current) clearTimeout(monthlyAutoSaveTimerRef.current);
       if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
+      if (historyTimerRef.current) clearTimeout(historyTimerRef.current);
     };
   }, [requestClosePop]);
 
@@ -4018,15 +4217,64 @@ export default function PopMakerModal({
     };
   }, []);
 
+  const isPopOwnedByCurrentUser = useCallback(
+    (ownerName) => {
+      if (isAdminUser) return true;
+      const owner = String(ownerName || '').trim();
+      const me = String(creatorLabel || '').trim();
+      return Boolean(owner && me && owner === me);
+    },
+    [isAdminUser, creatorLabel]
+  );
+
+  const canOverwriteActivePop = !activePopId || isPopOwnedByCurrentUser(activePopCreator);
+
+  const persistPendingDeletes = useCallback(async (ids) => {
+    const uniq = Array.from(new Set((Array.isArray(ids) ? ids : []).filter(Boolean)));
+    pendingDeletesRef.current = uniq;
+    if (dbRef.current) {
+      await idbOp(dbRef.current, 'readwrite', (s) => s.put(uniq, PENDING_POP_DELETES_KEY)).catch(() => {});
+    }
+    return uniq;
+  }, []);
+
   const loadCloudPops = useCallback(async (silent = true) => {
     setIsSyncingLib(true);
     try {
+      let pending = [...pendingDeletesRef.current];
+      if (dbRef.current) {
+        const stored = await idbOp(dbRef.current, 'readonly', (s) => s.get(PENDING_POP_DELETES_KEY)).catch(() => null);
+        if (Array.isArray(stored)) {
+          pending = Array.from(new Set([...pending, ...stored].filter(Boolean)));
+          pendingDeletesRef.current = pending;
+        }
+      }
+
+      let flushedCount = 0;
+      const remainingPending = [];
+      for (const delId of pending) {
+        const delRes = await deleteCloudPopDesign(delId).catch(() => ({ success: false }));
+        if (delRes && delRes.success) {
+          flushedCount += 1;
+        } else {
+          remainingPending.push(delId);
+        }
+      }
+      if (pending.length > 0) {
+        await persistPendingDeletes(remainingPending);
+      }
+
       const res = await fetchCloudPopDesigns();
       if (res.success) {
-        const list = res.data || [];
+        const pendingSet = new Set(remainingPending);
+        const list = (res.data || []).filter((p) => !pendingSet.has(p.id));
         setCloudPops(list);
         setCloudOnline(true);
-        if (!silent) setLibMsg(`☁️ POP 보관함 동기화 완료 (${list.length}건)`);
+        if (flushedCount > 0) {
+          setLibMsg(`☁️ 오프라인 예약 삭제 ${flushedCount}건 반영 · 보관함 동기화 완료 (${list.length}건)`);
+        } else if (!silent) {
+          setLibMsg(`☁️ POP 보관함 동기화 완료 (${list.length}건)`);
+        }
       } else {
         setCloudOnline(false);
         if (!silent) setLibMsg(`오프라인 모드: 이 PC 백업 목록을 표시합니다. (${res.error || '네트워크 확인'})`);
@@ -4037,7 +4285,7 @@ export default function PopMakerModal({
     } finally {
       setIsSyncingLib(false);
     }
-  }, []);
+  }, [persistPendingDeletes]);
 
   // IndexedDB 초기화 및 저장된 이달의 행사 + 로컬 백업/팀 공유 POP 보관함 + 임시저장 복원
   useEffect(() => {
@@ -4048,13 +4296,21 @@ export default function PopMakerModal({
 
     (async () => {
       try {
-        const [monthlyRes, popsRes, bgRes] = await Promise.allSettled([
+        const [monthlyRes, popsRes, bgRes, pendingDelRes] = await Promise.allSettled([
           idbOp(dbPromise, 'readonly', (s) => s.get('settings/monthly')),
           idbOp(dbPromise, 'readonly', (s) => s.get(SAVED_POPS_KEY)),
-          idbOp(dbPromise, 'readonly', (s) => s.get('settings/themeBg'))
+          idbOp(dbPromise, 'readonly', (s) => s.get('settings/themeBg')),
+          idbOp(dbPromise, 'readonly', (s) => s.get(PENDING_POP_DELETES_KEY))
         ]);
 
         if (!active) return;
+
+        const loadedPendingDeletes =
+          pendingDelRes.status === 'fulfilled' && Array.isArray(pendingDelRes.value)
+            ? pendingDelRes.value.filter(Boolean)
+            : [];
+        pendingDeletesRef.current = loadedPendingDeletes;
+        const pendingSet = new Set(loadedPendingDeletes);
 
         if (monthlyRes.status === 'fulfilled') {
           const d = monthlyRes.value;
@@ -4079,7 +4335,7 @@ export default function PopMakerModal({
         }
 
         if (popsRes.status === 'fulfilled' && Array.isArray(popsRes.value)) {
-          setLocalPops(popsRes.value);
+          setLocalPops(popsRes.value.filter((p) => !pendingSet.has(p.id)));
         }
 
         if (bgRes.status === 'fulfilled' && bgRes.value) {
@@ -4146,9 +4402,15 @@ export default function PopMakerModal({
 
     loadCloudPops(true);
 
+    const handleOnline = () => {
+      loadCloudPops(true);
+    };
+    window.addEventListener('online', handleOnline);
+
     return () => {
       active = false;
       if (hydrateTimer) clearTimeout(hydrateTimer);
+      window.removeEventListener('online', handleOnline);
     };
   }, [loadCloudPops]);
 
@@ -4988,6 +5250,7 @@ export default function PopMakerModal({
         {
           savedAt: formatNowShort(),
           activePopId,
+          activePopCreator,
           title: popTitle,
           data: buildPopSnapshot()
         },
@@ -4996,6 +5259,173 @@ export default function PopMakerModal({
     );
   };
   saveDraftNowRef.current = saveDraftNow;
+
+  const captureHistoryEntry = () => ({
+    count,
+    items: items.map((it) => ({ ...it })),
+    popTitle,
+    pkgName,
+    pkgPrice,
+    pkgCash,
+    pkgCond,
+    subPkgFee,
+    subPkgMonths,
+    subCardDisc,
+    subCardTarget,
+    mixPriceMode,
+    subIncludeCare,
+    subCareText,
+    subCash,
+    subCond,
+    designTheme,
+    layoutMode,
+    headlineStyle,
+    badgeSticker,
+    showNoPhoto,
+    autoCutout,
+    themePreset,
+    useBgPaletteTint,
+    promoLogoMode,
+    promoLogoCutout,
+    promoLogoScale,
+    promoLogoOffsetX,
+    promoLogoOffsetY,
+    themeBgStyle,
+    themeBgBlur,
+    themeBgDim,
+    themeBgFit,
+    monthly: { ...monthly }
+  });
+
+  const restoreHistoryEntry = (snap) => {
+    if (!snap) return;
+    isRestoringHistoryRef.current = true;
+    skipNextDraftMarkRef.current = false;
+    setCount(snap.count);
+    setItems(snap.items.map((it) => ({ ...it })));
+    setPopTitle(snap.popTitle);
+    setPkgName(snap.pkgName);
+    setPkgPrice(snap.pkgPrice);
+    setPkgCash(snap.pkgCash);
+    setPkgCond(snap.pkgCond);
+    setSubPkgFee(snap.subPkgFee);
+    setSubPkgMonths(snap.subPkgMonths);
+    setSubCardDisc(snap.subCardDisc);
+    setSubCardTarget(snap.subCardTarget);
+    setMixPriceMode(snap.mixPriceMode);
+    setSubIncludeCare(snap.subIncludeCare);
+    setSubCareText(snap.subCareText);
+    setSubCash(snap.subCash);
+    setSubCond(snap.subCond);
+    setDesignTheme(snap.designTheme);
+    setLayoutMode(snap.layoutMode);
+    setHeadlineStyle(snap.headlineStyle);
+    setBadgeSticker(snap.badgeSticker);
+    setShowNoPhoto(snap.showNoPhoto);
+    setAutoCutout(snap.autoCutout);
+    setThemePreset(snap.themePreset);
+    setUseBgPaletteTint(snap.useBgPaletteTint);
+    setPromoLogoMode(snap.promoLogoMode);
+    setPromoLogoCutout(snap.promoLogoCutout);
+    setPromoLogoScale(snap.promoLogoScale);
+    setPromoLogoOffsetX(snap.promoLogoOffsetX);
+    setPromoLogoOffsetY(snap.promoLogoOffsetY);
+    setThemeBgStyle(snap.themeBgStyle);
+    setThemeBgBlur(snap.themeBgBlur);
+    setThemeBgDim(snap.themeBgDim);
+    setThemeBgFit(snap.themeBgFit);
+    dirtyMonthlyRef.current = true;
+    setMonthly({ ...snap.monthly });
+    setTimeout(() => {
+      isRestoringHistoryRef.current = false;
+    }, 60);
+  };
+
+  const handleUndo = () => {
+    if (historyIdxRef.current <= 0) return;
+    historyIdxRef.current -= 1;
+    const entry = historyStackRef.current[historyIdxRef.current];
+    restoreHistoryEntry(entry);
+    setHistoryMeta({
+      canUndo: historyIdxRef.current > 0,
+      canRedo: historyIdxRef.current < historyStackRef.current.length - 1
+    });
+    setDraftMsg('↩️ 이전 상태로 되돌렸습니다.');
+  };
+
+  const handleRedo = () => {
+    if (historyIdxRef.current >= historyStackRef.current.length - 1) return;
+    historyIdxRef.current += 1;
+    const entry = historyStackRef.current[historyIdxRef.current];
+    restoreHistoryEntry(entry);
+    setHistoryMeta({
+      canUndo: historyIdxRef.current > 0,
+      canRedo: historyIdxRef.current < historyStackRef.current.length - 1
+    });
+    setDraftMsg('↪️ 되돌린 작업을 다시 적용했습니다.');
+  };
+  undoRef.current = handleUndo;
+  redoRef.current = handleRedo;
+
+  // 되돌리기/다시하기 (최대 30단계) 히스토리 기록
+  useEffect(() => {
+    if (!draftHydratedRef.current || isRestoringHistoryRef.current) return;
+    if (historyTimerRef.current) clearTimeout(historyTimerRef.current);
+    historyTimerRef.current = setTimeout(() => {
+      if (isRestoringHistoryRef.current) return;
+      const snap = captureHistoryEntry();
+      const json = JSON.stringify(snap);
+      const cur = historyStackRef.current[historyIdxRef.current];
+      if (cur && JSON.stringify(cur) === json) return;
+      const base = historyStackRef.current.slice(0, historyIdxRef.current + 1);
+      base.push(snap);
+      if (base.length > 30) base.shift();
+      historyStackRef.current = base;
+      historyIdxRef.current = base.length - 1;
+      setHistoryMeta({
+        canUndo: historyIdxRef.current > 0,
+        canRedo: false
+      });
+    }, 350);
+    return () => {
+      if (historyTimerRef.current) clearTimeout(historyTimerRef.current);
+    };
+  }, [
+    count,
+    items,
+    popTitle,
+    pkgName,
+    pkgPrice,
+    pkgCash,
+    pkgCond,
+    subPkgFee,
+    subPkgMonths,
+    subCardDisc,
+    subCardTarget,
+    mixPriceMode,
+    subIncludeCare,
+    subCareText,
+    subCash,
+    subCond,
+    designTheme,
+    layoutMode,
+    headlineStyle,
+    badgeSticker,
+    showNoPhoto,
+    autoCutout,
+    themePreset,
+    useBgPaletteTint,
+    promoLogoMode,
+    promoLogoCutout,
+    promoLogoScale,
+    promoLogoOffsetX,
+    promoLogoOffsetY,
+    themeBgStyle,
+    themeBgBlur,
+    themeBgDim,
+    themeBgFit,
+    monthly
+  ]);
 
   // 작성 중인 POP 작업 내용 700ms 디바운스 자동 임시저장
   useEffect(() => {
@@ -5061,11 +5491,15 @@ export default function PopMakerModal({
   ]);
 
   const applyPopSnapshot = async (entry, options = {}) => {
-    const { isDraftRestore = false, savedAt = '' } = options;
+    const { isDraftRestore = false, savedAt = '', asDuplicate = false } = options;
     const snap = entry?.data || entry;
     if (!snap || typeof snap !== 'object') return;
     if (!isDraftRestore && hasUnsavedWorkRef.current) {
-      const ok = window.confirm('현재 작성 중인 내용을 덮어쓰고 선택한 POP를 불러올까요?');
+      const ok = window.confirm(
+        asDuplicate
+          ? '현재 작성 중인 내용을 대체하고 선택한 POP를 복제할까요?'
+          : '현재 작성 중인 내용을 덮어쓰고 선택한 POP를 불러올까요?'
+      );
       if (!ok) return;
     }
     skipNextDraftMarkRef.current = true;
@@ -5075,17 +5509,19 @@ export default function PopMakerModal({
       return {
         ...createEmptyItem(),
         ...src,
-        model: sanitizeModelCode(src.model || '')
+        model: sanitizeModelCode(src.model || ''),
+        was: formatMoneyInput(src.was),
+        fee: formatMoneyInput(src.fee)
       };
     });
     setItems(restoredItems);
     setPkgName(snap.pkgName || '');
-    setPkgPrice(snap.pkgPrice || '');
-    setPkgCash(snap.pkgCash || '');
+    setPkgPrice(formatMoneyInput(snap.pkgPrice));
+    setPkgCash(formatMoneyInput(snap.pkgCash));
     setPkgCond(snap.pkgCond || '');
-    setSubPkgFee(snap.subPkgFee || '');
+    setSubPkgFee(formatMoneyInput(snap.subPkgFee));
     setSubPkgMonths(snap.subPkgMonths !== undefined ? String(snap.subPkgMonths) : '72');
-    setSubCardDisc(snap.subCardDisc || '');
+    setSubCardDisc(formatMoneyInput(snap.subCardDisc));
     setSubCardTarget(snap.subCardTarget || '');
     setMixPriceMode(snap.mixPriceMode === 'combined' ? 'combined' : 'separate');
     setSubIncludeCare(snap.subIncludeCare !== undefined ? Boolean(snap.subIncludeCare) : true);
@@ -5094,7 +5530,7 @@ export default function PopMakerModal({
         ? snap.subCareText
         : '약정기간 무상수리 · 전문 구독 케어서비스 포함'
     );
-    setSubCash(snap.subCash || '');
+    setSubCash(formatMoneyInput(snap.subCash));
     setSubCond(snap.subCond || '');
     if (snap.monthly && typeof snap.monthly === 'object') {
       if (!isDraftRestore) dirtyMonthlyRef.current = true;
@@ -5170,24 +5606,57 @@ export default function PopMakerModal({
       setThemeBgTick((tick) => tick + 1);
     }
 
-    if (isDraftRestore) {
+    if (asDuplicate) {
+      const baseTitle = String(entry?.title || 'POP').replace(/\s*\(복제\)$/, '');
+      setActivePopId(null);
+      setActivePopCreator('');
+      setPopTitle(`${baseTitle} (복제)`);
+      hasUnsavedWorkRef.current = true;
+      setHasUnsavedWork(true);
+      setLibMsg(`📄 '${entry?.title || 'POP'}' 복제 완료 — 모델명·사진만 바꿔 [☁️ POP 저장]을 누르세요.`);
+    } else if (isDraftRestore) {
       setActivePopId(entry?.id || null);
+      setActivePopCreator(entry?.creatorName || '');
       setPopTitle(entry?.title || '');
       hasUnsavedWorkRef.current = true;
       setHasUnsavedWork(true);
       setDraftMsg(`♻️ 이전 임시저장 작업${savedAt ? ` (${savedAt})` : ''}을 복원했습니다.`);
     } else if (entry?.id) {
+      const owner = entry?.creatorName || entry?.data?.creatorName || '';
       setActivePopId(entry.id);
+      setActivePopCreator(owner);
       setPopTitle(entry.title || '');
-      setLibMsg(`📝 '${entry.title || 'POP'}' 불러오기 완료 — 수정 후 [수정 저장]을 누르세요.`);
+      if (isPopOwnedByCurrentUser(owner)) {
+        setLibMsg(`📝 '${entry.title || 'POP'}' 불러오기 완료 — 수정 후 [수정 저장]을 누르세요.`);
+      } else {
+        setLibMsg(
+          `📋 '${entry.title || 'POP'}' 불러오기 완료 (작성자: ${owner || '미상'}) — 다른 직원 작성분이므로 [사본으로 저장]됩니다.`
+        );
+      }
       await clearStoredDraft();
     }
   };
   applyDraftSnapshotRef.current = (draft) =>
     applyPopSnapshot(
-      { id: draft.activePopId || null, title: draft.title || '', data: draft.data },
+      {
+        id: draft.activePopId || null,
+        creatorName: draft.activePopCreator || draft.data?.creatorName || '',
+        title: draft.title || '',
+        data: draft.data
+      },
       { isDraftRestore: true, savedAt: draft.savedAt || '' }
     );
+
+  const handleDuplicateCurrentPop = () => {
+    const base = String(popTitle || pkgName || items[0]?.name || 'POP').trim();
+    const nextTitle = base.endsWith('(복제)') ? base : `${base} (복제)`;
+    setActivePopId(null);
+    setActivePopCreator('');
+    setPopTitle(nextTitle);
+    hasUnsavedWorkRef.current = true;
+    setHasUnsavedWork(true);
+    setLibMsg('📄 현재 POP를 복제했습니다 — 모델명·사진만 바꿔 [☁️ POP 저장]을 누르세요.');
+  };
 
   const handleResetPopForm = () => {
     if (hasUnsavedWorkRef.current) {
@@ -5197,6 +5666,7 @@ export default function PopMakerModal({
     skipNextDraftMarkRef.current = true;
     clearStoredDraft();
     setActivePopId(null);
+    setActivePopCreator('');
     setPopTitle('');
     setCount(1);
     setItems([0, 1, 2, 3].map(createEmptyItem));
@@ -5230,9 +5700,13 @@ export default function PopMakerModal({
   const handleSaveCloudPop = async () => {
     setIsSavingPop(true);
     try {
-      const title = resolveDefaultTitle();
+      const isOverwrite = Boolean(activePopId && canOverwriteActivePop);
+      const isCopyFromOther = Boolean(activePopId && !canOverwriteActivePop);
+      let title = resolveDefaultTitle();
+      if (isCopyFromOther && !/\((사본|복제)\)$/.test(title)) {
+        title = `${title} (사본)`;
+      }
       const nowStr = formatNowShort();
-      const isOverwrite = Boolean(activePopId);
       const entry = {
         id: isOverwrite ? activePopId : `pop_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         title,
@@ -5245,21 +5719,24 @@ export default function PopMakerModal({
       const nextLocal = [entry, ...localPops.filter((p) => p.id !== entry.id)].slice(0, 50);
       await persistLocalPops(nextLocal).catch(() => {});
 
+      const actionLabel = isCopyFromOther ? '사본 저장' : isOverwrite ? '수정 저장' : '저장';
       const res = await saveCloudPopDesign(entry);
       if (!res.success) {
         setCloudOnline(false);
         setPopTitle(title);
         setActivePopId(entry.id);
+        setActivePopCreator(creatorLabel);
         await clearStoredDraft();
-        setLibMsg(`⚠️ 클라우드 연결 실패 — 이 PC 백업에 ${isOverwrite ? '수정 저장' : '저장'}되었습니다.`);
+        setLibMsg(`⚠️ 클라우드 연결 실패 — 이 PC 백업에 ${actionLabel}되었습니다.`);
         return;
       }
       setCloudOnline(true);
       setCloudPops((prev) => [entry, ...prev.filter((p) => p.id !== entry.id)].slice(0, 60));
       setPopTitle(title);
       setActivePopId(entry.id);
+      setActivePopCreator(creatorLabel);
       await clearStoredDraft();
-      setLibMsg(`☁️ '${title}' ${isOverwrite ? '수정 저장' : '저장'} 완료 (팀 전체 공유됨)`);
+      setLibMsg(`☁️ '${title}' ${actionLabel} 완료 (팀 전체 공유됨)`);
     } catch (_) {
       setLibMsg('⚠️ POP 저장 중 오류가 발생했습니다.');
     } finally {
@@ -5267,24 +5744,52 @@ export default function PopMakerModal({
     }
   };
 
-  const handleDeletePop = async (entry) => {
-    if (!window.confirm(`'${entry.title}' POP를 삭제하시겠습니까?`)) return;
+  const executeDeletePop = async (entry) => {
     const nextLocal = localPops.filter((p) => p.id !== entry.id);
     await persistLocalPops(nextLocal).catch(() => {});
+    setCloudPops((prev) => prev.filter((p) => p.id !== entry.id));
+    if (activePopId === entry.id) {
+      setActivePopId(null);
+      setActivePopCreator('');
+    }
 
     if (cloudOnline) {
-      const res = await deleteCloudPopDesign(entry.id);
-      if (res.success) {
-        setCloudPops((prev) => prev.filter((p) => p.id !== entry.id));
-        if (activePopId === entry.id) setActivePopId(null);
+      const res = await deleteCloudPopDesign(entry.id).catch(() => ({ success: false }));
+      if (res && res.success) {
+        await persistPendingDeletes(pendingDeletesRef.current.filter((id) => id !== entry.id));
         setLibMsg(`🗑️ '${entry.title}' 삭제 완료`);
       } else {
-        setLibMsg(`⚠️ 팀 공유 삭제 실패: ${res.error || '오류'}`);
+        await persistPendingDeletes([...pendingDeletesRef.current, entry.id]);
+        setCloudOnline(false);
+        setLibMsg(`🗑️ '${entry.title}' 오프라인 삭제 예약됨 (재연결 시 클라우드 자동 삭제)`);
       }
     } else {
-      if (activePopId === entry.id) setActivePopId(null);
-      setLibMsg(`🗑️ '${entry.title}' 이 PC 백업에서 삭제했습니다.`);
+      await persistPendingDeletes([...pendingDeletesRef.current, entry.id]);
+      setLibMsg(`🗑️ '${entry.title}' 오프라인 삭제 예약됨 (재연결 시 클라우드 자동 삭제)`);
     }
+  };
+
+  const handleDeletePop = async (entry) => {
+    if (isPopOwnedByCurrentUser(entry?.creatorName)) {
+      if (!window.confirm(`'${entry.title}' POP를 삭제하시겠습니까?`)) return;
+      await executeDeletePop(entry);
+      return;
+    }
+    setDeleteAuthModal({ entry, pw: '', err: '' });
+  };
+
+  const handleConfirmAdminDelete = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!deleteAuthModal?.entry) return;
+    if (!verifyPopAdminPasswordSync(deleteAuthModal.pw)) {
+      setDeleteAuthModal((prev) =>
+        prev ? { ...prev, pw: '', err: '관리자 비밀번호가 일치하지 않습니다.' } : null
+      );
+      return;
+    }
+    const targetEntry = deleteAuthModal.entry;
+    setDeleteAuthModal(null);
+    await executeDeletePop(targetEntry);
   };
 
   const clearPaidAiLock = () => {
@@ -5558,6 +6063,7 @@ export default function PopMakerModal({
   const t = calcTotal(items, count, pkgPrice, subPkgFee, subPkgMonths, subCardDisc);
   const bs = calcBenefitSummary(t, { pkgCash, subCash, mixPriceMode });
   const targetLabel = extractTargetSpendLabel(subCardTarget, subCond, t.cardMonthly);
+  const priceAnomalies = computePriceAnomalies(items, count, t, bs, subPkgMonths);
   const subSummaryMsg = (() => {
     if (!t.subs) return '';
     if (!t.month) return '구독 품목의 월 구독료·기간 또는 아래 [구독 패키지 월 납부액]을 입력해 주세요.';
@@ -5674,9 +6180,14 @@ export default function PopMakerModal({
     const short = bs.isMix
       ? !(bs.combinedFinal > 0 && t.month > 0)
       : (t.gen && !t.save && !(bs.genCashNum > 0 && t.pkg > 0)) || (t.subs && !t.month);
-    if ((bad || short) && !armedJpgRef.current) {
+    const hasAnomaly = priceAnomalies.length > 0;
+    if ((bad || short || hasAnomaly) && !armedJpgRef.current) {
       armedJpgRef.current = true;
-      setDlmsg('모델명·이미지·금액이 빠졌거나 패키지 혜택이 계산되지 않습니다. 그래도 저장하려면 한 번 더 누르세요.');
+      if (hasAnomaly && !bad && !short) {
+        setDlmsg(`⚠️ 금액 이상값 감지: ${priceAnomalies[0]} 그래도 저장하려면 한 번 더 누르세요.`);
+      } else {
+        setDlmsg('모델명·이미지·금액이 빠졌거나 패키지 혜택이 계산되지 않습니다. 그래도 저장하려면 한 번 더 누르세요.');
+      }
       return;
     }
     armedJpgRef.current = false;
@@ -5692,15 +6203,16 @@ export default function PopMakerModal({
       const blob = await new Promise((resolve, reject) =>
         cv.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/jpeg', 0.95)
       );
+      const fileName = buildPopJpgFilename(popTitle, pkgName, items, count);
       const u = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = u;
-      a.download = 'POP_A3.jpg';
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(u), 60000);
-      setDlmsg('JPG를 저장했습니다. A3 용지에 맞춰 인쇄하세요.');
+      setDlmsg(`'${fileName}' 저장 완료! A3 용지에 맞춰 인쇄하세요.`);
     } catch (_) {
       setDlmsg('저장하지 못했습니다. 다시 눌러주세요.');
     } finally {
@@ -6048,9 +6560,31 @@ export default function PopMakerModal({
           <span>🖼️ 삼성스토어 진주 A3 POP 제작기</span>
           <span className="pop-maker-topbar-badge">PC 오프라인 전용</span>
         </div>
-        <button type="button" className="pop-maker-close-btn" onClick={requestClosePop}>
-          ✕ 닫기 (계산기로 돌아가기){hasUnsavedWork ? ' · 미저장' : ''}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            className="pop-maker-close-btn"
+            style={{ opacity: historyMeta.canUndo ? 1 : 0.45, padding: '6px 10px' }}
+            disabled={!historyMeta.canUndo}
+            onClick={handleUndo}
+            title="되돌리기 (Ctrl+Z)"
+          >
+            ↩️
+          </button>
+          <button
+            type="button"
+            className="pop-maker-close-btn"
+            style={{ opacity: historyMeta.canRedo ? 1 : 0.45, padding: '6px 10px' }}
+            disabled={!historyMeta.canRedo}
+            onClick={handleRedo}
+            title="다시하기 (Ctrl+Y)"
+          >
+            ↪️
+          </button>
+          <button type="button" className="pop-maker-close-btn" onClick={requestClosePop}>
+            ✕ 닫기 (계산기로 돌아가기){hasUnsavedWork ? ' · 미저장' : ''}
+          </button>
+        </div>
       </div>
 
       <div className="pop-wrap">
@@ -6061,14 +6595,24 @@ export default function PopMakerModal({
             <button type="button" className="pop-btn" onClick={handleSaveJpg} disabled={savingJpg}>
               A3 JPG 사진 저장
             </button>
-            <button
-              type="button"
-              className="pop-btn-ghost"
-              style={{ width: '100%', marginTop: '6px' }}
-              onClick={handleResetPopForm}
-            >
-              ✨ 새로 작성
-            </button>
+            <div className="pop-btn-row" style={{ marginTop: '6px' }}>
+              <button
+                type="button"
+                className="pop-btn-ghost"
+                style={{ flex: '1 1 0' }}
+                onClick={handleResetPopForm}
+              >
+                ✨ 새로 작성
+              </button>
+              <button
+                type="button"
+                className="pop-btn-sub"
+                style={{ flex: '1 1 0' }}
+                onClick={handleDuplicateCurrentPop}
+              >
+                📄 현재 POP 복제
+              </button>
+            </div>
             {draftMsg && (
               <div className="pop-msg" role="status" style={{ color: '#0f766e', fontWeight: 700 }}>
                 {draftMsg}
@@ -6088,12 +6632,19 @@ export default function PopMakerModal({
             />
             {activePopId && (
               <div className="pop-editing-banner">
-                <span>📝 수정 중: {popTitle || '제목 없음'}</span>
+                <span>
+                  {canOverwriteActivePop
+                    ? `📝 수정 중: ${popTitle || '제목 없음'}`
+                    : `📋 타인 작성분 (${activePopCreator || '미상'}) · 사본 저장`}
+                </span>
                 <button
                   type="button"
                   className="pop-btn-ghost"
                   style={{ padding: '2px 7px', fontSize: '11px' }}
-                  onClick={() => setActivePopId(null)}
+                  onClick={() => {
+                    setActivePopId(null);
+                    setActivePopCreator('');
+                  }}
                 >
                   새로 저장 전환
                 </button>
@@ -6107,7 +6658,11 @@ export default function PopMakerModal({
                 onClick={handleSaveCloudPop}
                 disabled={isSavingPop}
               >
-                {activePopId ? '☁️ 수정 저장' : '☁️ POP 저장'}
+                {activePopId
+                  ? canOverwriteActivePop
+                    ? '☁️ 수정 저장'
+                    : '📋 사본으로 저장'
+                  : '☁️ POP 저장'}
               </button>
               <button
                 type="button"
@@ -7209,9 +7764,9 @@ export default function PopMakerModal({
                 <input
                   id={`pop-was-${i}`}
                   inputMode="numeric"
-                  placeholder="예: 5050000"
-                  value={it.was}
-                  onChange={(e) => handleItemChange(i, 'was', e.target.value)}
+                  placeholder="예: 5,050,000"
+                  value={formatMoneyInput(it.was)}
+                  onChange={(e) => handleFormattedMoneyChange(e, (v) => handleItemChange(i, 'was', v))}
                 />
 
                 {it.sub && (
@@ -7223,8 +7778,8 @@ export default function PopMakerModal({
                           id={`pop-fee-${i}`}
                           inputMode="numeric"
                           placeholder="세트 일괄 시 비움"
-                          value={it.fee}
-                          onChange={(e) => handleItemChange(i, 'fee', e.target.value)}
+                          value={formatMoneyInput(it.fee)}
+                          onChange={(e) => handleFormattedMoneyChange(e, (v) => handleItemChange(i, 'fee', v))}
                         />
                       </div>
                       <div className="pop-field-col">
@@ -7291,8 +7846,8 @@ export default function PopMakerModal({
                 <input
                   id="pop-pkgPrice"
                   inputMode="numeric"
-                  value={pkgPrice}
-                  onChange={(e) => setPkgPrice(e.target.value)}
+                  value={formatMoneyInput(pkgPrice)}
+                  onChange={(e) => handleFormattedMoneyChange(e, setPkgPrice)}
                 />
                 {t.subs > 0 && mixPriceMode === 'separate' && t.pkg > t.sum && t.sum > 0 && (
                   <div
@@ -7324,8 +7879,8 @@ export default function PopMakerModal({
                 <input
                   id="pop-pkgCash"
                   inputMode="numeric"
-                  value={pkgCash}
-                  onChange={(e) => setPkgCash(e.target.value)}
+                  value={formatMoneyInput(pkgCash)}
+                  onChange={(e) => handleFormattedMoneyChange(e, setPkgCash)}
                 />
                 <label htmlFor="pop-pkgCond">일반구매 적용 조건</label>
                 <input
@@ -7354,9 +7909,9 @@ export default function PopMakerModal({
             <input
               id="pop-subPkgFee"
               inputMode="numeric"
-              placeholder="예: 140000 (미입력 시 개별 합산)"
-              value={subPkgFee}
-              onChange={(e) => setSubPkgFee(e.target.value)}
+              placeholder="예: 140,000 (미입력 시 개별 합산)"
+              value={formatMoneyInput(subPkgFee)}
+              onChange={(e) => handleFormattedMoneyChange(e, setSubPkgFee)}
             />
             <label htmlFor="pop-subPkgMonths">구독 패키지 기간 (개월)</label>
             <input
@@ -7370,9 +7925,9 @@ export default function PopMakerModal({
             <input
               id="pop-subCardDisc"
               inputMode="numeric"
-              placeholder="예: 26000"
-              value={subCardDisc}
-              onChange={(e) => setSubCardDisc(e.target.value)}
+              placeholder="예: 26,000"
+              value={formatMoneyInput(subCardDisc)}
+              onChange={(e) => handleFormattedMoneyChange(e, setSubCardDisc)}
             />
             <label htmlFor="pop-subCardTarget">제휴카드 목표실적 (월 이용료 옆 괄호 표기)</label>
             <input
@@ -7404,8 +7959,8 @@ export default function PopMakerModal({
             <input
               id="pop-subCash"
               inputMode="numeric"
-              value={subCash}
-              onChange={(e) => setSubCash(e.target.value)}
+              value={formatMoneyInput(subCash)}
+              onChange={(e) => handleFormattedMoneyChange(e, setSubCash)}
             />
             <label htmlFor="pop-subCond">구독 적용 조건</label>
             <input
@@ -7414,6 +7969,27 @@ export default function PopMakerModal({
               value={subCond}
               onChange={(e) => setSubCond(e.target.value)}
             />
+            {priceAnomalies.length > 0 && (
+              <div
+                role="alert"
+                style={{
+                  marginTop: '8px',
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  background: '#fef2f2',
+                  border: '1.5px solid #ef4444',
+                  color: '#991b1b',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  lineHeight: 1.45
+                }}
+              >
+                <div style={{ fontWeight: 900, marginBottom: '3px' }}>⚠️ 금액·할인 이상값 확인 필요</div>
+                {priceAnomalies.map((msg, idx) => (
+                  <div key={idx}>• {msg}</div>
+                ))}
+              </div>
+            )}
             <div className="pop-msg" role="status" style={{ fontWeight: 700, color: '#1428a0' }}>{sumText}</div>
           </section>
 
@@ -7767,7 +8343,7 @@ export default function PopMakerModal({
                               className="pop-btn-sub"
                               style={{
                                 flex: '1 1 auto',
-                                padding: '8px 10px',
+                                padding: '8px 8px',
                                 fontSize: '12.5px',
                                 fontWeight: 800
                               }}
@@ -7776,16 +8352,33 @@ export default function PopMakerModal({
                                 setLibModalOpen(false);
                               }}
                             >
-                              ✏️ 불러와 수정
+                              {isPopOwnedByCurrentUser(entry.creatorName) ? '✏️ 불러와 수정' : '📋 열기 (사본)'}
+                            </button>
+                            <button
+                              type="button"
+                              className="pop-btn-ghost"
+                              style={{
+                                padding: '8px 9px',
+                                fontSize: '12.5px',
+                                fontWeight: 800,
+                                whiteSpace: 'nowrap'
+                              }}
+                              onClick={async () => {
+                                await applyPopSnapshot(entry, { asDuplicate: true });
+                                setLibModalOpen(false);
+                              }}
+                              title="이 POP를 복제해 새 POP로 작성"
+                            >
+                              📄 복제
                             </button>
                             <button
                               type="button"
                               className="pop-btn-danger"
-                              style={{ padding: '8px 12px', fontSize: '12.5px' }}
+                              style={{ padding: '8px 10px', fontSize: '12.5px' }}
                               onClick={() => handleDeletePop(entry)}
-                              title="삭제"
+                              title={isPopOwnedByCurrentUser(entry.creatorName) ? '삭제' : '타인 작성분 삭제 (관리자 인증)'}
                             >
-                              🗑️
+                              {isPopOwnedByCurrentUser(entry.creatorName) ? '🗑️' : '🔒🗑️'}
                             </button>
                           </div>
                         </div>
@@ -7922,6 +8515,72 @@ export default function PopMakerModal({
               마우스를 움직여 2.8배 원형 돋보기로 글자·로고·누끼 디테일을 확인하세요 · 확대 상태에서 드래그 이동 · Ctrl+휠 미세 확대/축소 · ESC 닫기
             </div>
           </div>
+        </div>
+      )}
+      {deleteAuthModal && (
+        <div
+          className="pop-lib-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="타인 작성 POP 삭제 관리자 인증"
+          style={{ zIndex: 100020 }}
+          onClick={() => setDeleteAuthModal(null)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleConfirmAdminDelete}
+            style={{
+              width: 'min(400px, 92vw)',
+              background: '#ffffff',
+              borderRadius: '14px',
+              padding: '20px',
+              boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
+              color: '#0f172a'
+            }}
+          >
+            <div style={{ fontSize: '16px', fontWeight: 900, marginBottom: '6px' }}>
+              🔒 관리자 삭제 인증
+            </div>
+            <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5, marginBottom: '12px' }}>
+              <strong>'{deleteAuthModal.entry?.title}'</strong> POP는{' '}
+              <strong>{deleteAuthModal.entry?.creatorName || '다른 직원'}</strong> 작성분입니다.
+              삭제하려면 관리자 비밀번호를 입력해 주세요.
+            </div>
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              autoFocus
+              placeholder="관리자 비밀번호 입력"
+              value={deleteAuthModal.pw}
+              onChange={(e) =>
+                setDeleteAuthModal((prev) => (prev ? { ...prev, pw: e.target.value, err: '' } : null))
+              }
+              style={{ marginBottom: '8px' }}
+            />
+            {deleteAuthModal.err && (
+              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#dc2626', marginBottom: '8px' }}>
+                {deleteAuthModal.err}
+              </div>
+            )}
+            <div className="pop-btn-row" style={{ marginTop: '8px' }}>
+              <button
+                type="button"
+                className="pop-btn-ghost"
+                style={{ flex: '1 1 0' }}
+                onClick={() => setDeleteAuthModal(null)}
+              >
+                취소
+              </button>
+              <button
+                type="submit"
+                className="pop-btn-danger"
+                style={{ flex: '1 1 0', background: '#dc2626', color: '#fff', border: '1px solid #b91c1c' }}
+              >
+                삭제 확인
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>,
