@@ -1,5 +1,16 @@
 export const RELEASE_NOTES = [
   {
+    id: '2026.12.29-pop-discard-exit',
+    date: '2026-12-29',
+    title: 'POP 닫기 시 "저장하지 않고 나가기" 선택 추가',
+    highlights: [
+      {
+        tag: '닫기 선택',
+        text: '미저장 작업이 있을 때 닫기/ESC를 누르면 임시저장 후 닫기 · 저장하지 않고 나가기 · 계속 작업하기 3가지 중 바로 선택할 수 있습니다.'
+      }
+    ]
+  },
+  {
     id: '2026.12.29-price-hierarchy-scale',
     date: '2026-12-29',
     title: '메인 제품 기준 보조 제품 자동 크기 균형 보정',

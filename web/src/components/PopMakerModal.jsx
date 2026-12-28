@@ -5313,12 +5313,15 @@ export default function PopMakerModal({
   const [activePopCreator, setActivePopCreator] = useState('');
   const [deleteAuthModal, setDeleteAuthModal] = useState(null);
   const [showFreeAiGuide, setShowFreeAiGuide] = useState(false);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
   const pendingDeletesRef = useRef([]);
   const deleteAuthModalRef = useRef(null);
   deleteAuthModalRef.current = deleteAuthModal;
   const showFreeAiGuideRef = useRef(false);
   showFreeAiGuideRef.current = showFreeAiGuide;
+  const showCloseConfirmRef = useRef(false);
+  showCloseConfirmRef.current = showCloseConfirm;
   const historyStackRef = useRef([]);
   const historyIdxRef = useRef(-1);
   const isRestoringHistoryRef = useRef(false);
@@ -5330,6 +5333,7 @@ export default function PopMakerModal({
   const skipNextDraftMarkRef = useRef(false);
   const draftSaveTimerRef = useRef(null);
   const saveDraftNowRef = useRef(null);
+  const clearStoredDraftRef = useRef(null);
   const applyDraftSnapshotRef = useRef(null);
   const armedJpgRef = useRef(false);
   const drawTickRef = useRef(0);
@@ -5343,14 +5347,35 @@ export default function PopMakerModal({
     });
   }, []);
 
-  const requestClosePop = useCallback(async () => {
+  const requestClosePop = useCallback(() => {
     if (hasUnsavedWorkRef.current) {
-      const ok = window.confirm(
-        '저장하지 않은 작업 내용이 있습니다.\n임시저장 후 창을 닫을까요?\n(다시 열면 이어서 작업할 수 있습니다.)'
-      );
-      if (!ok) return;
-      if (saveDraftNowRef.current) {
-        await saveDraftNowRef.current().catch(() => {});
+      setShowCloseConfirm(true);
+      return;
+    }
+    if (onClose) onClose();
+  }, [onClose]);
+
+  const handleSaveDraftAndClose = useCallback(async () => {
+    setShowCloseConfirm(false);
+    if (saveDraftNowRef.current) {
+      await saveDraftNowRef.current().catch(() => {});
+    }
+    if (onClose) onClose();
+  }, [onClose]);
+
+  const handleDiscardAndClose = useCallback(async () => {
+    setShowCloseConfirm(false);
+    if (clearStoredDraftRef.current) {
+      await clearStoredDraftRef.current().catch(() => {});
+    } else {
+      if (draftSaveTimerRef.current) {
+        clearTimeout(draftSaveTimerRef.current);
+        draftSaveTimerRef.current = null;
+      }
+      hasUnsavedWorkRef.current = false;
+      setHasUnsavedWork(false);
+      if (dbRef.current) {
+        await idbOp(dbRef.current, 'readwrite', (s) => s.delete(DRAFT_POP_KEY)).catch(() => {});
       }
     }
     if (onClose) onClose();
@@ -5360,6 +5385,10 @@ export default function PopMakerModal({
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
+        if (showCloseConfirmRef.current) {
+          setShowCloseConfirm(false);
+          return;
+        }
         if (showFreeAiGuideRef.current) {
           setShowFreeAiGuide(false);
           return;
@@ -6733,6 +6762,7 @@ export default function PopMakerModal({
       await idbOp(dbRef.current, 'readwrite', (s) => s.delete(DRAFT_POP_KEY)).catch(() => {});
     }
   };
+  clearStoredDraftRef.current = clearStoredDraft;
 
   const saveDraftNow = async () => {
     if (draftSaveTimerRef.current) {
@@ -10493,6 +10523,72 @@ export default function PopMakerModal({
                 onClick={() => setShowFreeAiGuide(false)}
               >
                 확인
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showCloseConfirm && (
+        <div
+          className="pop-lib-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="POP 닫기 확인"
+          style={{ zIndex: 100030 }}
+          onClick={() => setShowCloseConfirm(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(420px, 92vw)',
+              background: '#ffffff',
+              borderRadius: '14px',
+              padding: '22px 20px 18px',
+              boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
+              color: '#0f172a'
+            }}
+          >
+            <div style={{ fontSize: '16.5px', fontWeight: 900, marginBottom: '8px', color: '#0f172a' }}>
+              ⚠️ 저장하지 않은 작업이 있습니다
+            </div>
+            <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.55, marginBottom: '16px', wordBreak: 'keep-all' }}>
+              POP 제작기를 닫기 전에 어떻게 처리할까요?
+              <br />
+              <strong>임시저장 후 닫기</strong>를 누르면 다음에 열 때 이어서 작업할 수 있고,
+              <strong> 저장하지 않고 나가기</strong>를 누르면 임시저장 내용까지 비우고 종료합니다.
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <button
+                type="button"
+                className="pop-btn"
+                style={{ marginTop: 0, width: '100%' }}
+                onClick={handleSaveDraftAndClose}
+              >
+                💾 임시저장 후 닫기
+              </button>
+              <button
+                type="button"
+                className="pop-btn-ghost"
+                style={{
+                  marginTop: 0,
+                  width: '100%',
+                  background: '#fff1f2',
+                  borderColor: '#fca5a5',
+                  color: '#dc2626',
+                  fontWeight: 800,
+                  padding: '10px 14px'
+                }}
+                onClick={handleDiscardAndClose}
+              >
+                🗑️ 저장하지 않고 나가기
+              </button>
+              <button
+                type="button"
+                className="pop-btn-ghost"
+                style={{ marginTop: 0, width: '100%', padding: '9px 14px', fontWeight: 700 }}
+                onClick={() => setShowCloseConfirm(false)}
+              >
+                계속 작업하기
               </button>
             </div>
           </div>
