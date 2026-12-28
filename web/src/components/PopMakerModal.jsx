@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.3 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.4 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -2594,6 +2594,10 @@ export default function PopMakerModal({
   const [cloudPops, setCloudPops] = useState([]);
   const [cloudOnline, setCloudOnline] = useState(true);
   const [popSearch, setPopSearch] = useState('');
+  const [popTypeFilter, setPopTypeFilter] = useState('all'); // 'all' | '일반' | '구독' | '혼합'
+  const [libModalOpen, setLibModalOpen] = useState(false);
+  const libModalOpenRef = useRef(false);
+  libModalOpenRef.current = libModalOpen;
   const [libMsg, setLibMsg] = useState('');
   const [isSyncingLib, setIsSyncingLib] = useState(false);
   const [isSavingPop, setIsSavingPop] = useState(false);
@@ -2627,7 +2631,13 @@ export default function PopMakerModal({
   // ESC 키로 닫기 & 모달 오픈 중 배경 스크롤 방지
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && onClose) onClose();
+      if (e.key === 'Escape') {
+        if (libModalOpenRef.current) {
+          setLibModalOpen(false);
+          return;
+        }
+        if (onClose) onClose();
+      }
     };
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -3508,8 +3518,33 @@ export default function PopMakerModal({
     setAiErr('');
   };
 
+  const classifyPopType = (entry) => {
+    const itemCount = Math.min(4, Math.max(1, Number(entry?.data?.count) || 1));
+    const list = Array.isArray(entry?.data?.items) ? entry.data.items.slice(0, itemCount) : [];
+    const hasSub = list.some((it) => it?.sub);
+    const hasGen = list.some((it) => !it?.sub);
+    return hasSub && hasGen ? '혼합' : hasSub ? '구독' : '일반';
+  };
+
+  const handleOpenLibModal = () => {
+    setLibModalOpen(true);
+    loadCloudPops(true);
+  };
+
   const activeLibList = cloudOnline ? cloudPops : localPops;
+  const libTypeCounts = activeLibList.reduce(
+    (acc, entry) => {
+      const tp = classifyPopType(entry);
+      acc.all += 1;
+      acc[tp] = (acc[tp] || 0) + 1;
+      return acc;
+    },
+    { all: 0, 일반: 0, 구독: 0, 혼합: 0 }
+  );
   const filteredLibList = activeLibList.filter((entry) => {
+    if (popTypeFilter !== 'all' && classifyPopType(entry) !== popTypeFilter) {
+      return false;
+    }
     const q = popSearch.trim().toLowerCase();
     if (!q) return true;
     const models = (entry.data?.items || []).map((it) => `${it.model || ''} ${it.name || ''}`).join(' ').toLowerCase();
@@ -3708,6 +3743,206 @@ export default function PopMakerModal({
           font-weight: 800;
           color: #065f46;
         }
+        .pop-lib-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 100020;
+          background: rgba(8, 13, 38, 0.72);
+          backdrop-filter: blur(4px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 18px;
+        }
+        .pop-lib-modal {
+          width: min(1100px, 94vw);
+          max-height: 88vh;
+          background: #f8fafc;
+          border-radius: 14px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+          border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .pop-lib-header {
+          background: linear-gradient(135deg, #0b1438, #14225a);
+          color: #ffffff;
+          padding: 14px 18px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .pop-lib-header-title {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 16px;
+          font-weight: 900;
+        }
+        .pop-lib-header-pill {
+          font-size: 11px;
+          font-weight: 800;
+          padding: 3px 9px;
+          border-radius: 999px;
+          background: rgba(227, 194, 122, 0.2);
+          color: #f6d88b;
+          border: 1px solid rgba(227, 194, 122, 0.45);
+        }
+        .pop-lib-toolbar {
+          padding: 12px 18px;
+          background: #ffffff;
+          border-bottom: 1px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .pop-lib-search {
+          flex: 1 1 260px;
+          min-width: 200px;
+          padding: 9px 12px !important;
+          font-size: 13.5px !important;
+          border: 1.5px solid #cbd5e1 !important;
+          border-radius: 9px !important;
+          margin: 0 !important;
+        }
+        .pop-lib-filters {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+        .pop-lib-filter-btn {
+          border: 1px solid #cbd5e1;
+          background: #f1f5f9;
+          color: #334155;
+          padding: 6px 11px;
+          border-radius: 999px;
+          font-size: 12px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: all 0.14s ease;
+        }
+        .pop-lib-filter-btn:hover {
+          background: #e2e8f0;
+        }
+        .pop-lib-filter-btn.active {
+          background: #1428a0;
+          border-color: #1428a0;
+          color: #ffffff;
+        }
+        .pop-lib-body {
+          padding: 16px 18px;
+          overflow-y: auto;
+          flex: 1 1 auto;
+        }
+        .pop-lib-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+          gap: 14px;
+        }
+        .pop-lib-card {
+          background: #ffffff;
+          border: 1.5px solid #e2e8f0;
+          border-radius: 12px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+          transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+        }
+        .pop-lib-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 10px 22px rgba(15, 23, 42, 0.11);
+          border-color: #93c5fd;
+        }
+        .pop-lib-card.active {
+          border-color: #1428a0;
+          box-shadow: 0 0 0 3px rgba(20, 40, 160, 0.14);
+        }
+        .pop-lib-card-inner {
+          padding: 12px 13px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          flex: 1 1 auto;
+        }
+        .pop-lib-thumbs {
+          display: flex;
+          gap: 6px;
+          background: #f1f5f9;
+          border: 1px solid #e2e8f0;
+          border-radius: 8px;
+          padding: 6px;
+          min-height: 88px;
+          align-items: center;
+          justify-content: center;
+        }
+        .pop-lib-thumb {
+          flex: 1 1 0;
+          height: 76px;
+          object-fit: contain;
+          background: #ffffff;
+          border-radius: 6px;
+          padding: 3px;
+          border: 1px solid #e2e8f0;
+        }
+        .pop-lib-title-row {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 8px;
+        }
+        .pop-lib-card-title {
+          font-size: 15px;
+          font-weight: 900;
+          color: #0f172a;
+          line-height: 1.3;
+          word-break: keep-all;
+        }
+        .pop-lib-badges {
+          display: flex;
+          gap: 4px;
+          flex-wrap: wrap;
+          flex-shrink: 0;
+        }
+        .pop-lib-badge {
+          font-size: 10.5px;
+          font-weight: 800;
+          padding: 2px 7px;
+          border-radius: 999px;
+          white-space: nowrap;
+        }
+        .pop-lib-items {
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 7px;
+          padding: 7px 9px;
+          font-size: 11.5px;
+          color: #334155;
+          line-height: 1.48;
+        }
+        .pop-lib-price-row {
+          font-size: 12px;
+          font-weight: 800;
+          color: #1428a0;
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .pop-lib-meta {
+          font-size: 11px;
+          color: #64748b;
+          margin-top: auto;
+        }
+        .pop-lib-actions {
+          display: flex;
+          gap: 7px;
+          margin-top: 2px;
+        }
       `}</style>
       <div className="pop-maker-topbar">
         <div className="pop-maker-topbar-title">
@@ -3764,7 +3999,7 @@ export default function PopMakerModal({
               <button
                 type="button"
                 className="pop-btn-amber"
-                style={{ flex: '1 1 auto' }}
+                style={{ flex: '1 1 0' }}
                 onClick={handleSaveCloudPop}
                 disabled={isSavingPop}
               >
@@ -3772,69 +4007,16 @@ export default function PopMakerModal({
               </button>
               <button
                 type="button"
-                className="pop-btn-ghost"
-                style={{ padding: '6px 10px', fontSize: '12px', flex: '0 0 auto' }}
-                disabled={isSyncingLib}
-                onClick={() => loadCloudPops(false)}
-                title="보관함 새로고침"
+                className="pop-btn-sub"
+                style={{ flex: '1 1 0', fontWeight: 800, whiteSpace: 'nowrap' }}
+                onClick={handleOpenLibModal}
               >
-                🔄
+                📂 보관함 목록 ({activeLibList.length})
               </button>
             </div>
 
-            <input
-              type="text"
-              placeholder="🔍 제목 · 모델명 · 작성자 검색..."
-              value={popSearch}
-              onChange={(e) => setPopSearch(e.target.value)}
-              style={{ marginTop: '6px' }}
-            />
-
             <div className="pop-msg" role="status" style={{ fontWeight: 700, color: '#1428a0' }}>
-              {libMsg || (cloudOnline ? `총 ${cloudPops.length}건 저장됨` : `오프라인 백업 ${localPops.length}건 표시 중`)}
-            </div>
-
-            <div className="pop-saved-list">
-              {filteredLibList.length === 0 ? (
-                <div className="pop-msg" style={{ textAlign: 'center', padding: '10px 4px' }}>
-                  저장된 POP가 없습니다.
-                </div>
-              ) : (
-                filteredLibList.map((entry) => {
-                  const isCurrent = activePopId === entry.id;
-                  const itemCount = Number(entry.data?.count) || 1;
-                  const hasSub = (entry.data?.items || []).slice(0, itemCount).some((it) => it.sub);
-                  const hasGen = (entry.data?.items || []).slice(0, itemCount).some((it) => !it.sub);
-                  const typeLabel = hasSub && hasGen ? '혼합' : hasSub ? '구독' : '일반';
-                  return (
-                    <div key={entry.id} className={`pop-saved-card ${isCurrent ? 'active' : ''}`}>
-                      <div className="pop-saved-card-title">{entry.title}</div>
-                      <div className="pop-saved-card-meta">
-                        [{typeLabel} · {itemCount}개] {entry.creatorName ? `${entry.creatorName} · ` : ''}
-                        {entry.savedAt || ''}
-                      </div>
-                      <div className="pop-saved-actions">
-                        <button
-                          type="button"
-                          className="pop-btn-sub"
-                          style={{ flex: '1 1 auto' }}
-                          onClick={() => applyPopSnapshot(entry)}
-                        >
-                          ✏️ 불러와 수정
-                        </button>
-                        <button
-                          type="button"
-                          className="pop-btn-danger"
-                          onClick={() => handleDeletePop(entry)}
-                          title="삭제"
-                        >
-                          🗑️
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
+              {libMsg || (cloudOnline ? `총 ${cloudPops.length}건 저장됨 · 클릭해 크게 보기` : `오프라인 백업 ${localPops.length}건 표시 중`)}
             </div>
           </section>
 
@@ -4777,6 +4959,248 @@ export default function PopMakerModal({
           <canvas ref={canvasRef} className="pop-canvas" aria-label="A3 POP 미리보기" />
         </main>
       </div>
+
+      {libModalOpen && (
+        <div
+          className="pop-lib-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="POP 보관함 목록"
+          onClick={() => setLibModalOpen(false)}
+        >
+          <div className="pop-lib-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="pop-lib-header">
+              <div className="pop-lib-header-title">
+                <span>☁️ POP 보관함 (팀 공유)</span>
+                <span className="pop-lib-header-pill">
+                  {cloudOnline ? `클라우드 ${cloudPops.length}건` : `오프라인 백업 ${localPops.length}건`}
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="pop-btn-ghost"
+                  style={{
+                    background: 'rgba(255,255,255,0.12)',
+                    color: '#fff',
+                    border: '1px solid rgba(255,255,255,0.28)',
+                    padding: '6px 12px',
+                    fontSize: '12px',
+                    fontWeight: 700
+                  }}
+                  disabled={isSyncingLib}
+                  onClick={() => loadCloudPops(false)}
+                >
+                  {isSyncingLib ? '⏳ 동기화 중...' : '🔄 새로고침'}
+                </button>
+                <button
+                  type="button"
+                  className="pop-maker-close-btn"
+                  onClick={() => setLibModalOpen(false)}
+                >
+                  ✕ 닫기
+                </button>
+              </div>
+            </div>
+
+            <div className="pop-lib-toolbar">
+              <input
+                type="text"
+                className="pop-lib-search"
+                placeholder="🔍 제목 · 모델명 · 제품명 · 작성자 검색..."
+                value={popSearch}
+                onChange={(e) => setPopSearch(e.target.value)}
+                autoFocus
+              />
+              <div className="pop-lib-filters">
+                {[
+                  { id: 'all', label: `전체 ${libTypeCounts.all}` },
+                  { id: '일반', label: `일반 ${libTypeCounts.일반}` },
+                  { id: '구독', label: `구독 ${libTypeCounts.구독}` },
+                  { id: '혼합', label: `혼합 ${libTypeCounts.혼합}` }
+                ].map((flt) => (
+                  <button
+                    key={flt.id}
+                    type="button"
+                    className={`pop-lib-filter-btn ${popTypeFilter === flt.id ? 'active' : ''}`}
+                    onClick={() => setPopTypeFilter(flt.id)}
+                  >
+                    {flt.label}
+                  </button>
+                ))}
+              </div>
+              {libMsg && (
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#1428a0' }}>
+                  {libMsg}
+                </div>
+              )}
+            </div>
+
+            <div className="pop-lib-body">
+              {filteredLibList.length === 0 ? (
+                <div
+                  style={{
+                    textAlign: 'center',
+                    padding: '56px 16px',
+                    color: '#64748b',
+                    fontSize: '14px',
+                    fontWeight: 700
+                  }}
+                >
+                  조건에 맞는 저장된 POP가 없습니다.
+                </div>
+              ) : (
+                <div className="pop-lib-grid">
+                  {filteredLibList.map((entry) => {
+                    const isCurrent = activePopId === entry.id;
+                    const itemCount = Math.min(4, Math.max(1, Number(entry.data?.count) || 1));
+                    const typeLabel = classifyPopType(entry);
+                    const themeObj =
+                      POP_DESIGN_THEMES.find((dt) => dt.id === entry.data?.designTheme) ||
+                      POP_DESIGN_THEMES[0];
+                    const itemList = Array.isArray(entry.data?.items)
+                      ? entry.data.items.slice(0, itemCount)
+                      : [];
+                    const imgUrls = Array.isArray(entry.data?.imageDataUrls)
+                      ? entry.data.imageDataUrls.slice(0, itemCount).filter(Boolean)
+                      : [];
+                    const pkgPriceNum = num(entry.data?.pkgPrice);
+                    const subFeeNum = num(entry.data?.subPkgFee);
+                    const subMonthsNum = num(entry.data?.subPkgMonths);
+                    const typeStyle =
+                      typeLabel === '구독'
+                        ? { bg: '#fee2e2', fg: '#b91c1c' }
+                        : typeLabel === '혼합'
+                          ? { bg: '#ede9fe', fg: '#6d28d9' }
+                          : { bg: '#e0e7ff', fg: '#1e40af' };
+                    return (
+                      <div key={entry.id} className={`pop-lib-card ${isCurrent ? 'active' : ''}`}>
+                        <div
+                          style={{
+                            height: '5px',
+                            background: `linear-gradient(90deg, ${themeObj.top}, ${themeObj.accent})`
+                          }}
+                        />
+                        <div className="pop-lib-card-inner">
+                          <div className="pop-lib-thumbs">
+                            {imgUrls.length > 0 ? (
+                              imgUrls.map((src, idx) => (
+                                <img
+                                  key={idx}
+                                  src={src}
+                                  alt={`${entry.title} 제품 ${idx + 1}`}
+                                  className="pop-lib-thumb"
+                                />
+                              ))
+                            ) : (
+                              <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 700 }}>
+                                등록된 제품 이미지 없음
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="pop-lib-title-row">
+                            <div className="pop-lib-card-title">{entry.title}</div>
+                            <div className="pop-lib-badges">
+                              <span
+                                className="pop-lib-badge"
+                                style={{ background: typeStyle.bg, color: typeStyle.fg }}
+                              >
+                                {typeLabel}
+                              </span>
+                              <span
+                                className="pop-lib-badge"
+                                style={{ background: '#f1f5f9', color: '#334155' }}
+                              >
+                                {itemCount}개
+                              </span>
+                              {isCurrent && (
+                                <span
+                                  className="pop-lib-badge"
+                                  style={{ background: '#1428a0', color: '#ffffff' }}
+                                >
+                                  편집 중
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {itemList.length > 0 && (
+                            <div className="pop-lib-items">
+                              {itemList.map((it, idx) => {
+                                const label = it?.name || '(제품명 미입력)';
+                                const model = it?.model ? String(it.model).toUpperCase() : '';
+                                return (
+                                  <div
+                                    key={idx}
+                                    style={{
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap'
+                                    }}
+                                  >
+                                    {idx + 1}. <strong>{label}</strong>
+                                    {model ? ` · ${model}` : ''}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {(pkgPriceNum > 0 || subFeeNum > 0) && (
+                            <div className="pop-lib-price-row">
+                              {pkgPriceNum > 0 && <span>일반 패키지 {w_(pkgPriceNum)}</span>}
+                              {subFeeNum > 0 && (
+                                <span style={{ color: '#c4161c' }}>
+                                  구독 월 {w_(subFeeNum)}
+                                  {subMonthsNum ? `/${subMonthsNum}M` : ''}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          <div className="pop-lib-meta">
+                            {entry.creatorName ? `작성: ${entry.creatorName} · ` : ''}
+                            {entry.savedAt || ''} · 테마: {themeObj.label}
+                          </div>
+
+                          <div className="pop-lib-actions">
+                            <button
+                              type="button"
+                              className="pop-btn-sub"
+                              style={{
+                                flex: '1 1 auto',
+                                padding: '8px 10px',
+                                fontSize: '12.5px',
+                                fontWeight: 800
+                              }}
+                              onClick={async () => {
+                                await applyPopSnapshot(entry);
+                                setLibModalOpen(false);
+                              }}
+                            >
+                              ✏️ 불러와 수정
+                            </button>
+                            <button
+                              type="button"
+                              className="pop-btn-danger"
+                              style={{ padding: '8px 12px', fontSize: '12.5px' }}
+                              onClick={() => handleDeletePop(entry)}
+                              title="삭제"
+                            >
+                              🗑️
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>,
     document.body
   );
