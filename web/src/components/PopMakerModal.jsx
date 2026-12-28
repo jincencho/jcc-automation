@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.9 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.10 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -60,6 +60,7 @@ const DEFAULT_MONTHLY = {
   period: '2027.01.01 ~ 01.31',
   benefits: '행사 혜택 1 (이달 내용 입력)\n행사 혜택 2 (이달 내용 입력)',
   notice: '혜택가는 결제 수단·구매 조건에 따라 달라질 수 있습니다. 재고 및 행사 사정에 따라 조기 종료될 수 있습니다.',
+  slogan: STORE.slogan,
   gold: '#e3c27a'
 };
 const MF = {
@@ -70,6 +71,7 @@ const MF = {
   period: '행사 기간',
   benefits: '혜택 (줄바꿈)',
   notice: '유의사항',
+  slogan: '우측 하단 멘트',
   gold: '포인트 색상'
 };
 const FONT_STACK = "'Noto Sans KR','Malgun Gothic',sans-serif";
@@ -2875,9 +2877,10 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   drawBlock(c, `${monthly.notice}\n${STORE.footer}`, 16, 378, 265, 14, 3.8, 400, isLightTheme ? '#475569' : '#c5cae0');
   c.fillStyle = isSale ? '#fde047' : gold;
   c.fillRect(16, 394, 265, 0.5);
-  drawLine(c, STORE.footerBrand, 16, 407, 9.5, 900, 162, isLightTheme ? '#0f172a' : '#fff', 'left');
-  if (!hideSloganForFooterLogo) {
-    drawLine(c, STORE.slogan, 281, 406.5, 5.4, 500, 98, isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : isSale ? '#fde047' : gold, 'right');
+  drawLine(c, STORE.footerBrand, 16, 407, 9.5, 900, 155, isLightTheme ? '#0f172a' : '#fff', 'left');
+  const footerSlogan = String(monthly.slogan !== undefined ? monthly.slogan : STORE.slogan).trim();
+  if (footerSlogan && !hideSloganForFooterLogo) {
+    drawLine(c, footerSlogan, 281, 406.5, 5.4, 500, 105, isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : isSale ? '#fde047' : gold, 'right');
   }
   // 최상단 레이어에 행사 로고 렌더링 (드래그 이동 시 제품/패널 뒤로 숨지 않음)
   renderPromoOverlay();
