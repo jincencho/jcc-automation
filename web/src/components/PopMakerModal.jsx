@@ -7,6 +7,40 @@ import {
 } from '../utils/cloudQuoteService';
 
 const SAVED_POPS_KEY = 'saved_pops_v1';
+const DRAFT_POP_KEY = 'draft_pop_v1';
+
+function snapshotHasMeaningfulWork(snap, title = '') {
+  if (String(title || '').trim()) return true;
+  if (!snap || typeof snap !== 'object') return false;
+  const activeCount = Math.min(4, Math.max(1, Number(snap.count) || 1));
+  const list = Array.isArray(snap.items) ? snap.items.slice(0, activeCount) : [];
+  if (
+    list.some(
+      (it) =>
+        it &&
+        (String(it.model || '').trim() ||
+          String(it.name || '').trim() ||
+          String(it.was || '').trim() ||
+          String(it.fee || '').trim() ||
+          Boolean(it.sub))
+    )
+  ) {
+    return true;
+  }
+  const urls = Array.isArray(snap.imageDataUrls) ? snap.imageDataUrls.slice(0, activeCount) : [];
+  if (urls.some(Boolean)) return true;
+  return [
+    snap.pkgName,
+    snap.pkgPrice,
+    snap.pkgCash,
+    snap.pkgCond,
+    snap.subPkgFee,
+    snap.subCardDisc,
+    snap.subCardTarget,
+    snap.subCash,
+    snap.subCond
+  ].some((v) => String(v || '').trim());
+}
 
 function formatNowShort() {
   const d = new Date();
@@ -3848,6 +3882,14 @@ export default function PopMakerModal({
   const recallTimersRef = useRef([null, null, null, null]);
   const monthlyAutoSaveTimerRef = useRef(null);
   const dirtyMonthlyRef = useRef(false);
+  const [hasUnsavedWork, setHasUnsavedWork] = useState(false);
+  const [draftMsg, setDraftMsg] = useState('');
+  const hasUnsavedWorkRef = useRef(false);
+  const draftHydratedRef = useRef(false);
+  const skipNextDraftMarkRef = useRef(false);
+  const draftSaveTimerRef = useRef(null);
+  const saveDraftNowRef = useRef(null);
+  const applyDraftSnapshotRef = useRef(null);
   const armedJpgRef = useRef(false);
   const drawTickRef = useRef(0);
   const dbRef = useRef(null);
@@ -3860,7 +3902,20 @@ export default function PopMakerModal({
     });
   }, []);
 
-  // ESC 키로 닫기 & 모달 오픈 중 배경 스크롤 방지
+  const requestClosePop = useCallback(async () => {
+    if (hasUnsavedWorkRef.current) {
+      const ok = window.confirm(
+        '저장하지 않은 작업 내용이 있습니다.\n임시저장 후 창을 닫을까요?\n(다시 열면 이어서 작업할 수 있습니다.)'
+      );
+      if (!ok) return;
+      if (saveDraftNowRef.current) {
+        await saveDraftNowRef.current().catch(() => {});
+      }
+    }
+    if (onClose) onClose();
+  }, [onClose]);
+
+  // ESC 키로 닫기, 새로고침/탭 닫기 이탈 확인 & 모달 오픈 중 배경 스크롤 방지
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -3873,19 +3928,27 @@ export default function PopMakerModal({
           setLibModalOpen(false);
           return;
         }
-        if (onClose) onClose();
+        requestClosePop();
       }
+    };
+    const onBeforeUnload = (e) => {
+      if (!hasUnsavedWorkRef.current) return;
+      e.preventDefault();
+      e.returnValue = '';
     };
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('beforeunload', onBeforeUnload);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('beforeunload', onBeforeUnload);
       recallTimersRef.current.forEach((t) => t && clearTimeout(t));
       if (monthlyAutoSaveTimerRef.current) clearTimeout(monthlyAutoSaveTimerRef.current);
+      if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
     };
-  }, [onClose]);
+  }, [requestClosePop]);
 
   // 좌측 메뉴 부드러운 감속 휠 스크롤 (노트북 마우스 휠 급점프 방지)
   useEffect(() => {
@@ -3976,96 +4039,116 @@ export default function PopMakerModal({
     }
   }, []);
 
-  // IndexedDB 초기화 및 저장된 이달의 행사 + 로컬 백업/팀 공유 POP 보관함 불러오기
+  // IndexedDB 초기화 및 저장된 이달의 행사 + 로컬 백업/팀 공유 POP 보관함 + 임시저장 복원
   useEffect(() => {
     let active = true;
+    let hydrateTimer = null;
     const dbPromise = openJinjuPopDb();
     dbRef.current = dbPromise;
 
-    idbOp(dbPromise, 'readonly', (s) => s.get('settings/monthly'))
-      .then((d) => {
-        if (!active || !d || dirtyMonthlyRef.current) return;
-        setMonthly((prev) => {
-          const next = { ...prev };
-          for (const k in MF) {
-            if (typeof d[k] === 'string') {
-              if (k === 'notice') {
-                const trimmed = d[k].trim();
-                next[k] = !trimmed || trimmed === LEGACY_DEFAULT_NOTICE ? DEFAULT_LEGAL_NOTICE : d[k];
-              } else {
-                next[k] = d[k];
-              }
-            }
-          }
-          return next;
-        });
-      })
-      .catch(() => {
-        if (active) setMmsg('저장된 이달 내용을 불러오지 못했습니다.');
-      });
+    (async () => {
+      try {
+        const [monthlyRes, popsRes, bgRes] = await Promise.allSettled([
+          idbOp(dbPromise, 'readonly', (s) => s.get('settings/monthly')),
+          idbOp(dbPromise, 'readonly', (s) => s.get(SAVED_POPS_KEY)),
+          idbOp(dbPromise, 'readonly', (s) => s.get('settings/themeBg'))
+        ]);
 
-    idbOp(dbPromise, 'readonly', (s) => s.get(SAVED_POPS_KEY))
-      .then((list) => {
         if (!active) return;
-        if (Array.isArray(list)) setLocalPops(list);
-      })
-      .catch(() => {});
 
-    idbOp(dbPromise, 'readonly', (s) => s.get('settings/themeBg'))
-      .then(async (bgData) => {
-        if (!active || !bgData) return;
-        if (POP_DESIGN_THEMES.some((dt) => dt.id === bgData.designTheme)) setDesignTheme(bgData.designTheme);
-        const migratedBgLayout = bgData.layoutMode === 'zigzag' ? 'showroom_vip' : bgData.layoutMode;
-        if (POP_LAYOUT_MODES.some((lm) => lm.id === migratedBgLayout)) setLayoutMode(migratedBgLayout);
-        if (POP_HEADLINE_STYLES.some((hs) => hs.id === bgData.headlineStyle)) setHeadlineStyle(bgData.headlineStyle);
-        if (POP_BADGE_STICKERS.some((bs) => bs.id === bgData.badgeSticker)) setBadgeSticker(bgData.badgeSticker);
-        if (typeof bgData.showNoPhoto === 'boolean') setShowNoPhoto(bgData.showNoPhoto);
-        if (typeof bgData.autoCutout === 'boolean') setAutoCutout(bgData.autoCutout);
-        if (typeof bgData.preset === 'string') setThemePreset(bgData.preset);
-        if (typeof bgData.useBgPaletteTint === 'boolean') setUseBgPaletteTint(bgData.useBgPaletteTint);
-        if (['graphic_header', 'graphic_headline', 'graphic_right', 'graphic_footer', 'text_badge', 'none'].includes(bgData.promoLogoMode)) {
-          setPromoLogoMode(bgData.promoLogoMode);
+        if (monthlyRes.status === 'fulfilled') {
+          const d = monthlyRes.value;
+          if (d && !dirtyMonthlyRef.current) {
+            setMonthly((prev) => {
+              const next = { ...prev };
+              for (const k in MF) {
+                if (typeof d[k] === 'string') {
+                  if (k === 'notice') {
+                    const trimmed = d[k].trim();
+                    next[k] = !trimmed || trimmed === LEGACY_DEFAULT_NOTICE ? DEFAULT_LEGAL_NOTICE : d[k];
+                  } else {
+                    next[k] = d[k];
+                  }
+                }
+              }
+              return next;
+            });
+          }
+        } else {
+          setMmsg('저장된 이달 내용을 불러오지 못했습니다.');
         }
-        if (typeof bgData.promoLogoCutout === 'boolean') setPromoLogoCutout(bgData.promoLogoCutout);
-        if (typeof bgData.promoLogoScale === 'number') setPromoLogoScale(bgData.promoLogoScale);
-        if (typeof bgData.promoLogoOffsetX === 'number') setPromoLogoOffsetX(bgData.promoLogoOffsetX);
-        if (typeof bgData.promoLogoOffsetY === 'number') setPromoLogoOffsetY(bgData.promoLogoOffsetY);
-        if (Array.isArray(bgData.promoLogoBox) && bgData.promoLogoBox.length === 4) {
-          promoLogoBoxRef.current = bgData.promoLogoBox;
+
+        if (popsRes.status === 'fulfilled' && Array.isArray(popsRes.value)) {
+          setLocalPops(popsRes.value);
         }
-        if (bgData.promoLogoDataUrl) {
-          try {
-            const logoImg = await loadImg(bgData.promoLogoDataUrl);
-            if (!active) return;
-            promoLogoImgRef.current = logoImg;
-            promoLogoDataUrlRef.current = bgData.promoLogoDataUrl;
-            setPromoLogoTick((t) => t + 1);
-          } catch (_) {}
+
+        if (bgRes.status === 'fulfilled' && bgRes.value) {
+          const bgData = bgRes.value;
+          if (POP_DESIGN_THEMES.some((dt) => dt.id === bgData.designTheme)) setDesignTheme(bgData.designTheme);
+          const migratedBgLayout = bgData.layoutMode === 'zigzag' ? 'showroom_vip' : bgData.layoutMode;
+          if (POP_LAYOUT_MODES.some((lm) => lm.id === migratedBgLayout)) setLayoutMode(migratedBgLayout);
+          if (POP_HEADLINE_STYLES.some((hs) => hs.id === bgData.headlineStyle)) setHeadlineStyle(bgData.headlineStyle);
+          if (POP_BADGE_STICKERS.some((bs) => bs.id === bgData.badgeSticker)) setBadgeSticker(bgData.badgeSticker);
+          if (typeof bgData.showNoPhoto === 'boolean') setShowNoPhoto(bgData.showNoPhoto);
+          if (typeof bgData.autoCutout === 'boolean') setAutoCutout(bgData.autoCutout);
+          if (typeof bgData.preset === 'string') setThemePreset(bgData.preset);
+          if (typeof bgData.useBgPaletteTint === 'boolean') setUseBgPaletteTint(bgData.useBgPaletteTint);
+          if (['graphic_header', 'graphic_headline', 'graphic_right', 'graphic_footer', 'text_badge', 'none'].includes(bgData.promoLogoMode)) {
+            setPromoLogoMode(bgData.promoLogoMode);
+          }
+          if (typeof bgData.promoLogoCutout === 'boolean') setPromoLogoCutout(bgData.promoLogoCutout);
+          if (typeof bgData.promoLogoScale === 'number') setPromoLogoScale(bgData.promoLogoScale);
+          if (typeof bgData.promoLogoOffsetX === 'number') setPromoLogoOffsetX(bgData.promoLogoOffsetX);
+          if (typeof bgData.promoLogoOffsetY === 'number') setPromoLogoOffsetY(bgData.promoLogoOffsetY);
+          if (Array.isArray(bgData.promoLogoBox) && bgData.promoLogoBox.length === 4) {
+            promoLogoBoxRef.current = bgData.promoLogoBox;
+          }
+          if (bgData.promoLogoDataUrl) {
+            try {
+              const logoImg = await loadImg(bgData.promoLogoDataUrl);
+              if (!active) return;
+              promoLogoImgRef.current = logoImg;
+              promoLogoDataUrlRef.current = bgData.promoLogoDataUrl;
+              setPromoLogoTick((t) => t + 1);
+            } catch (_) {}
+          }
+          if (bgData.style && POP_BG_STYLE_DEFAULTS[bgData.style]) setThemeBgStyle(bgData.style);
+          if (typeof bgData.blur === 'number') setThemeBgBlur(bgData.blur);
+          if (typeof bgData.dim === 'number') setThemeBgDim(bgData.dim);
+          if (bgData.fit === 'contain' || bgData.fit === 'cover') setThemeBgFit(bgData.fit);
+          if (bgData.palette && typeof bgData.palette === 'object') setThemePalette(bgData.palette);
+          if (bgData.dataUrl) {
+            try {
+              const img = await loadImg(bgData.dataUrl);
+              if (!active) return;
+              themeBgRef.current = img;
+              themeBgDataUrlRef.current = bgData.dataUrl;
+              if (!bgData.palette) {
+                setThemePalette(extractThemePalette(img));
+              }
+              setThemeBgTick((t) => t + 1);
+            } catch (_) {}
+          }
         }
-        if (bgData.style && POP_BG_STYLE_DEFAULTS[bgData.style]) setThemeBgStyle(bgData.style);
-        if (typeof bgData.blur === 'number') setThemeBgBlur(bgData.blur);
-        if (typeof bgData.dim === 'number') setThemeBgDim(bgData.dim);
-        if (bgData.fit === 'contain' || bgData.fit === 'cover') setThemeBgFit(bgData.fit);
-        if (bgData.palette && typeof bgData.palette === 'object') setThemePalette(bgData.palette);
-        if (bgData.dataUrl) {
-          try {
-            const img = await loadImg(bgData.dataUrl);
-            if (!active) return;
-            themeBgRef.current = img;
-            themeBgDataUrlRef.current = bgData.dataUrl;
-            if (!bgData.palette) {
-              setThemePalette(extractThemePalette(img));
-            }
-            setThemeBgTick((t) => t + 1);
-          } catch (_) {}
+
+        const draft = await idbOp(dbPromise, 'readonly', (s) => s.get(DRAFT_POP_KEY)).catch(() => null);
+        if (active && draft?.data && snapshotHasMeaningfulWork(draft.data, draft.title)) {
+          if (applyDraftSnapshotRef.current) {
+            await applyDraftSnapshotRef.current(draft);
+          }
         }
-      })
-      .catch(() => {});
+      } finally {
+        hydrateTimer = setTimeout(() => {
+          if (active) draftHydratedRef.current = true;
+        }, 80);
+      }
+    })();
 
     loadCloudPops(true);
 
     return () => {
       active = false;
+      if (hydrateTimer) clearTimeout(hydrateTimer);
     };
   }, [loadCloudPops]);
 
@@ -4410,7 +4493,7 @@ export default function PopMakerModal({
   const sanitizeModelCode = (raw) =>
     String(raw ?? '')
       .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '');
+      .replace(/[^A-Z0-9-]/g, '');
 
   const handleItemChange = (idx, key, val) => {
     const nextVal = key === 'model' ? sanitizeModelCode(val) : val;
@@ -4858,16 +4941,141 @@ export default function PopMakerModal({
     };
   };
 
-  const applyPopSnapshot = async (entry) => {
+  const hasCurrentMeaningfulWork = () =>
+    snapshotHasMeaningfulWork(
+      {
+        count,
+        items,
+        imageDataUrls: imagesRef.current,
+        pkgName,
+        pkgPrice,
+        pkgCash,
+        pkgCond,
+        subPkgFee,
+        subCardDisc,
+        subCardTarget,
+        subCash,
+        subCond
+      },
+      popTitle
+    );
+
+  const clearStoredDraft = async () => {
+    if (draftSaveTimerRef.current) {
+      clearTimeout(draftSaveTimerRef.current);
+      draftSaveTimerRef.current = null;
+    }
+    hasUnsavedWorkRef.current = false;
+    setHasUnsavedWork(false);
+    setDraftMsg('');
+    if (dbRef.current) {
+      await idbOp(dbRef.current, 'readwrite', (s) => s.delete(DRAFT_POP_KEY)).catch(() => {});
+    }
+  };
+
+  const saveDraftNow = async () => {
+    if (draftSaveTimerRef.current) {
+      clearTimeout(draftSaveTimerRef.current);
+      draftSaveTimerRef.current = null;
+    }
+    if (!dbRef.current) return;
+    if (!hasCurrentMeaningfulWork()) {
+      await idbOp(dbRef.current, 'readwrite', (s) => s.delete(DRAFT_POP_KEY)).catch(() => {});
+      return;
+    }
+    await idbOp(dbRef.current, 'readwrite', (s) =>
+      s.put(
+        {
+          savedAt: formatNowShort(),
+          activePopId,
+          title: popTitle,
+          data: buildPopSnapshot()
+        },
+        DRAFT_POP_KEY
+      )
+    );
+  };
+  saveDraftNowRef.current = saveDraftNow;
+
+  // 작성 중인 POP 작업 내용 700ms 디바운스 자동 임시저장
+  useEffect(() => {
+    if (!draftHydratedRef.current || !dbRef.current) return;
+    if (skipNextDraftMarkRef.current) {
+      skipNextDraftMarkRef.current = false;
+      return;
+    }
+    const meaningful = hasCurrentMeaningfulWork();
+    hasUnsavedWorkRef.current = meaningful;
+    setHasUnsavedWork(meaningful);
+    if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
+    draftSaveTimerRef.current = setTimeout(async () => {
+      try {
+        await saveDraftNow();
+        setDraftMsg(meaningful ? '💾 작업 내용 자동 임시저장됨' : '');
+      } catch (_) {
+        // ignore quota errors
+      }
+    }, 700);
+    return () => {
+      if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
+    };
+  }, [
+    count,
+    items,
+    imgTick,
+    popTitle,
+    activePopId,
+    pkgName,
+    pkgPrice,
+    pkgCash,
+    pkgCond,
+    subPkgFee,
+    subPkgMonths,
+    subCardDisc,
+    subCardTarget,
+    mixPriceMode,
+    subIncludeCare,
+    subCareText,
+    subCash,
+    subCond,
+    designTheme,
+    layoutMode,
+    headlineStyle,
+    badgeSticker,
+    showNoPhoto,
+    autoCutout,
+    themePreset,
+    useBgPaletteTint,
+    promoLogoMode,
+    promoLogoCutout,
+    promoLogoScale,
+    promoLogoOffsetX,
+    promoLogoOffsetY,
+    promoLogoTick,
+    themeBgStyle,
+    themeBgBlur,
+    themeBgDim,
+    themeBgFit,
+    themeBgTick,
+    monthly
+  ]);
+
+  const applyPopSnapshot = async (entry, options = {}) => {
+    const { isDraftRestore = false, savedAt = '' } = options;
     const snap = entry?.data || entry;
     if (!snap || typeof snap !== 'object') return;
+    if (!isDraftRestore && hasUnsavedWorkRef.current) {
+      const ok = window.confirm('현재 작성 중인 내용을 덮어쓰고 선택한 POP를 불러올까요?');
+      if (!ok) return;
+    }
+    skipNextDraftMarkRef.current = true;
     setCount(Math.min(4, Math.max(1, Number(snap.count) || 1)));
     const restoredItems = [0, 1, 2, 3].map((i) => {
       const src = Array.isArray(snap.items) && snap.items[i] ? snap.items[i] : {};
       return {
         ...createEmptyItem(),
         ...src,
-        model: String(src.model || '').toUpperCase()
+        model: sanitizeModelCode(src.model || '')
       };
     });
     setItems(restoredItems);
@@ -4889,7 +5097,7 @@ export default function PopMakerModal({
     setSubCash(snap.subCash || '');
     setSubCond(snap.subCond || '');
     if (snap.monthly && typeof snap.monthly === 'object') {
-      dirtyMonthlyRef.current = true;
+      if (!isDraftRestore) dirtyMonthlyRef.current = true;
       const rawNotice = typeof snap.monthly.notice === 'string' ? snap.monthly.notice.trim() : '';
       const nextNotice =
         !rawNotice || rawNotice === LEGACY_DEFAULT_NOTICE ? DEFAULT_LEGAL_NOTICE : snap.monthly.notice;
@@ -4962,14 +5170,32 @@ export default function PopMakerModal({
       setThemeBgTick((tick) => tick + 1);
     }
 
-    if (entry?.id) {
+    if (isDraftRestore) {
+      setActivePopId(entry?.id || null);
+      setPopTitle(entry?.title || '');
+      hasUnsavedWorkRef.current = true;
+      setHasUnsavedWork(true);
+      setDraftMsg(`♻️ 이전 임시저장 작업${savedAt ? ` (${savedAt})` : ''}을 복원했습니다.`);
+    } else if (entry?.id) {
       setActivePopId(entry.id);
       setPopTitle(entry.title || '');
       setLibMsg(`📝 '${entry.title || 'POP'}' 불러오기 완료 — 수정 후 [수정 저장]을 누르세요.`);
+      await clearStoredDraft();
     }
   };
+  applyDraftSnapshotRef.current = (draft) =>
+    applyPopSnapshot(
+      { id: draft.activePopId || null, title: draft.title || '', data: draft.data },
+      { isDraftRestore: true, savedAt: draft.savedAt || '' }
+    );
 
   const handleResetPopForm = () => {
+    if (hasUnsavedWorkRef.current) {
+      const ok = window.confirm('작성 중인 내용과 임시저장을 모두 초기화하고 새로 작성할까요?');
+      if (!ok) return;
+    }
+    skipNextDraftMarkRef.current = true;
+    clearStoredDraft();
     setActivePopId(null);
     setPopTitle('');
     setCount(1);
@@ -5024,6 +5250,7 @@ export default function PopMakerModal({
         setCloudOnline(false);
         setPopTitle(title);
         setActivePopId(entry.id);
+        await clearStoredDraft();
         setLibMsg(`⚠️ 클라우드 연결 실패 — 이 PC 백업에 ${isOverwrite ? '수정 저장' : '저장'}되었습니다.`);
         return;
       }
@@ -5031,6 +5258,7 @@ export default function PopMakerModal({
       setCloudPops((prev) => [entry, ...prev.filter((p) => p.id !== entry.id)].slice(0, 60));
       setPopTitle(title);
       setActivePopId(entry.id);
+      await clearStoredDraft();
       setLibMsg(`☁️ '${title}' ${isOverwrite ? '수정 저장' : '저장'} 완료 (팀 전체 공유됨)`);
     } catch (_) {
       setLibMsg('⚠️ POP 저장 중 오류가 발생했습니다.');
@@ -5820,8 +6048,8 @@ export default function PopMakerModal({
           <span>🖼️ 삼성스토어 진주 A3 POP 제작기</span>
           <span className="pop-maker-topbar-badge">PC 오프라인 전용</span>
         </div>
-        <button type="button" className="pop-maker-close-btn" onClick={onClose}>
-          ✕ 닫기 (계산기로 돌아가기)
+        <button type="button" className="pop-maker-close-btn" onClick={requestClosePop}>
+          ✕ 닫기 (계산기로 돌아가기){hasUnsavedWork ? ' · 미저장' : ''}
         </button>
       </div>
 
@@ -5841,7 +6069,12 @@ export default function PopMakerModal({
             >
               ✨ 새로 작성
             </button>
-            <div className="pop-msg" role="status">{dlmsg}</div>
+            {draftMsg && (
+              <div className="pop-msg" role="status" style={{ color: '#0f766e', fontWeight: 700 }}>
+                {draftMsg}
+              </div>
+            )}
+            {dlmsg && <div className="pop-msg" role="status">{dlmsg}</div>}
           </section>
 
           <section className="pop-section">
@@ -6815,7 +7048,7 @@ export default function PopMakerModal({
               <fieldset className="pop-fieldset" key={i}>
                 <legend>제품 {i + 1}</legend>
                 <div className="pop-field-head">
-                  <label htmlFor={`pop-model-${i}`}>모델명 (풀네이밍 · 영문/숫자만)</label>
+                  <label htmlFor={`pop-model-${i}`}>모델명 (풀네이밍 · 영문/숫자/하이픈)</label>
                   <a
                     className="pop-link pop-link-inline"
                     target="_blank"
@@ -6828,14 +7061,14 @@ export default function PopMakerModal({
                 <input
                   id={`pop-model-${i}`}
                   value={it.model}
-                  placeholder="예: RF85DB91F1AP, KQ85QD85AFXKR (영문 대문자·숫자만)"
-                  pattern="[A-Z0-9]*"
+                  placeholder="예: RF85DB91F1AP, HW-Q930H (영문 대문자·숫자·-)"
+                  pattern="[A-Z0-9-]*"
                   autoComplete="off"
                   spellCheck={false}
                   autoCapitalize="characters"
                   style={{ textTransform: 'uppercase' }}
                   onBeforeInput={(e) => {
-                    if (!e.nativeEvent?.isComposing && e.data && /[^A-Za-z0-9]/.test(e.data)) {
+                    if (!e.nativeEvent?.isComposing && e.data && /[^A-Za-z0-9-]/.test(e.data)) {
                       e.preventDefault();
                     }
                   }}
