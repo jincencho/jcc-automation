@@ -45,21 +45,31 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.12 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.13 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
   slogan: '우리 집에 맞는 가전, 상담부터 설치까지',
   footer: '자세한 구매 조건은 매장 담당자에게 문의해 주세요.'
 };
+const LEGACY_DEFAULT_NOTICE =
+  '혜택가는 결제 수단·구매 조건에 따라 달라질 수 있습니다. 재고 및 행사 사정에 따라 조기 종료될 수 있습니다.';
+const DEFAULT_LEGAL_NOTICE = [
+  '• 최종 혜택가·월 이용료는 제휴카드·전월 실적·캐시백 조건 충족 기준이며, 결제 수단·조건에 따라 달라질 수 있습니다.',
+  '• 캐시백·상품권·포인트는 사후 지급 또는 청구할인 방식일 수 있으며, 취소·반품·조건 미충족 시 환수될 수 있습니다.',
+  '• 제휴카드 청구할인은 전월 목표실적(제외 항목 별도) 충족 시 적용되며, 미달 시 기본 요금이 청구됩니다(카드사 약관 기준).',
+  '• AI 구독은 약정기간 기준이며 중도 해지 시 위약금·할인 반환금이 발생할 수 있고, 케어·무상수리 범위는 품목별 상이합니다.',
+  '• 정상가는 공식 출고가 기준이며, 당사·백화점·카드사 사정 및 재고 소진 시 사전 예고 없이 변경·조기 종료될 수 있습니다.',
+  '• 제품 이미지는 연출 컷이며 표기 오류 시 매장 전산 및 최종 계약서가 우선합니다. 상세 조건은 담당자에게 문의해 주세요.'
+].join('\n');
 const DEFAULT_MONTHLY = {
   month: '2027년 1월',
   promoLogo: '',
   headline: '새해 맞이 가전 혜택전',
   subcopy: '결혼 · 이사 · 입주 고객을 위한 특별 제안',
   period: '2027.01.01 ~ 01.31',
-  benefits: '행사 혜택 1 (이달 내용 입력)\n행사 혜택 2 (이달 내용 입력)',
-  notice: '혜택가는 결제 수단·구매 조건에 따라 달라질 수 있습니다. 재고 및 행사 사정에 따라 조기 종료될 수 있습니다.',
+  benefits: '',
+  notice: DEFAULT_LEGAL_NOTICE,
   slogan: STORE.slogan,
   gold: '#e3c27a'
 };
@@ -69,8 +79,7 @@ const MF = {
   headline: '큰 제목',
   subcopy: '부제',
   period: '행사 기간',
-  benefits: '혜택 (줄바꿈)',
-  notice: '유의사항',
+  notice: '유의사항 (법적 고지)',
   slogan: '우측 하단 멘트',
   gold: '포인트 색상'
 };
@@ -3207,35 +3216,34 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     );
   }
 
-  c.fillStyle = isLightTheme ? '#ffffff' : isSale ? 'rgba(69, 10, 10, 0.52)' : isTech ? 'rgba(12, 26, 58, 0.72)' : '#ffffff14';
-  drawBox(c, 16, 345, 265, 30, 4.5);
+  const legalBoxBg = isLightTheme
+    ? 'rgba(15, 23, 42, 0.04)'
+    : isSale
+      ? 'rgba(69, 10, 10, 0.48)'
+      : isTech
+        ? 'rgba(12, 26, 58, 0.62)'
+        : 'rgba(255, 255, 255, 0.06)';
+  const legalBoxBorder = isLightTheme
+    ? 'rgba(15, 23, 42, 0.16)'
+    : hexToRgba(isSale ? '#fde047' : gold, 0.42);
+  const legalTitleFg = isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : isSale ? '#fde047' : gold;
+  const legalSubFg = isLightTheme ? '#64748b' : '#94a3b8';
+  const legalBodyFg = isLightTheme ? '#334155' : '#cbd5e1';
+
+  c.fillStyle = legalBoxBg;
+  drawBox(c, 16, 346, 265, 44, 4);
   c.fill();
-  c.strokeStyle = isSale ? '#fde047' : gold;
-  c.lineWidth = isSale ? 0.8 : 0.5;
+  c.strokeStyle = legalBoxBorder;
+  c.lineWidth = 0.45;
   c.stroke();
 
-  c.save();
-  c.fillStyle = isMinimal ? '#1428a0' : isLuxury ? '#191c28' : isSale ? '#fde047' : gold;
-  c.beginPath();
-  c.moveTo(20.5, 345);
-  c.lineTo(52, 345);
-  c.lineTo(52, 375);
-  c.lineTo(20.5, 375);
-  c.arcTo(16, 375, 16, 370.5, 4.5);
-  c.lineTo(16, 349.5);
-  c.arcTo(16, 345, 20.5, 345, 4.5);
-  c.closePath();
-  c.fill();
-  c.restore();
+  drawLine(c, '※ 구매 및 혜택 유의사항 (법적 고지)', 22, 353.3, 4.4, 900, 160, legalTitleFg, 'left');
+  drawLine(c, '매장 전산 및 최종 계약서 기준', 275, 353.3, 3.6, 600, 95, legalSubFg, 'right');
+  c.fillStyle = legalBoxBorder;
+  c.fillRect(21, 355.6, 255, 0.25);
 
-  const tabFg = isMinimal ? '#ffffff' : isLuxury ? '#f0d9a8' : isSale ? '#991b1b' : '#0b1438';
-  const benefitTextFg = isLightTheme ? '#0f172a' : '#ffffff';
-  const benefitBulletFg = isMinimal ? '#1428a0' : isLuxury ? '#b89352' : isSale ? '#fde047' : gold;
-  drawLine(c, '이달의', 34, 358, 7.6, 900, 30, tabFg);
-  drawLine(c, '혜택', 34, 367.5, 8.6, 900, 30, tabFg);
-  drawBenefitsCentered(c, monthly.benefits, 58, 347.5, 217, 25, 7.0, 700, benefitTextFg, benefitBulletFg);
-
-  drawBlock(c, `${monthly.notice}\n${STORE.footer}`, 16, 378, 265, 14, 3.8, 400, isLightTheme ? '#475569' : '#c5cae0');
+  const legalNoticeText = String(monthly.notice || '').trim() || DEFAULT_LEGAL_NOTICE;
+  drawBlock(c, legalNoticeText, 22, 357.2, 253, 31.2, 3.45, 400, legalBodyFg);
   c.fillStyle = isSale ? '#fde047' : gold;
   c.fillRect(16, 394, 265, 0.5);
   drawLine(c, STORE.footerBrand, 16, 407, 9.5, 900, 155, isLightTheme ? '#0f172a' : '#fff', 'left');
@@ -3440,7 +3448,14 @@ export default function PopMakerModal({
         setMonthly((prev) => {
           const next = { ...prev };
           for (const k in MF) {
-            if (typeof d[k] === 'string') next[k] = d[k];
+            if (typeof d[k] === 'string') {
+              if (k === 'notice') {
+                const trimmed = d[k].trim();
+                next[k] = !trimmed || trimmed === LEGACY_DEFAULT_NOTICE ? DEFAULT_LEGAL_NOTICE : d[k];
+              } else {
+                next[k] = d[k];
+              }
+            }
           }
           return next;
         });
@@ -3588,7 +3603,7 @@ export default function PopMakerModal({
         subCardTarget,
         subCareText
       ]) +
-      '촬영금지이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전이용료실적통합실부담총';
+      '촬영금지이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전이용료실적통합실부담총유의사항법적고지매장전산최종계약서기준';
     loadNotoFonts(sampleText).then(() => {
       if (myTick === drawTickRef.current && canvasRef.current) {
         const meta2 = { logoRect: null };
@@ -4141,7 +4156,10 @@ export default function PopMakerModal({
     setSubCond(snap.subCond || '');
     if (snap.monthly && typeof snap.monthly === 'object') {
       dirtyMonthlyRef.current = true;
-      setMonthly((prev) => ({ ...prev, ...snap.monthly }));
+      const rawNotice = typeof snap.monthly.notice === 'string' ? snap.monthly.notice.trim() : '';
+      const nextNotice =
+        !rawNotice || rawNotice === LEGACY_DEFAULT_NOTICE ? DEFAULT_LEGAL_NOTICE : snap.monthly.notice;
+      setMonthly((prev) => ({ ...prev, ...snap.monthly, notice: nextNotice }));
     }
 
     // 이미지 복원
@@ -4692,7 +4710,7 @@ export default function PopMakerModal({
     try {
       const sampleText =
         JSON.stringify([monthly, STORE, items.map((i) => i.name), pkgName, pkgCond, subCond, subCardTarget, subCareText]) +
-        '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전이용료실적통합실부담총';
+        '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전이용료실적통합실부담총유의사항법적고지매장전산최종계약서기준';
       await loadNotoFonts(sampleText);
       const cv = document.createElement('canvas');
       drawPopCanvas(cv, 3508, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current);
@@ -6378,16 +6396,30 @@ export default function PopMakerModal({
             {Object.keys(MF).map((k) => (
               <React.Fragment key={k}>
                 <label htmlFor={`pop-m-${k}`}>{MF[k]}</label>
-                {k === 'benefits' || k === 'notice' ? (
-                  <textarea
-                    id={`pop-m-${k}`}
-                    value={monthly[k]}
-                    onChange={(e) => {
-                      dirtyMonthlyRef.current = true;
-                      const val = e.target.value;
-                      setMonthly((prev) => ({ ...prev, [k]: val }));
-                    }}
-                  />
+                {k === 'notice' ? (
+                  <>
+                    <textarea
+                      id={`pop-m-${k}`}
+                      rows={6}
+                      value={monthly[k]}
+                      onChange={(e) => {
+                        dirtyMonthlyRef.current = true;
+                        const val = e.target.value;
+                        setMonthly((prev) => ({ ...prev, [k]: val }));
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="pop-btn-ghost"
+                      style={{ width: '100%', marginTop: '4px', padding: '5px 8px', fontSize: '11px' }}
+                      onClick={() => {
+                        dirtyMonthlyRef.current = true;
+                        setMonthly((prev) => ({ ...prev, notice: DEFAULT_LEGAL_NOTICE }));
+                      }}
+                    >
+                      ⚖️ 법적 고지 기본 문구 복원
+                    </button>
+                  </>
                 ) : (
                   <input
                     id={`pop-m-${k}`}
