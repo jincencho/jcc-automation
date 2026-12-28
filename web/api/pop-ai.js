@@ -9,7 +9,7 @@ export const config = {
   }
 };
 
-const TEXT_MODEL = 'gemini-helium';
+const TEXT_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-3.1-flash-lite'];
 const IMAGE_MODELS = ['gemini-nano-banana-2.1', 'gemini-3.1-flash-lite-image'];
 
 const THEME_ART_DIRECTIONS = {
@@ -102,15 +102,70 @@ function isModelUnavailableError(err) {
   return false;
 }
 
+function isTransientOrUnavailableError(err) {
+  const status = Number(err?.status || err?.code || 0);
+  const msg = String(err?.message || err || '').toLowerCase();
+  if (msg.includes('limit: 0') || msg.includes('free tier')) {
+    return false;
+  }
+  if ([404, 429, 500, 502, 503, 504].includes(status)) return true;
+  if (
+    msg.includes('service_unavailable') ||
+    msg.includes('high demand') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    msg.includes('not found') ||
+    msg.includes('not supported') ||
+    msg.includes('unavailable') ||
+    msg.includes('does not exist')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+async function createTextInteraction(ai, params) {
+  let lastErr = null;
+  for (const model of TEXT_MODELS) {
+    try {
+      const interaction = await ai.interactions.create(
+        {
+          model,
+          store: false,
+          ...params
+        },
+        {
+          retries: { strategy: 'none' },
+          timeout_ms: 15_000
+        }
+      );
+      return { interaction, modelUsed: model };
+    } catch (err) {
+      lastErr = err;
+      if (isTransientOrUnavailableError(err)) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr || new Error('텍스트 생성 모델을 호출할 수 없습니다.');
+}
+
 async function createImageInteraction(ai, params) {
   let lastErr = null;
   for (const model of IMAGE_MODELS) {
     try {
-      const interaction = await ai.interactions.create({
-        model,
-        store: false,
-        ...params
-      });
+      const interaction = await ai.interactions.create(
+        {
+          model,
+          store: false,
+          ...params
+        },
+        {
+          retries: { strategy: 'none' },
+          timeout_ms: 45_000
+        }
+      );
       const extracted = extractImageFromInteraction(interaction);
       if (extracted?.data) {
         return { ...extracted, modelUsed: model };
@@ -141,11 +196,26 @@ function mapErrorToKorean(err) {
   const msg = String(err?.message || err || '');
   const lower = msg.toLowerCase();
 
+  if (lower.includes('limit: 0') || lower.includes('free tier')) {
+    return {
+      status: 429,
+      error:
+        '이미지 생성 모델(Nano Banana)은 Google AI Studio 무료 플랜(Free Tier)에서 제한(limit: 0)되어 있습니다. Google AI Studio(aistudio.google.com)에서 결제 계정(Pay-as-you-go)을 연결하면 AI 배경 생성·쇼룸 연출컷을 바로 사용하실 수 있습니다. (AI 카피 자동 작성은 무료 플랜에서도 즉시 사용 가능)',
+      code: 'FREE_TIER_IMAGE_LIMIT'
+    };
+  }
   if (status === 429 || lower.includes('quota') || lower.includes('rate limit') || lower.includes('resource_exhausted')) {
     return {
       status: 429,
       error: 'AI 호출 한도(쿼터)에 도달했습니다. 잠시 후 다시 시도하거나 Google AI Studio 결제/한도를 확인해 주세요.',
       code: 'RATE_LIMITED'
+    };
+  }
+  if (status === 503 || lower.includes('high demand') || lower.includes('service_unavailable')) {
+    return {
+      status: 503,
+      error: '현재 Gemini AI 서버 요청이 일시적으로 몰려 있습니다. 잠시 후 다시 시도해 주세요.',
+      code: 'MODEL_OVERLOADED'
     };
   }
   if (status === 401 || status === 403 || lower.includes('api key not valid') || lower.includes('invalid api key') || lower.includes('permission_denied')) {
@@ -223,9 +293,7 @@ async function handleCopyAction(ai, body) {
     `위 실제 데이터만 근거로 A3 인쇄용 POP에 들어갈 짧은 한국어 홍보 문구를 JSON으로 작성해 주세요. 제공되지 않은 할인율·금액·사은품은 절대 지어내지 마세요.`
   ].join('\n');
 
-  const interaction = await ai.interactions.create({
-    model: TEXT_MODEL,
-    store: false,
+  const { interaction, modelUsed } = await createTextInteraction(ai, {
     system_instruction:
       '당신은 삼성스토어 진주 및 갤러리아 백화점 가전 매장의 수석 리테일 카피라이터입니다. A3 POP 인쇄물에서 멀리서도 한눈에 읽히는 간결하고 고급스러운 한국어 문구만 작성합니다. 과장광고나 입력되지 않은 금액·할인율·사은품 창작을 금지하며, JSON 스키마를 정확히 따릅니다.',
     input: userPrompt,
@@ -267,7 +335,7 @@ async function handleCopyAction(ai, body) {
     subcopy,
     benefits,
     pkgName,
-    modelUsed: TEXT_MODEL
+    modelUsed
   };
 }
 
@@ -380,7 +448,7 @@ export default async function handler(req, res) {
   const action = String(body?.action || '').trim();
   const ai = new GoogleGenAI({
     apiKey,
-    httpOptions: { timeout: 55_000 }
+    httpOptions: { timeout: 45_000, retryOptions: { attempts: 1 } }
   });
 
   try {
