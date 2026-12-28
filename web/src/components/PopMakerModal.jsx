@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.6 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.7 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -2185,7 +2185,7 @@ function extractLogoDataUrlFromPoster(img, logoBox, applyCutout = true) {
   }
 }
 
-function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg = null) {
+function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg = null, outMeta = null) {
   cv.width = width;
   cv.height = Math.round((width * 420) / 297);
   const c = cv.getContext('2d');
@@ -2220,7 +2220,9 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     themePalette = null,
     promoLogoMode = 'graphic_header',
     promoLogoCutout = true,
-    promoLogoScale = 100
+    promoLogoScale = 100,
+    promoLogoOffsetX = 0,
+    promoLogoOffsetY = 0
   } = state;
   const isSubPkg = num(subPkgFee) > 0;
   const dTheme = POP_DESIGN_THEMES.find((dt) => dt.id === designTheme) || POP_DESIGN_THEMES[0];
@@ -2468,69 +2470,33 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   const periodFg = isMinimal ? '#ffffff' : isLuxury ? '#f0d9a8' : isSale ? '#991b1b' : '#0b1438';
 
   drawSamsungLogo(c, 16, 14.2, 52, headerLogoColor, Boolean(themeBgImg) && !isLightTheme);
+  if (outMeta) outMeta.logoRect = null;
   const logoScaleFactor = clamp((Number(promoLogoScale) || 100) / 100, 0.6, 1.45);
+  const logoOx = clamp(Number(promoLogoOffsetX) || 0, -130, 130);
+  const logoOy = clamp(Number(promoLogoOffsetY) || 0, -120, 360);
   const hasGraphicPromoLogo = Boolean(promoLogoImg && promoLogoImg.naturalWidth && promoLogoImg.naturalHeight);
   const rawPromoLogo = String(monthly.promoLogo || '').trim();
-  const drawGraphicHeaderLogo = promoLogoMode === 'graphic_header' && hasGraphicPromoLogo;
+  const isGraphicMode =
+    promoLogoMode === 'graphic_header' ||
+    promoLogoMode === 'graphic_headline' ||
+    promoLogoMode === 'graphic_right' ||
+    promoLogoMode === 'graphic_footer';
+  const drawGraphicLogo = isGraphicMode && hasGraphicPromoLogo;
   const drawGraphicHeadlineLogo = promoLogoMode === 'graphic_headline' && hasGraphicPromoLogo;
+  const hideMonthForRightLogo =
+    promoLogoMode === 'graphic_right' &&
+    hasGraphicPromoLogo &&
+    Math.abs(logoOx) < 30 &&
+    Math.abs(logoOy) < 20;
+  const hideSloganForFooterLogo =
+    promoLogoMode === 'graphic_footer' &&
+    hasGraphicPromoLogo &&
+    Math.abs(logoOx) < 35 &&
+    Math.abs(logoOy) < 20;
 
-  if (drawGraphicHeaderLogo) {
-    const maxW = clamp(124 * logoScaleFactor, 60, 146);
-    const maxH = clamp(15 * logoScaleFactor, 9, 17.5);
-    const lw = promoLogoImg.naturalWidth;
-    const lh = promoLogoImg.naturalHeight;
-    const k = Math.min(maxW / lw, maxH / lh);
-    const dw = lw * k;
-    const dh = lh * k;
-    const dx = 147 - dw / 2;
-    const dy = 17.5 - dh / 2;
-    c.save();
-    if (!promoLogoCutout) {
-      c.fillStyle = isLightTheme ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.96)';
-      drawBox(c, dx - 3, dy - 1.5, dw + 6, dh + 3, 2.5);
-      c.fill();
-    } else {
-      c.shadowColor = isLightTheme ? 'rgba(15,23,42,0.16)' : 'rgba(0,0,0,0.45)';
-      c.shadowBlur = 3;
-      c.shadowOffsetY = 0.8;
-    }
-    c.drawImage(promoLogoImg, dx, dy, dw, dh);
-    c.restore();
-  } else if (promoLogoMode !== 'none' && !drawGraphicHeadlineLogo && rawPromoLogo) {
-    const logoLabel = /^[★◆●▶✨]/.test(rawPromoLogo) ? rawPromoLogo : `★ ${rawPromoLogo}`;
-    const maxLogoTextW = 128;
-    setFont(c, 6.2, 900);
-    const measuredW = Math.min(maxLogoTextW, c.measureText(logoLabel).width);
-    const pillW = clamp(measuredW + 14, 58, 142);
-    const pillH = 11.8;
-    const pillX = 147 - pillW / 2;
-    const pillY = 11.4;
-    c.save();
-    if (isSale) {
-      c.fillStyle = '#fde047';
-      drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
-      c.fill();
-      drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, '#991b1b');
-    } else if (isLightTheme) {
-      c.fillStyle = isMinimal ? '#1428a0' : '#191c28';
-      drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
-      c.fill();
-      c.strokeStyle = isMinimal ? '#93c5fd' : '#cbb07c';
-      c.lineWidth = 0.45;
-      c.stroke();
-      drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, isMinimal ? '#ffffff' : '#f0d9a8');
-    } else {
-      c.fillStyle = hexToRgba(gold, 0.18);
-      drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
-      c.fill();
-      c.strokeStyle = hexToRgba(gold, 0.85);
-      c.lineWidth = 0.5;
-      c.stroke();
-      drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, '#ffffff');
-    }
-    c.restore();
+  if (!hideMonthForRightLogo) {
+    drawLine(c, monthly.month, 281, 22, 8.2, 800, 95, isLightTheme ? (isMinimal ? '#1428a0' : '#8d6c32') : gold, 'right');
   }
-  drawLine(c, monthly.month, 281, 22, 8.2, 800, 95, isLightTheme ? (isMinimal ? '#1428a0' : '#8d6c32') : gold, 'right');
   c.fillStyle = isSale ? '#fde047' : gold;
   c.fillRect(16, 27.5, 265, isSale ? 0.55 : 0.35);
 
@@ -2542,60 +2508,122 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   const headerCx = hasSticker ? 136 : 148.5;
   const headerMaxW = hasSticker ? 222 : 262;
 
-  // 헤드라인 영역: 그래픽 로고 제목 대체 OR 텍스트 스타일 (볼드 / 명조 / 네온 / 리본)
+  // 헤드라인 영역: 그래픽 로고가 '제목 대체' 모드일 때는 텍스트 큰 제목을 숨기고 그래픽 로고를 배치
   c.save();
-  if (drawGraphicHeadlineLogo) {
-    const maxW = clamp((headerMaxW - 8) * logoScaleFactor, 90, headerMaxW);
-    const maxH = clamp(27 * logoScaleFactor, 18, 32);
-    const lw = promoLogoImg.naturalWidth;
-    const lh = promoLogoImg.naturalHeight;
-    const k = Math.min(maxW / lw, maxH / lh);
-    const dw = lw * k;
-    const dh = lh * k;
-    const dx = headerCx - dw / 2;
-    const dy = 46.5 - dh / 2;
-    if (!promoLogoCutout) {
-      c.fillStyle = 'rgba(255,255,255,0.95)';
-      drawBox(c, dx - 4, dy - 2, dw + 8, dh + 4, 4);
+  if (!drawGraphicHeadlineLogo) {
+    if (headlineStyle === 'ribbon') {
+      const rbBg = isSale ? '#fde047' : isLightTheme ? '#0f172a' : gold;
+      const rbFg = isSale ? '#991b1b' : isLightTheme ? '#ffffff' : '#0b1438';
+      const rbX = hasSticker ? 16 : 22;
+      const rbW = hasSticker ? 232 : 253;
+      const rbCx = rbX + rbW / 2;
+      c.fillStyle = rbBg;
+      drawBox(c, rbX, 34, rbW, 25, 4);
       c.fill();
-    } else {
-      c.shadowColor = isLightTheme ? 'rgba(15,23,42,0.14)' : 'rgba(0,0,0,0.42)';
-      c.shadowBlur = 5;
-      c.shadowOffsetY = 1.2;
-    }
-    c.drawImage(promoLogoImg, dx, dy, dw, dh);
-  } else if (headlineStyle === 'ribbon') {
-    const rbBg = isSale ? '#fde047' : isLightTheme ? '#0f172a' : gold;
-    const rbFg = isSale ? '#991b1b' : isLightTheme ? '#ffffff' : '#0b1438';
-    const rbX = hasSticker ? 16 : 22;
-    const rbW = hasSticker ? 232 : 253;
-    const rbCx = rbX + rbW / 2;
-    c.fillStyle = rbBg;
-    drawBox(c, rbX, 34, rbW, 25, 4);
-    c.fill();
-    drawLine(c, monthly.headline, rbCx, 53.5, 22.5, 900, rbW - 14, rbFg);
-  } else if (headlineStyle === 'serif') {
-    const hl = monthly.headline || '';
-    let s = 25.0;
-    c.font = `900 ${s}px Georgia,'Batang','Noto Serif KR',serif`;
-    const tw = c.measureText(hl).width;
-    if (tw > headerMaxW) {
-      s *= headerMaxW / tw;
+      drawLine(c, monthly.headline, rbCx, 53.5, 22.5, 900, rbW - 14, rbFg);
+    } else if (headlineStyle === 'serif') {
+      const hl = monthly.headline || '';
+      let s = 25.0;
       c.font = `900 ${s}px Georgia,'Batang','Noto Serif KR',serif`;
+      const tw = c.measureText(hl).width;
+      if (tw > headerMaxW) {
+        s *= headerMaxW / tw;
+        c.font = `900 ${s}px Georgia,'Batang','Noto Serif KR',serif`;
+      }
+      c.fillStyle = headlineColor;
+      c.textAlign = 'center';
+      c.fillText(hl, headerCx, 54.5);
+    } else if (headlineStyle === 'glow') {
+      c.shadowColor = isLightTheme ? hexToRgba(gold, 0.35) : gold;
+      c.shadowBlur = 10;
+      drawLine(c, monthly.headline, headerCx, 54.5, 26.0, 900, headerMaxW, headlineColor);
+      c.shadowColor = 'transparent';
+      c.shadowBlur = 0;
+    } else {
+      drawLine(c, monthly.headline, headerCx, 54.5, 26.0, 900, headerMaxW, headlineColor);
     }
-    c.fillStyle = headlineColor;
-    c.textAlign = 'center';
-    c.fillText(hl, headerCx, 54.5);
-  } else if (headlineStyle === 'glow') {
-    c.shadowColor = isLightTheme ? hexToRgba(gold, 0.35) : gold;
-    c.shadowBlur = 10;
-    drawLine(c, monthly.headline, headerCx, 54.5, 26.0, 900, headerMaxW, headlineColor);
-    c.shadowColor = 'transparent';
-    c.shadowBlur = 0;
-  } else {
-    drawLine(c, monthly.headline, headerCx, 54.5, 26.0, 900, headerMaxW, headlineColor);
   }
   c.restore();
+
+  // 그래픽 로고 / 텍스트 배지 공용 오프셋 배치 (드래그 + X/Y 슬라이더 연동)
+  const renderPromoOverlay = () => {
+    if (drawGraphicLogo) {
+      let baseCx = 147;
+      let baseCy = 17.5;
+      let maxW = clamp(124 * logoScaleFactor, 60, 146);
+      let maxH = clamp(15 * logoScaleFactor, 9, 17.5);
+      if (promoLogoMode === 'graphic_headline') {
+        baseCx = headerCx;
+        baseCy = 46.5;
+        maxW = clamp((headerMaxW - 8) * logoScaleFactor, 90, headerMaxW);
+        maxH = clamp(27 * logoScaleFactor, 18, 32);
+      } else if (promoLogoMode === 'graphic_right') {
+        baseCx = 246;
+        baseCy = 17.5;
+        maxW = clamp(72 * logoScaleFactor, 40, 110);
+        maxH = clamp(15 * logoScaleFactor, 9, 18);
+      } else if (promoLogoMode === 'graphic_footer') {
+        baseCx = 244;
+        baseCy = 403.5;
+        maxW = clamp(78 * logoScaleFactor, 44, 120);
+        maxH = clamp(15 * logoScaleFactor, 9, 19);
+      }
+      const lw = promoLogoImg.naturalWidth;
+      const lh = promoLogoImg.naturalHeight;
+      const k = Math.min(maxW / lw, maxH / lh);
+      const dw = lw * k;
+      const dh = lh * k;
+      const dx = clamp(baseCx - dw / 2 + logoOx, 10, 287 - dw);
+      const dy = clamp(baseCy - dh / 2 + logoOy, 8, 412 - dh);
+      c.save();
+      if (!promoLogoCutout) {
+        c.fillStyle = isLightTheme ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.96)';
+        drawBox(c, dx - 3, dy - 1.5, dw + 6, dh + 3, promoLogoMode === 'graphic_headline' ? 4 : 2.5);
+        c.fill();
+      } else {
+        c.shadowColor = isLightTheme ? 'rgba(15,23,42,0.16)' : 'rgba(0,0,0,0.45)';
+        c.shadowBlur = promoLogoMode === 'graphic_headline' ? 5 : 3;
+        c.shadowOffsetY = promoLogoMode === 'graphic_headline' ? 1.2 : 0.8;
+      }
+      c.drawImage(promoLogoImg, dx, dy, dw, dh);
+      c.restore();
+      if (outMeta) outMeta.logoRect = { x: dx, y: dy, w: dw, h: dh };
+    } else if (promoLogoMode !== 'none' && rawPromoLogo) {
+      const logoLabel = /^[★◆●▶✨]/.test(rawPromoLogo) ? rawPromoLogo : `★ ${rawPromoLogo}`;
+      const maxLogoTextW = 128;
+      setFont(c, 6.2, 900);
+      const measuredW = Math.min(maxLogoTextW, c.measureText(logoLabel).width);
+      const pillW = clamp(measuredW + 14, 58, 142);
+      const pillH = 11.8;
+      const pillX = clamp(147 - pillW / 2 + logoOx, 10, 287 - pillW);
+      const pillY = clamp(11.4 + logoOy, 8, 412 - pillH);
+      c.save();
+      if (isSale) {
+        c.fillStyle = '#fde047';
+        drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
+        c.fill();
+        drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, '#991b1b');
+      } else if (isLightTheme) {
+        c.fillStyle = isMinimal ? '#1428a0' : '#191c28';
+        drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
+        c.fill();
+        c.strokeStyle = isMinimal ? '#93c5fd' : '#cbb07c';
+        c.lineWidth = 0.45;
+        c.stroke();
+        drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, isMinimal ? '#ffffff' : '#f0d9a8');
+      } else {
+        c.fillStyle = hexToRgba(gold, 0.18);
+        drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
+        c.fill();
+        c.strokeStyle = hexToRgba(gold, 0.85);
+        c.lineWidth = 0.5;
+        c.stroke();
+        drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, '#ffffff');
+      }
+      c.restore();
+      if (outMeta) outMeta.logoRect = { x: pillX, y: pillY, w: pillW, h: pillH };
+    }
+  };
 
   drawLine(c, monthly.subcopy, headerCx, 69.5, 9, isLightTheme ? 600 : 400, headerMaxW, subcopyColor);
 
@@ -2781,7 +2809,11 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   c.fillStyle = isSale ? '#fde047' : gold;
   c.fillRect(16, 394, 265, 0.5);
   drawLine(c, STORE.footerBrand, 16, 407, 9.5, 900, 162, isLightTheme ? '#0f172a' : '#fff', 'left');
-  drawLine(c, STORE.slogan, 281, 406.5, 5.4, 500, 98, isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : isSale ? '#fde047' : gold, 'right');
+  if (!hideSloganForFooterLogo) {
+    drawLine(c, STORE.slogan, 281, 406.5, 5.4, 500, 98, isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : isSale ? '#fde047' : gold, 'right');
+  }
+  // 최상단 레이어에 행사 로고 렌더링 (드래그 이동 시 제품/패널 뒤로 숨지 않음)
+  renderPromoOverlay();
 }
 
 async function loadNotoFonts(sampleText) {
@@ -2830,9 +2862,15 @@ export default function PopMakerModal({
   const [autoExtractPromo, setAutoExtractPromo] = useState(true);
   const [isExtractingPromo, setIsExtractingPromo] = useState(false);
   const [promoExtractInfo, setPromoExtractInfo] = useState(null);
-  const [promoLogoMode, setPromoLogoMode] = useState('graphic_header'); // 'graphic_header' | 'graphic_headline' | 'text_badge' | 'none'
+  const [promoLogoMode, setPromoLogoMode] = useState('graphic_header'); // 'graphic_header' | 'graphic_headline' | 'graphic_right' | 'graphic_footer' | 'text_badge' | 'none'
   const [promoLogoCutout, setPromoLogoCutout] = useState(true);
   const [promoLogoScale, setPromoLogoScale] = useState(100);
+  const [promoLogoOffsetX, setPromoLogoOffsetX] = useState(0);
+  const [promoLogoOffsetY, setPromoLogoOffsetY] = useState(0);
+  const logoDrawRectRef = useRef(null);
+  const logoDragRef = useRef(null);
+  const [isHoveringLogo, setIsHoveringLogo] = useState(false);
+  const [isDraggingLogo, setIsDraggingLogo] = useState(false);
   const [studioTab, setStudioTab] = useState('template'); // 'template' | 'ai' | 'layout' | 'bg'
   const [aiBgPrompt, setAiBgPrompt] = useState('갤러리아 웨딩 럭셔리 골드');
   const [aiCopyTone, setAiCopyTone] = useState('premium');
@@ -2993,11 +3031,13 @@ export default function PopMakerModal({
         if (typeof bgData.autoCutout === 'boolean') setAutoCutout(bgData.autoCutout);
         if (typeof bgData.preset === 'string') setThemePreset(bgData.preset);
         if (typeof bgData.useBgPaletteTint === 'boolean') setUseBgPaletteTint(bgData.useBgPaletteTint);
-        if (['graphic_header', 'graphic_headline', 'text_badge', 'none'].includes(bgData.promoLogoMode)) {
+        if (['graphic_header', 'graphic_headline', 'graphic_right', 'graphic_footer', 'text_badge', 'none'].includes(bgData.promoLogoMode)) {
           setPromoLogoMode(bgData.promoLogoMode);
         }
         if (typeof bgData.promoLogoCutout === 'boolean') setPromoLogoCutout(bgData.promoLogoCutout);
         if (typeof bgData.promoLogoScale === 'number') setPromoLogoScale(bgData.promoLogoScale);
+        if (typeof bgData.promoLogoOffsetX === 'number') setPromoLogoOffsetX(bgData.promoLogoOffsetX);
+        if (typeof bgData.promoLogoOffsetY === 'number') setPromoLogoOffsetY(bgData.promoLogoOffsetY);
         if (Array.isArray(bgData.promoLogoBox) && bgData.promoLogoBox.length === 4) {
           promoLogoBoxRef.current = bgData.promoLogoBox;
         }
@@ -3084,7 +3124,9 @@ export default function PopMakerModal({
     themePalette,
     promoLogoMode,
     promoLogoCutout,
-    promoLogoScale
+    promoLogoScale,
+    promoLogoOffsetX,
+    promoLogoOffsetY
   };
 
   // 실시간 미리보기 캔버스 렌더링 + 폰트 로드 후 선명 재렌더
@@ -3092,7 +3134,9 @@ export default function PopMakerModal({
     const cv = canvasRef.current;
     if (!cv) return;
     const myTick = ++drawTickRef.current;
-    drawPopCanvas(cv, 1188, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current);
+    const meta = { logoRect: null };
+    drawPopCanvas(cv, 1188, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current, meta);
+    logoDrawRectRef.current = meta.logoRect;
 
     const sampleText =
       JSON.stringify([
@@ -3107,7 +3151,9 @@ export default function PopMakerModal({
       '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
     loadNotoFonts(sampleText).then(() => {
       if (myTick === drawTickRef.current && canvasRef.current) {
-        drawPopCanvas(canvasRef.current, 1188, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current);
+        const meta2 = { logoRect: null };
+        drawPopCanvas(canvasRef.current, 1188, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current, meta2);
+        logoDrawRectRef.current = meta2.logoRect;
       }
     });
   }, [
@@ -3140,6 +3186,8 @@ export default function PopMakerModal({
     promoLogoMode,
     promoLogoCutout,
     promoLogoScale,
+    promoLogoOffsetX,
+    promoLogoOffsetY,
     promoLogoTick,
     themeBgTick,
     imgTick
@@ -3273,6 +3321,8 @@ export default function PopMakerModal({
       promoLogoMode: overrides.promoLogoMode !== undefined ? overrides.promoLogoMode : promoLogoMode,
       promoLogoCutout: overrides.promoLogoCutout !== undefined ? overrides.promoLogoCutout : promoLogoCutout,
       promoLogoScale: overrides.promoLogoScale !== undefined ? overrides.promoLogoScale : promoLogoScale,
+      promoLogoOffsetX: overrides.promoLogoOffsetX !== undefined ? overrides.promoLogoOffsetX : promoLogoOffsetX,
+      promoLogoOffsetY: overrides.promoLogoOffsetY !== undefined ? overrides.promoLogoOffsetY : promoLogoOffsetY,
       dataUrl
     };
     try {
@@ -3582,6 +3632,8 @@ export default function PopMakerModal({
       promoLogoMode,
       promoLogoCutout,
       promoLogoScale,
+      promoLogoOffsetX,
+      promoLogoOffsetY,
       designTheme,
       layoutMode,
       headlineStyle,
@@ -3668,11 +3720,13 @@ export default function PopMakerModal({
     if (typeof snap.autoCutout === 'boolean') setAutoCutout(snap.autoCutout);
     if (typeof snap.themePreset === 'string') setThemePreset(snap.themePreset);
     if (typeof snap.useBgPaletteTint === 'boolean') setUseBgPaletteTint(snap.useBgPaletteTint);
-    if (['graphic_header', 'graphic_headline', 'text_badge', 'none'].includes(snap.promoLogoMode)) {
+    if (['graphic_header', 'graphic_headline', 'graphic_right', 'graphic_footer', 'text_badge', 'none'].includes(snap.promoLogoMode)) {
       setPromoLogoMode(snap.promoLogoMode);
     }
     if (typeof snap.promoLogoCutout === 'boolean') setPromoLogoCutout(snap.promoLogoCutout);
     if (typeof snap.promoLogoScale === 'number') setPromoLogoScale(snap.promoLogoScale);
+    setPromoLogoOffsetX(typeof snap.promoLogoOffsetX === 'number' ? snap.promoLogoOffsetX : 0);
+    setPromoLogoOffsetY(typeof snap.promoLogoOffsetY === 'number' ? snap.promoLogoOffsetY : 0);
     if (snap.promoLogoDataUrl) {
       try {
         const logoImg = await loadImg(snap.promoLogoDataUrl);
@@ -4108,6 +4162,58 @@ export default function PopMakerModal({
   ]
     .filter(Boolean)
     .join(' / ');
+
+  const clientToA3Mm = (clientX, clientY) => {
+    const cv = canvasRef.current;
+    if (!cv) return null;
+    const rect = cv.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    return {
+      x: ((clientX - rect.left) / rect.width) * 297,
+      y: ((clientY - rect.top) / rect.height) * 420
+    };
+  };
+
+  const hitTestLogo = (pt) => {
+    const r = logoDrawRectRef.current;
+    if (!pt || !r) return false;
+    const pad = 3.5;
+    return pt.x >= r.x - pad && pt.x <= r.x + r.w + pad && pt.y >= r.y - pad && pt.y <= r.y + r.h + pad;
+  };
+
+  const handleCanvasMouseDown = (e) => {
+    const pt = clientToA3Mm(e.clientX, e.clientY);
+    if (!hitTestLogo(pt)) return;
+    e.preventDefault();
+    logoDragRef.current = {
+      startMx: pt.x,
+      startMy: pt.y,
+      origX: promoLogoOffsetX,
+      origY: promoLogoOffsetY
+    };
+    setIsDraggingLogo(true);
+  };
+
+  const handleCanvasMouseMove = (e) => {
+    const pt = clientToA3Mm(e.clientX, e.clientY);
+    if (!pt) return;
+    if (logoDragRef.current) {
+      const nextX = clamp(Math.round(logoDragRef.current.origX + (pt.x - logoDragRef.current.startMx)), -130, 130);
+      const nextY = clamp(Math.round(logoDragRef.current.origY + (pt.y - logoDragRef.current.startMy)), -120, 360);
+      setPromoLogoOffsetX(nextX);
+      setPromoLogoOffsetY(nextY);
+      return;
+    }
+    const hit = hitTestLogo(pt);
+    if (hit !== isHoveringLogo) setIsHoveringLogo(hit);
+  };
+
+  const handleCanvasMouseUp = () => {
+    if (!logoDragRef.current) return;
+    logoDragRef.current = null;
+    setIsDraggingLogo(false);
+    persistThemeBg({ promoLogoOffsetX, promoLogoOffsetY });
+  };
 
   const handleSaveJpg = async () => {
     const activeItems = items.slice(0, count);
@@ -4577,7 +4683,7 @@ export default function PopMakerModal({
                 { id: 'template', label: '⚡ 템플릿' },
                 { id: 'ai', label: '🤖 AI 생성' },
                 { id: 'layout', label: '📐 배치·디테일' },
-                { id: 'bg', label: '🖼️ 배경·컬러' }
+                { id: 'bg', label: '🖼️ 배경·로고' }
               ].map((tb) => (
                 <button
                   key={tb.id}
@@ -4671,18 +4777,6 @@ export default function PopMakerModal({
                     );
                   })}
                 </div>
-                <label className="pop-care-check" style={{ marginTop: '8px' }}>
-                  <input
-                    type="checkbox"
-                    checked={autoCutout}
-                    onChange={(e) => {
-                      const next = e.target.checked;
-                      setAutoCutout(next);
-                      persistThemeBg({ autoCutout: next });
-                    }}
-                  />
-                  <span>✨ 흰 배경 자동 누끼 (쇼룸·콜라주 입체 연출)</span>
-                </label>
               </div>
             )}
 
@@ -5062,46 +5156,7 @@ export default function PopMakerModal({
             {studioTab === 'bg' && (
               <div>
                 <div className="pop-msg" style={{ marginTop: 0, marginBottom: '6px' }}>
-                  기본 배경색을 고르거나 제안 이미지를 올리면 듀오톤·블러·색상 추출로 재구성합니다.
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px', marginBottom: '8px' }}>
-                  {POP_THEME_PRESETS.map((preset) => {
-                    const isActive = !themeBgRef.current && themePreset === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => handleSelectPreset(preset.id)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          padding: '6px 7px',
-                          borderRadius: '7px',
-                          border: isActive ? `2px solid ${preset.accent}` : '1px solid #cbd5e1',
-                          background: `linear-gradient(135deg, ${preset.top}, ${preset.mid})`,
-                          color: '#fff',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: '9px',
-                            height: '9px',
-                            borderRadius: '999px',
-                            background: preset.accent,
-                            flex: '0 0 auto',
-                            border: '1px solid rgba(255,255,255,0.6)'
-                          }}
-                        />
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {preset.label}
-                        </span>
-                      </button>
-                    );
-                  })}
+                  회사 행사 포스터나 로고 이미지를 올리면 배경·문구·로고를 자동 추출하고 위치까지 조정할 수 있습니다.
                 </div>
 
                 <input
@@ -5155,221 +5210,18 @@ export default function PopMakerModal({
                   />
                   <span>첨부 시 프로모션 로고·문구 자동 추출 (무료 AI)</span>
                 </label>
+
                 {themeBgRef.current && (
                   <>
-                    {themeBgRef.current && (
-                      <button
-                        type="button"
-                        className="pop-btn-ai"
-                        style={{ marginTop: '6px' }}
-                        disabled={isExtractingPromo}
-                        onClick={() => handleExtractPromoFromBg(themeBgRef.current, themePalette)}
-                      >
-                        {isExtractingPromo ? '⏳ 그래픽 로고·문구 분석 중...' : '✨ 프로모션 로고·문구 다시 추출'}
-                      </button>
-                    )}
-
-                    <input
-                      ref={promoLogoFileInputRef}
-                      type="file"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleUploadPromoLogoFile(file);
-                        e.target.value = '';
-                      }}
-                    />
-
-                    {(promoLogoImgRef.current || promoExtractInfo || monthly.promoLogo) && (
-                      <div className="pop-promo-extract-box">
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                          <span style={{ fontWeight: 900 }}>
-                            {promoLogoImgRef.current ? '🏷️ 추출된 그래픽 행사 로고' : '🏷️ 행사 로고 배지'}
-                          </span>
-                          <div style={{ display: 'flex', gap: '4px' }}>
-                            <button
-                              type="button"
-                              className="pop-btn-ghost"
-                              style={{ padding: '2px 6px', fontSize: '10px', whiteSpace: 'nowrap' }}
-                              onClick={() => promoLogoFileInputRef.current?.click()}
-                            >
-                              📁 로고 교체
-                            </button>
-                            <button
-                              type="button"
-                              className="pop-btn-danger"
-                              style={{ padding: '2px 6px', fontSize: '10px', whiteSpace: 'nowrap' }}
-                              onClick={handleDeletePromoLogo}
-                            >
-                              삭제
-                            </button>
-                          </div>
-                        </div>
-
-                        {promoLogoImgRef.current && promoLogoDataUrlRef.current && (
-                          <div
-                            style={{
-                              backgroundImage:
-                                'linear-gradient(45deg,#e2e8f0 25%,transparent 25%),linear-gradient(-45deg,#e2e8f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e2e8f0 75%),linear-gradient(-45deg,transparent 75%,#e2e8f0 75%)',
-                              backgroundSize: '12px 12px',
-                              backgroundPosition: '0 0,0 6px,6px -6px,-6px 0',
-                              backgroundColor: '#ffffff',
-                              border: '1px solid #cbd5e1',
-                              borderRadius: '6px',
-                              padding: '6px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              minHeight: '48px'
-                            }}
-                          >
-                            <img
-                              src={promoLogoDataUrlRef.current}
-                              alt="추출된 행사 로고"
-                              style={{ maxWidth: '100%', maxHeight: '52px', objectFit: 'contain' }}
-                            />
-                          </div>
-                        )}
-
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px' }}>
-                          {[
-                            { id: 'graphic_header', label: '헤더 로고' },
-                            { id: 'graphic_headline', label: '제목 대체' },
-                            { id: 'text_badge', label: '텍스트' },
-                            { id: 'none', label: '숨김' }
-                          ].map((md) => {
-                            const active = promoLogoMode === md.id;
-                            const disabled = (md.id === 'graphic_header' || md.id === 'graphic_headline') && !promoLogoImgRef.current;
-                            return (
-                              <button
-                                key={md.id}
-                                type="button"
-                                disabled={disabled}
-                                onClick={() => {
-                                  setPromoLogoMode(md.id);
-                                  persistThemeBg({ promoLogoMode: md.id });
-                                }}
-                                style={{
-                                  padding: '4px 2px',
-                                  borderRadius: '6px',
-                                  fontSize: '10px',
-                                  fontWeight: 800,
-                                  border: active ? '1.5px solid #1428a0' : '1px solid #cbd5e1',
-                                  background: active ? '#1428a0' : disabled ? '#f1f5f9' : '#ffffff',
-                                  color: active ? '#ffffff' : disabled ? '#94a3b8' : '#334155',
-                                  cursor: disabled ? 'not-allowed' : 'pointer',
-                                  whiteSpace: 'nowrap'
-                                }}
-                              >
-                                {md.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {promoLogoImgRef.current && (
-                          <>
-                            <label htmlFor="pop-logo-scale" style={{ marginTop: '2px', fontSize: '10.5px' }}>
-                              로고 크기: {promoLogoScale}%
-                            </label>
-                            <input
-                              id="pop-logo-scale"
-                              type="range"
-                              min={70}
-                              max={135}
-                              step={5}
-                              value={promoLogoScale}
-                              onChange={(e) => {
-                                const nextScale = Number(e.target.value);
-                                setPromoLogoScale(nextScale);
-                                persistThemeBg({ promoLogoScale: nextScale });
-                              }}
-                              style={{ width: '100%', padding: 0, cursor: 'pointer' }}
-                            />
-                            <label className="pop-care-check" style={{ marginTop: '2px', fontSize: '10.5px', padding: '4px 8px' }}>
-                              <input
-                                type="checkbox"
-                                checked={promoLogoCutout}
-                                onChange={(e) => handleTogglePromoLogoCutout(e.target.checked)}
-                              />
-                              <span>로고 배경 투명 누끼</span>
-                            </label>
-                          </>
-                        )}
-
-                        {promoExtractInfo?.recommendedTheme &&
-                          promoExtractInfo.recommendedTheme !== designTheme && (
-                            <button
-                              type="button"
-                              className="pop-btn-sub"
-                              style={{ width: '100%', padding: '5px 8px', fontSize: '10.5px', fontWeight: 800 }}
-                              onClick={async () => {
-                                const dt =
-                                  POP_DESIGN_THEMES.find((d) => d.id === promoExtractInfo.recommendedTheme) ||
-                                  POP_DESIGN_THEMES[0];
-                                setDesignTheme(dt.id);
-                                setThemePreset('');
-                                setUseBgPaletteTint(false);
-                                dirtyMonthlyRef.current = true;
-                                setMonthly((prev) => ({ ...prev, gold: dt.accent }));
-                                await persistThemeBg({ designTheme: dt.id, preset: '', useBgPaletteTint: false });
-                                setThemeBgMsg(`🎨 추천 테마 '${dt.label}'를 적용했습니다.`);
-                              }}
-                            >
-                              🎨 추천 테마 (
-                              {(
-                                POP_DESIGN_THEMES.find((d) => d.id === promoExtractInfo.recommendedTheme) ||
-                                POP_DESIGN_THEMES[0]
-                              ).label}
-                              ) 적용
-                            </button>
-                          )}
-                      </div>
-                    )}
-                    {themePalette && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          marginTop: '8px',
-                          padding: '6px 8px',
-                          borderRadius: '8px',
-                          background: '#f1f5f9',
-                          border: '1px solid #e2e8f0',
-                          flexWrap: 'wrap'
-                        }}
-                      >
-                        {[
-                          { label: '베이스', color: themePalette.primaryDark },
-                          { label: '미드', color: themePalette.midTone },
-                          { label: '포인트', color: themePalette.accentColor }
-                        ].map((sw) => (
-                          <div key={sw.label} style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: '10.5px', fontWeight: 700, color: '#334155' }}>
-                            <span
-                              style={{
-                                width: '12px',
-                                height: '12px',
-                                borderRadius: '4px',
-                                background: sw.color,
-                                border: '1px solid rgba(0,0,0,0.2)',
-                                display: 'inline-block'
-                              }}
-                            />
-                            <span>{sw.label}</span>
-                          </div>
-                        ))}
-                        <button
-                          type="button"
-                          className="pop-btn-sub"
-                          style={{ marginLeft: 'auto', padding: '3px 7px', fontSize: '10.5px' }}
-                          onClick={handleApplyPaletteAccent}
-                        >
-                          포인트색 자동 적용
-                        </button>
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      className="pop-btn-ai"
+                      style={{ marginTop: '6px' }}
+                      disabled={isExtractingPromo}
+                      onClick={() => handleExtractPromoFromBg(themeBgRef.current, themePalette)}
+                    >
+                      {isExtractingPromo ? '⏳ 그래픽 로고·문구 분석 중...' : '✨ 프로모션 로고·문구 다시 추출'}
+                    </button>
                     <label htmlFor="pop-bg-style">배경 합성 스타일</label>
                     <select
                       id="pop-bg-style"
@@ -5421,28 +5273,253 @@ export default function PopMakerModal({
                       }}
                       style={{ width: '100%', padding: 0, cursor: 'pointer' }}
                     />
-                    <label htmlFor="pop-bg-fit">배경 채우기 방식</label>
-                    <select
-                      id="pop-bg-fit"
-                      value={themeBgFit}
-                      onChange={(e) => {
-                        const nextFit = e.target.value === 'contain' ? 'contain' : 'cover';
-                        setThemeBgFit(nextFit);
-                        persistThemeBg({ fit: nextFit });
-                      }}
-                    >
-                      <option value="cover">A3 꽉 채우기 (중앙 크롭 · 추천)</option>
-                      <option value="contain">이미지 전체 보이기 (비율 유지)</option>
-                    </select>
                     <button
                       type="button"
                       className="pop-btn-danger"
                       style={{ width: '100%', marginTop: '8px' }}
                       onClick={handleClearThemeBg}
                     >
-                      🗑️ 기본 배경으로 초기화
+                      🗑️ 배경 이미지 제거
                     </button>
                   </>
+                )}
+
+                <input
+                  ref={promoLogoFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleUploadPromoLogoFile(file);
+                    e.target.value = '';
+                  }}
+                />
+
+                {!(promoLogoImgRef.current || promoExtractInfo || monthly.promoLogo) && (
+                  <button
+                    type="button"
+                    className="pop-btn-sub"
+                    style={{ width: '100%', marginTop: '8px', padding: '7px 10px', fontSize: '11px', fontWeight: 800 }}
+                    onClick={() => promoLogoFileInputRef.current?.click()}
+                  >
+                    📁 행사 로고 파일만 직접 첨부
+                  </button>
+                )}
+
+                {(promoLogoImgRef.current || promoExtractInfo || monthly.promoLogo) && (
+                  <div className="pop-promo-extract-box">
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                      <span style={{ fontWeight: 900 }}>
+                        {promoLogoImgRef.current ? '🏷️ 행사 그래픽 로고 위치·크기' : '🏷️ 행사 로고 배지'}
+                      </span>
+                      <div style={{ display: 'flex', gap: '4px' }}>
+                        <button
+                          type="button"
+                          className="pop-btn-ghost"
+                          style={{ padding: '2px 6px', fontSize: '10px', whiteSpace: 'nowrap' }}
+                          onClick={() => promoLogoFileInputRef.current?.click()}
+                        >
+                          📁 로고 교체
+                        </button>
+                        <button
+                          type="button"
+                          className="pop-btn-danger"
+                          style={{ padding: '2px 6px', fontSize: '10px', whiteSpace: 'nowrap' }}
+                          onClick={handleDeletePromoLogo}
+                        >
+                          삭제
+                        </button>
+                      </div>
+                    </div>
+
+                    {promoLogoImgRef.current && promoLogoDataUrlRef.current && (
+                      <div
+                        style={{
+                          backgroundImage:
+                            'linear-gradient(45deg,#e2e8f0 25%,transparent 25%),linear-gradient(-45deg,#e2e8f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e2e8f0 75%),linear-gradient(-45deg,transparent 75%,#e2e8f0 75%)',
+                          backgroundSize: '12px 12px',
+                          backgroundPosition: '0 0,0 6px,6px -6px,-6px 0',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #cbd5e1',
+                          borderRadius: '6px',
+                          padding: '6px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          minHeight: '46px'
+                        }}
+                      >
+                        <img
+                          src={promoLogoDataUrlRef.current}
+                          alt="행사 로고 미리보기"
+                          style={{ maxWidth: '100%', maxHeight: '48px', objectFit: 'contain' }}
+                        />
+                      </div>
+                    )}
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px' }}>
+                      {[
+                        { id: 'graphic_header', label: '상단 중앙' },
+                        { id: 'graphic_headline', label: '제목 대체' },
+                        { id: 'graphic_right', label: '상단 우측' },
+                        { id: 'graphic_footer', label: '하단 우측' },
+                        { id: 'text_badge', label: '텍스트' },
+                        { id: 'none', label: '숨김' }
+                      ].map((md) => {
+                        const active = promoLogoMode === md.id;
+                        const disabled =
+                          ['graphic_header', 'graphic_headline', 'graphic_right', 'graphic_footer'].includes(md.id) &&
+                          !promoLogoImgRef.current;
+                        return (
+                          <button
+                            key={md.id}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => {
+                              setPromoLogoMode(md.id);
+                              setPromoLogoOffsetX(0);
+                              setPromoLogoOffsetY(0);
+                              persistThemeBg({ promoLogoMode: md.id, promoLogoOffsetX: 0, promoLogoOffsetY: 0 });
+                            }}
+                            style={{
+                              padding: '5px 2px',
+                              borderRadius: '6px',
+                              fontSize: '10px',
+                              fontWeight: 800,
+                              border: active ? '1.5px solid #1428a0' : '1px solid #cbd5e1',
+                              background: active ? '#1428a0' : disabled ? '#f1f5f9' : '#ffffff',
+                              color: active ? '#ffffff' : disabled ? '#94a3b8' : '#334155',
+                              cursor: disabled ? 'not-allowed' : 'pointer',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            {md.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {promoLogoMode !== 'none' && (
+                      <>
+                        <div style={{ fontSize: '10px', color: '#4338ca', fontWeight: 700, marginTop: '2px' }}>
+                          💡 미리보기에서 로고를 마우스로 직접 끌어 이동할 수 있습니다.
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                          <div>
+                            <label htmlFor="pop-logo-ox" style={{ marginTop: 0, fontSize: '10px' }}>
+                              좌우 (X): {promoLogoOffsetX}mm
+                            </label>
+                            <input
+                              id="pop-logo-ox"
+                              type="range"
+                              min={-130}
+                              max={130}
+                              step={2}
+                              value={promoLogoOffsetX}
+                              onChange={(e) => {
+                                const nextX = Number(e.target.value);
+                                setPromoLogoOffsetX(nextX);
+                                persistThemeBg({ promoLogoOffsetX: nextX });
+                              }}
+                              style={{ width: '100%', padding: 0, cursor: 'pointer' }}
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="pop-logo-oy" style={{ marginTop: 0, fontSize: '10px' }}>
+                              상하 (Y): {promoLogoOffsetY}mm
+                            </label>
+                            <input
+                              id="pop-logo-oy"
+                              type="range"
+                              min={-120}
+                              max={360}
+                              step={2}
+                              value={promoLogoOffsetY}
+                              onChange={(e) => {
+                                const nextY = Number(e.target.value);
+                                setPromoLogoOffsetY(nextY);
+                                persistThemeBg({ promoLogoOffsetY: nextY });
+                              }}
+                              style={{ width: '100%', padding: 0, cursor: 'pointer' }}
+                            />
+                          </div>
+                        </div>
+                        {(promoLogoOffsetX !== 0 || promoLogoOffsetY !== 0) && (
+                          <button
+                            type="button"
+                            className="pop-btn-ghost"
+                            style={{ width: '100%', padding: '4px 8px', fontSize: '10px' }}
+                            onClick={() => {
+                              setPromoLogoOffsetX(0);
+                              setPromoLogoOffsetY(0);
+                              persistThemeBg({ promoLogoOffsetX: 0, promoLogoOffsetY: 0 });
+                            }}
+                          >
+                            ↺ 로고 위치 초기화
+                          </button>
+                        )}
+                      </>
+                    )}
+
+                    {promoLogoImgRef.current && (
+                      <>
+                        <label htmlFor="pop-logo-scale" style={{ marginTop: '2px', fontSize: '10.5px' }}>
+                          로고 크기: {promoLogoScale}%
+                        </label>
+                        <input
+                          id="pop-logo-scale"
+                          type="range"
+                          min={70}
+                          max={135}
+                          step={5}
+                          value={promoLogoScale}
+                          onChange={(e) => {
+                            const nextScale = Number(e.target.value);
+                            setPromoLogoScale(nextScale);
+                            persistThemeBg({ promoLogoScale: nextScale });
+                          }}
+                          style={{ width: '100%', padding: 0, cursor: 'pointer' }}
+                        />
+                        <label className="pop-care-check" style={{ marginTop: '2px', fontSize: '10.5px', padding: '4px 8px' }}>
+                          <input
+                            type="checkbox"
+                            checked={promoLogoCutout}
+                            onChange={(e) => handleTogglePromoLogoCutout(e.target.checked)}
+                          />
+                          <span>로고 배경 투명 누끼</span>
+                        </label>
+                      </>
+                    )}
+
+                    {promoExtractInfo?.recommendedTheme &&
+                      promoExtractInfo.recommendedTheme !== designTheme && (
+                        <button
+                          type="button"
+                          className="pop-btn-sub"
+                          style={{ width: '100%', padding: '5px 8px', fontSize: '10.5px', fontWeight: 800 }}
+                          onClick={async () => {
+                            const dt =
+                              POP_DESIGN_THEMES.find((d) => d.id === promoExtractInfo.recommendedTheme) ||
+                              POP_DESIGN_THEMES[0];
+                            setDesignTheme(dt.id);
+                            setThemePreset('');
+                            setUseBgPaletteTint(false);
+                            dirtyMonthlyRef.current = true;
+                            setMonthly((prev) => ({ ...prev, gold: dt.accent }));
+                            await persistThemeBg({ designTheme: dt.id, preset: '', useBgPaletteTint: false });
+                            setThemeBgMsg(`🎨 추천 테마 '${dt.label}'를 적용했습니다.`);
+                          }}
+                        >
+                          🎨 추천 테마 (
+                          {(
+                            POP_DESIGN_THEMES.find((d) => d.id === promoExtractInfo.recommendedTheme) ||
+                            POP_DESIGN_THEMES[0]
+                          ).label}
+                          ) 적용
+                        </button>
+                      )}
+                  </div>
                 )}
               </div>
             )}
@@ -5764,7 +5841,16 @@ export default function PopMakerModal({
         </aside>
 
         <main className="pop-main">
-          <canvas ref={canvasRef} className="pop-canvas" aria-label="A3 POP 미리보기" />
+          <canvas
+            ref={canvasRef}
+            className="pop-canvas"
+            aria-label="A3 POP 미리보기"
+            style={{ cursor: isDraggingLogo ? 'grabbing' : isHoveringLogo ? 'grab' : 'default' }}
+            onMouseDown={handleCanvasMouseDown}
+            onMouseMove={handleCanvasMouseMove}
+            onMouseUp={handleCanvasMouseUp}
+            onMouseLeave={handleCanvasMouseUp}
+          />
         </main>
       </div>
 
