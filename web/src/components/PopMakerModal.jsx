@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.7 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.8 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -2471,7 +2471,7 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
 
   drawSamsungLogo(c, 16, 14.2, 52, headerLogoColor, Boolean(themeBgImg) && !isLightTheme);
   if (outMeta) outMeta.logoRect = null;
-  const logoScaleFactor = clamp((Number(promoLogoScale) || 100) / 100, 0.6, 1.45);
+  const logoScaleFactor = clamp((Number(promoLogoScale) || 100) / 100, 0.5, 3.0);
   const logoOx = clamp(Number(promoLogoOffsetX) || 0, -130, 130);
   const logoOy = clamp(Number(promoLogoOffsetY) || 0, -120, 360);
   const hasGraphicPromoLogo = Boolean(promoLogoImg && promoLogoImg.naturalWidth && promoLogoImg.naturalHeight);
@@ -2550,23 +2550,23 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     if (drawGraphicLogo) {
       let baseCx = 147;
       let baseCy = 17.5;
-      let maxW = clamp(124 * logoScaleFactor, 60, 146);
-      let maxH = clamp(15 * logoScaleFactor, 9, 17.5);
+      let maxW = clamp(138 * logoScaleFactor, 50, 265);
+      let maxH = clamp(22 * logoScaleFactor, 10, 95);
       if (promoLogoMode === 'graphic_headline') {
         baseCx = headerCx;
         baseCy = 46.5;
-        maxW = clamp((headerMaxW - 8) * logoScaleFactor, 90, headerMaxW);
-        maxH = clamp(27 * logoScaleFactor, 18, 32);
+        maxW = clamp(headerMaxW * logoScaleFactor, 80, 270);
+        maxH = clamp(38 * logoScaleFactor, 18, 110);
       } else if (promoLogoMode === 'graphic_right') {
         baseCx = 246;
         baseCy = 17.5;
-        maxW = clamp(72 * logoScaleFactor, 40, 110);
-        maxH = clamp(15 * logoScaleFactor, 9, 18);
+        maxW = clamp(92 * logoScaleFactor, 40, 220);
+        maxH = clamp(24 * logoScaleFactor, 10, 90);
       } else if (promoLogoMode === 'graphic_footer') {
         baseCx = 244;
         baseCy = 403.5;
-        maxW = clamp(78 * logoScaleFactor, 44, 120);
-        maxH = clamp(15 * logoScaleFactor, 9, 19);
+        maxW = clamp(98 * logoScaleFactor, 44, 220);
+        maxH = clamp(22 * logoScaleFactor, 10, 85);
       }
       const lw = promoLogoImg.naturalWidth;
       const lh = promoLogoImg.naturalHeight;
@@ -2590,19 +2590,20 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
       if (outMeta) outMeta.logoRect = { x: dx, y: dy, w: dw, h: dh };
     } else if (promoLogoMode !== 'none' && rawPromoLogo) {
       const logoLabel = /^[★◆●▶✨]/.test(rawPromoLogo) ? rawPromoLogo : `★ ${rawPromoLogo}`;
-      const maxLogoTextW = 128;
-      setFont(c, 6.2, 900);
+      const badgeFont = clamp(7.8 * logoScaleFactor, 5.5, 18);
+      const maxLogoTextW = clamp(148 * logoScaleFactor, 80, 255);
+      setFont(c, badgeFont, 900);
       const measuredW = Math.min(maxLogoTextW, c.measureText(logoLabel).width);
-      const pillW = clamp(measuredW + 14, 58, 142);
-      const pillH = 11.8;
+      const pillH = clamp(14.5 * logoScaleFactor, 10, 32);
+      const pillW = clamp(measuredW + pillH * 1.15, 64, 268);
       const pillX = clamp(147 - pillW / 2 + logoOx, 10, 287 - pillW);
-      const pillY = clamp(11.4 + logoOy, 8, 412 - pillH);
+      const pillY = clamp(10.5 + logoOy, 8, 412 - pillH);
       c.save();
       if (isSale) {
         c.fillStyle = '#fde047';
         drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
         c.fill();
-        drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, '#991b1b');
+        drawLine(c, logoLabel, pillX + pillW / 2, pillY + pillH * 0.69, badgeFont, 900, pillW - 10, '#991b1b');
       } else if (isLightTheme) {
         c.fillStyle = isMinimal ? '#1428a0' : '#191c28';
         drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
@@ -2610,7 +2611,7 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
         c.strokeStyle = isMinimal ? '#93c5fd' : '#cbb07c';
         c.lineWidth = 0.45;
         c.stroke();
-        drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, isMinimal ? '#ffffff' : '#f0d9a8');
+        drawLine(c, logoLabel, pillX + pillW / 2, pillY + pillH * 0.69, badgeFont, 900, pillW - 10, isMinimal ? '#ffffff' : '#f0d9a8');
       } else {
         c.fillStyle = hexToRgba(gold, 0.18);
         drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
@@ -2618,7 +2619,7 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
         c.strokeStyle = hexToRgba(gold, 0.85);
         c.lineWidth = 0.5;
         c.stroke();
-        drawLine(c, logoLabel, pillX + pillW / 2, pillY + 8.1, 6.2, 900, pillW - 10, '#ffffff');
+        drawLine(c, logoLabel, pillX + pillW / 2, pillY + pillH * 0.69, badgeFont, 900, pillW - 10, '#ffffff');
       }
       c.restore();
       if (outMeta) outMeta.logoRect = { x: pillX, y: pillY, w: pillW, h: pillH };
@@ -5462,17 +5463,32 @@ export default function PopMakerModal({
                       </>
                     )}
 
-                    {promoLogoImgRef.current && (
+                    {promoLogoMode !== 'none' && (
                       <>
-                        <label htmlFor="pop-logo-scale" style={{ marginTop: '2px', fontSize: '10.5px' }}>
-                          로고 크기: {promoLogoScale}%
-                        </label>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '2px' }}>
+                          <label htmlFor="pop-logo-scale" style={{ margin: 0, fontSize: '10.5px' }}>
+                            로고 크기: {promoLogoScale}%
+                          </label>
+                          {promoLogoScale !== 100 && (
+                            <button
+                              type="button"
+                              className="pop-btn-ghost"
+                              style={{ padding: '1px 6px', fontSize: '9.5px' }}
+                              onClick={() => {
+                                setPromoLogoScale(100);
+                                persistThemeBg({ promoLogoScale: 100 });
+                              }}
+                            >
+                              100%
+                            </button>
+                          )}
+                        </div>
                         <input
                           id="pop-logo-scale"
                           type="range"
-                          min={70}
-                          max={135}
-                          step={5}
+                          min={50}
+                          max={300}
+                          step={10}
                           value={promoLogoScale}
                           onChange={(e) => {
                             const nextScale = Number(e.target.value);
@@ -5481,15 +5497,18 @@ export default function PopMakerModal({
                           }}
                           style={{ width: '100%', padding: 0, cursor: 'pointer' }}
                         />
-                        <label className="pop-care-check" style={{ marginTop: '2px', fontSize: '10.5px', padding: '4px 8px' }}>
-                          <input
-                            type="checkbox"
-                            checked={promoLogoCutout}
-                            onChange={(e) => handleTogglePromoLogoCutout(e.target.checked)}
-                          />
-                          <span>로고 배경 투명 누끼</span>
-                        </label>
                       </>
+                    )}
+
+                    {promoLogoImgRef.current && (
+                      <label className="pop-care-check" style={{ marginTop: '2px', fontSize: '10.5px', padding: '4px 8px' }}>
+                        <input
+                          type="checkbox"
+                          checked={promoLogoCutout}
+                          onChange={(e) => handleTogglePromoLogoCutout(e.target.checked)}
+                        />
+                        <span>로고 배경 투명 누끼</span>
+                      </label>
                     )}
 
                     {promoExtractInfo?.recommendedTheme &&
