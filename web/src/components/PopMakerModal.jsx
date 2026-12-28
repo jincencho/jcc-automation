@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.10 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.11 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -313,13 +313,9 @@ const POP_AI_ROOM_STYLES = [
 
 function resolvePopAiEndpoint() {
   if (typeof window === 'undefined') return 'https://jcc-band.vercel.app/api/pop-ai';
-  const { protocol, hostname } = window.location;
-  const isLocal =
-    protocol === 'file:' ||
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname === '';
-  return isLocal ? 'https://jcc-band.vercel.app/api/pop-ai' : '/api/pop-ai';
+  return window.location.hostname === 'jcc-band.vercel.app'
+    ? '/api/pop-ai'
+    : 'https://jcc-band.vercel.app/api/pop-ai';
 }
 
 async function callPopAi(payload) {
@@ -2964,6 +2960,7 @@ export default function PopMakerModal({
     }
   });
   const [aiPwInput, setAiPwInput] = useState('');
+  const [showAiPw, setShowAiPw] = useState(false);
   const aiPwInputRef = useRef(null);
   const [designTheme, setDesignTheme] = useState('classic');
   const [layoutMode, setLayoutMode] = useState('grid');
@@ -4905,18 +4902,30 @@ export default function PopMakerModal({
                     <div className="pop-msg" style={{ marginTop: 0, marginBottom: '6px', color: '#78350f' }}>
                       🎨 AI 맞춤 배경 생성 · 🛋️ AI 쇼룸 인테리어 연출컷은 관리자 비밀번호 입력 후 사용할 수 있습니다.
                     </div>
-                    <form onSubmit={handleUnlockPaidAi} style={{ display: 'flex', gap: '5px' }}>
+                    <form onSubmit={handleUnlockPaidAi} style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
                       <input
                         ref={aiPwInputRef}
-                        type="password"
+                        type={showAiPw ? 'text' : 'password'}
+                        name="pop_ai_unlock_pin"
                         inputMode="numeric"
-                        autoComplete="off"
+                        autoComplete="new-password"
                         placeholder="관리자 비밀번호 입력"
                         value={aiPwInput}
                         disabled={Boolean(aiBusy)}
                         onChange={(e) => setAiPwInput(e.target.value)}
-                        style={{ flex: '1 1 auto', marginTop: 0 }}
+                        style={{ flex: '1 1 0', minWidth: 0, marginTop: 0 }}
                       />
+                      <button
+                        type="button"
+                        className="pop-btn-ghost"
+                        disabled={Boolean(aiBusy)}
+                        onClick={() => setShowAiPw((v) => !v)}
+                        title="비밀번호 보기/숨기기"
+                        aria-label="비밀번호 보기/숨기기"
+                        style={{ flex: '0 0 auto', padding: '6px 8px', fontSize: '12px', lineHeight: 1, marginTop: 0 }}
+                      >
+                        {showAiPw ? '🙈' : '👁️'}
+                      </button>
                       <button
                         type="submit"
                         className="pop-btn-amber"
