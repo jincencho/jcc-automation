@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.16 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.17 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -3816,6 +3816,19 @@ export default function PopMakerModal({
   const [libModalOpen, setLibModalOpen] = useState(false);
   const libModalOpenRef = useRef(false);
   libModalOpenRef.current = libModalOpen;
+  const [previewZoom, setPreviewZoom] = useState(1); // 1 = 기본 보기 (화면 맞춤), 1.25 ~ 3.0 = 확대
+  const [zoomModalOpen, setZoomModalOpen] = useState(false);
+  const zoomModalOpenRef = useRef(false);
+  zoomModalOpenRef.current = zoomModalOpen;
+  const [modalZoom, setModalZoom] = useState('fit'); // 'fit' | 0.5 ~ 4.0
+  const [loupeEnabled, setLoupeEnabled] = useState(true);
+  const [loupeState, setLoupeState] = useState(null); // { left, top } | null
+  const [isPanningZoom, setIsPanningZoom] = useState(false);
+  const zoomStageRef = useRef(null);
+  const zoomCanvasRef = useRef(null);
+  const loupeCanvasRef = useRef(null);
+  const zoomPanRef = useRef(null);
+  const zoomDrawTickRef = useRef(0);
   const [libMsg, setLibMsg] = useState('');
   const [isSyncingLib, setIsSyncingLib] = useState(false);
   const [isSavingPop, setIsSavingPop] = useState(false);
@@ -3850,6 +3863,11 @@ export default function PopMakerModal({
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
+        if (zoomModalOpenRef.current) {
+          setZoomModalOpen(false);
+          setLoupeState(null);
+          return;
+        }
         if (libModalOpenRef.current) {
           setLibModalOpen(false);
           return;
@@ -4041,9 +4059,10 @@ export default function PopMakerModal({
   useEffect(() => {
     const cv = canvasRef.current;
     if (!cv) return;
+    const renderW = previewZoom > 1 ? 2376 : 1188;
     const myTick = ++drawTickRef.current;
     const meta = { logoRect: null };
-    drawPopCanvas(cv, 1188, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current, meta);
+    drawPopCanvas(cv, renderW, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current, meta);
     logoDrawRectRef.current = meta.logoRect;
 
     const sampleText =
@@ -4061,7 +4080,7 @@ export default function PopMakerModal({
     loadNotoFonts(sampleText).then(() => {
       if (myTick === drawTickRef.current && canvasRef.current) {
         const meta2 = { logoRect: null };
-        drawPopCanvas(canvasRef.current, 1188, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current, meta2);
+        drawPopCanvas(canvasRef.current, renderW, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current, meta2);
         logoDrawRectRef.current = meta2.logoRect;
       }
     });
@@ -4102,8 +4121,191 @@ export default function PopMakerModal({
     promoLogoOffsetY,
     promoLogoTick,
     themeBgTick,
+    imgTick,
+    previewZoom
+  ]);
+
+  // 고화질 돋보기 팝업 캔버스 렌더링 (2376px 초선명 A3)
+  useEffect(() => {
+    if (!zoomModalOpen) return;
+    const cv = zoomCanvasRef.current;
+    if (!cv) return;
+    const myTick = ++zoomDrawTickRef.current;
+    drawPopCanvas(cv, 2376, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current);
+
+    const sampleText =
+      JSON.stringify([
+        monthly,
+        STORE,
+        items.map((i) => i.name),
+        pkgName,
+        pkgCond,
+        subCond,
+        subCardTarget,
+        subCareText
+      ]) +
+      '촬영금지이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전이용료실적통합실부담총유의사항법적고지매장전산최종계약서기준';
+    loadNotoFonts(sampleText).then(() => {
+      if (myTick === zoomDrawTickRef.current && zoomCanvasRef.current) {
+        drawPopCanvas(zoomCanvasRef.current, 2376, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current);
+      }
+    });
+  }, [
+    zoomModalOpen,
+    monthly,
+    count,
+    items,
+    pkgName,
+    pkgPrice,
+    pkgCash,
+    pkgCond,
+    subPkgFee,
+    subPkgMonths,
+    subCardDisc,
+    subCardTarget,
+    mixPriceMode,
+    subIncludeCare,
+    subCareText,
+    subCash,
+    subCond,
+    designTheme,
+    layoutMode,
+    headlineStyle,
+    badgeSticker,
+    showNoPhoto,
+    autoCutout,
+    themePreset,
+    useBgPaletteTint,
+    themeBgStyle,
+    themeBgBlur,
+    themeBgDim,
+    themeBgFit,
+    themePalette,
+    promoLogoMode,
+    promoLogoCutout,
+    promoLogoScale,
+    promoLogoOffsetX,
+    promoLogoOffsetY,
+    promoLogoTick,
+    themeBgTick,
     imgTick
   ]);
+
+  const openZoomModal = () => {
+    setModalZoom('fit');
+    setLoupeEnabled(true);
+    setLoupeState(null);
+    setIsPanningZoom(false);
+    zoomPanRef.current = null;
+    setZoomModalOpen(true);
+  };
+
+  const handleZoomCanvasMouseMove = (e) => {
+    if (zoomPanRef.current && zoomStageRef.current) {
+      zoomStageRef.current.scrollLeft = zoomPanRef.current.scrollLeft - (e.clientX - zoomPanRef.current.startX);
+      zoomStageRef.current.scrollTop = zoomPanRef.current.scrollTop - (e.clientY - zoomPanRef.current.startY);
+      return;
+    }
+    if (!loupeEnabled || !zoomCanvasRef.current || !loupeCanvasRef.current) {
+      if (loupeState) setLoupeState(null);
+      return;
+    }
+    const srcCv = zoomCanvasRef.current;
+    const rect = srcCv.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+      if (loupeState) setLoupeState(null);
+      return;
+    }
+
+    const loupeSize = 224;
+    const zoomFactor = 2.8;
+    const srcScaleX = srcCv.width / rect.width;
+    const srcScaleY = srcCv.height / rect.height;
+    const srcX = (e.clientX - rect.left) * srcScaleX;
+    const srcY = (e.clientY - rect.top) * srcScaleY;
+    const sampleW = (loupeSize / zoomFactor) * srcScaleX;
+    const sampleH = (loupeSize / zoomFactor) * srcScaleY;
+
+    const lCtx = loupeCanvasRef.current.getContext('2d');
+    if (lCtx) {
+      lCtx.save();
+      lCtx.fillStyle = '#0b1438';
+      lCtx.fillRect(0, 0, loupeSize, loupeSize);
+
+      const reqSx = srcX - sampleW / 2;
+      const reqSy = srcY - sampleH / 2;
+      const sx = Math.max(0, reqSx);
+      const sy = Math.max(0, reqSy);
+      const ex = Math.min(srcCv.width, reqSx + sampleW);
+      const ey = Math.min(srcCv.height, reqSy + sampleH);
+      const sw = ex - sx;
+      const sh = ey - sy;
+      if (sw > 0 && sh > 0) {
+        const dx = ((sx - reqSx) / sampleW) * loupeSize;
+        const dy = ((sy - reqSy) / sampleH) * loupeSize;
+        const dw = (sw / sampleW) * loupeSize;
+        const dh = (sh / sampleH) * loupeSize;
+        lCtx.drawImage(srcCv, sx, sy, sw, sh, dx, dy, dw, dh);
+      }
+
+      // 미세 십자 가이드
+      const mid = loupeSize / 2;
+      lCtx.strokeStyle = 'rgba(227, 194, 122, 0.7)';
+      lCtx.lineWidth = 1;
+      lCtx.beginPath();
+      lCtx.moveTo(mid - 10, mid);
+      lCtx.lineTo(mid + 10, mid);
+      lCtx.moveTo(mid, mid - 10);
+      lCtx.lineTo(mid, mid + 10);
+      lCtx.stroke();
+
+      // 하단 배율 태그
+      lCtx.fillStyle = 'rgba(11, 20, 56, 0.86)';
+      drawBox(lCtx, mid - 24, loupeSize - 24, 48, 17, 8.5);
+      lCtx.fill();
+      lCtx.fillStyle = '#f0d9a8';
+      lCtx.font = `900 10.5px ${FONT_STACK}`;
+      lCtx.textAlign = 'center';
+      lCtx.textBaseline = 'middle';
+      lCtx.fillText(`${zoomFactor.toFixed(1)}×`, mid, loupeSize - 15.5);
+      lCtx.restore();
+    }
+
+    const half = loupeSize / 2;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+    const left = clamp(e.clientX - half, 8, Math.max(8, vw - loupeSize - 8));
+    const top = clamp(e.clientY - half, 8, Math.max(8, vh - loupeSize - 8));
+    setLoupeState({ left, top });
+  };
+
+  const handleZoomStageMouseDown = (e) => {
+    if (e.button !== 0 || modalZoom === 'fit' || !zoomStageRef.current) return;
+    e.preventDefault();
+    zoomPanRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      scrollLeft: zoomStageRef.current.scrollLeft,
+      scrollTop: zoomStageRef.current.scrollTop
+    };
+    setIsPanningZoom(true);
+    setLoupeState(null);
+  };
+
+  const handleZoomStageMouseUp = () => {
+    if (!zoomPanRef.current) return;
+    zoomPanRef.current = null;
+    setIsPanningZoom(false);
+  };
+
+  const handleZoomStageWheel = (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const cur = modalZoom === 'fit' ? 1 : Number(modalZoom);
+    const step = e.deltaY < 0 ? 0.25 : -0.25;
+    setModalZoom(clamp(+(cur + step).toFixed(2), 0.5, 4.0));
+  };
 
   const recallByModel = useCallback(
     async (idx, modelVal) => {
@@ -6896,16 +7098,65 @@ export default function PopMakerModal({
         </aside>
 
         <main className="pop-main">
-          <canvas
-            ref={canvasRef}
-            className="pop-canvas"
-            aria-label="A3 POP 미리보기"
-            style={{ cursor: isDraggingLogo ? 'grabbing' : isHoveringLogo ? 'grab' : 'default' }}
-            onMouseDown={handleCanvasMouseDown}
-            onMouseMove={handleCanvasMouseMove}
-            onMouseUp={handleCanvasMouseUp}
-            onMouseLeave={handleCanvasMouseUp}
-          />
+          <div className="pop-preview-bar" role="toolbar" aria-label="POP 미리보기 확대 도구">
+            <button
+              type="button"
+              className={`pop-preview-btn${previewZoom === 1 ? ' active' : ''}`}
+              onClick={() => setPreviewZoom(1)}
+              title="화면에 맞게 기본 크기로 보기"
+            >
+              🖼️ 기본 보기
+            </button>
+            <button
+              type="button"
+              className="pop-preview-btn"
+              disabled={previewZoom <= 1}
+              onClick={() => setPreviewZoom((z) => Math.max(1, +(z - 0.25).toFixed(2)))}
+              title="축소"
+              aria-label="축소"
+            >
+              ➖
+            </button>
+            <span className="pop-preview-zoom-val">
+              {previewZoom === 1 ? '기본 맞춤' : `${Math.round(previewZoom * 100)}%`}
+            </span>
+            <button
+              type="button"
+              className="pop-preview-btn"
+              disabled={previewZoom >= 3}
+              onClick={() => setPreviewZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))}
+              title="확대"
+              aria-label="확대"
+            >
+              ➕
+            </button>
+            <button
+              type="button"
+              className="pop-preview-btn primary"
+              onClick={openZoomModal}
+              title="고화질 돋보기 팝업으로 디테일 검수"
+            >
+              🔍 돋보기 팝업
+            </button>
+          </div>
+          <div className={`pop-canvas-stage${previewZoom > 1 ? ' zoomed' : ''}`}>
+            <canvas
+              ref={canvasRef}
+              className={`pop-canvas${previewZoom > 1 ? ' zoomed' : ''}`}
+              aria-label="A3 POP 미리보기"
+              style={{
+                width: previewZoom > 1 ? `${Math.round(previewZoom * 520)}px` : undefined,
+                cursor: isDraggingLogo ? 'grabbing' : isHoveringLogo ? 'grab' : 'zoom-in'
+              }}
+              onMouseDown={handleCanvasMouseDown}
+              onMouseMove={handleCanvasMouseMove}
+              onMouseUp={handleCanvasMouseUp}
+              onMouseLeave={handleCanvasMouseUp}
+              onDoubleClick={() => {
+                if (!isHoveringLogo) openZoomModal();
+              }}
+            />
+          </div>
         </main>
       </div>
 
@@ -7146,6 +7397,132 @@ export default function PopMakerModal({
                   })}
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {zoomModalOpen && (
+        <div
+          className="pop-zoom-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="POP 고화질 돋보기 검수"
+          onClick={() => {
+            setZoomModalOpen(false);
+            setLoupeState(null);
+          }}
+        >
+          <div className="pop-zoom-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="pop-zoom-header">
+              <div className="pop-zoom-title">🔍 POP 고화질 돋보기 검수 (2376px)</div>
+              <div className="pop-zoom-controls">
+                <button
+                  type="button"
+                  className={`pop-zoom-btn${modalZoom === 'fit' ? ' active' : ''}`}
+                  onClick={() => setModalZoom('fit')}
+                >
+                  🖼️ 기본 보기
+                </button>
+                {[1, 1.5, 2, 3].map((z) => (
+                  <button
+                    key={z}
+                    type="button"
+                    className={`pop-zoom-btn${modalZoom === z ? ' active' : ''}`}
+                    onClick={() => setModalZoom(z)}
+                  >
+                    {Math.round(z * 100)}%
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="pop-zoom-btn"
+                  disabled={modalZoom !== 'fit' && modalZoom <= 0.5}
+                  onClick={() => {
+                    const cur = modalZoom === 'fit' ? 1 : Number(modalZoom);
+                    setModalZoom(clamp(+(cur - 0.25).toFixed(2), 0.5, 4.0));
+                  }}
+                  title="축소"
+                >
+                  ➖
+                </button>
+                <button
+                  type="button"
+                  className="pop-zoom-btn"
+                  disabled={modalZoom !== 'fit' && modalZoom >= 4}
+                  onClick={() => {
+                    const cur = modalZoom === 'fit' ? 1 : Number(modalZoom);
+                    setModalZoom(clamp(+(cur + 0.25).toFixed(2), 0.5, 4.0));
+                  }}
+                  title="확대"
+                >
+                  ➕
+                </button>
+                <button
+                  type="button"
+                  className={`pop-zoom-btn${loupeEnabled ? ' loupe-on' : ''}`}
+                  onClick={() => {
+                    setLoupeEnabled((v) => !v);
+                    setLoupeState(null);
+                  }}
+                >
+                  {loupeEnabled ? '🔎 돋보기 렌즈 ON' : '🔎 돋보기 렌즈 OFF'}
+                </button>
+                <button
+                  type="button"
+                  className="pop-maker-close-btn"
+                  onClick={() => {
+                    setZoomModalOpen(false);
+                    setLoupeState(null);
+                  }}
+                >
+                  ✕ 닫기
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={zoomStageRef}
+              className={`pop-zoom-stage${modalZoom !== 'fit' ? ' zoomed' : ''}`}
+              onMouseDown={handleZoomStageMouseDown}
+              onMouseMove={handleZoomCanvasMouseMove}
+              onMouseUp={handleZoomStageMouseUp}
+              onMouseLeave={() => {
+                handleZoomStageMouseUp();
+                setLoupeState(null);
+              }}
+              onWheel={handleZoomStageWheel}
+            >
+              <canvas
+                ref={zoomCanvasRef}
+                className={`pop-zoom-canvas${modalZoom === 'fit' ? ' fit' : ''}`}
+                aria-label="고화질 POP 확대 미리보기"
+                style={{
+                  width: modalZoom === 'fit' ? undefined : `${Math.round(Number(modalZoom) * 680)}px`,
+                  cursor: isPanningZoom
+                    ? 'grabbing'
+                    : loupeEnabled
+                      ? 'none'
+                      : modalZoom !== 'fit'
+                        ? 'grab'
+                        : 'default'
+                }}
+              />
+            </div>
+
+            <div
+              className="pop-zoom-loupe"
+              style={{
+                display: loupeEnabled && loupeState && !isPanningZoom ? 'block' : 'none',
+                left: loupeState ? `${loupeState.left}px` : '0px',
+                top: loupeState ? `${loupeState.top}px` : '0px'
+              }}
+            >
+              <canvas ref={loupeCanvasRef} width={224} height={224} />
+            </div>
+
+            <div className="pop-zoom-footer">
+              마우스를 움직여 2.8배 원형 돋보기로 글자·로고·누끼 디테일을 확인하세요 · 확대 상태에서 드래그 이동 · Ctrl+휠 미세 확대/축소 · ESC 닫기
             </div>
           </div>
         </div>
