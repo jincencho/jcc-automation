@@ -581,6 +581,62 @@ function getImageAspectProfiles(images, count, autoCutout = true) {
   return out;
 }
 
+function computePriceHierarchyScaleFactors(layoutMode, items, images, count, autoCutout = true) {
+  const n = Math.min(MAX_POP_ITEMS, Math.max(1, Number(count) || 1));
+  const scales = Array(n).fill(1);
+  if (n < 2 || layoutMode === 'list') return scales;
+
+  const slots = getLayoutSlotBoxes(layoutMode, n, items);
+  const profiles = getImageAspectProfiles(images, n, autoCutout);
+  const prices = (Array.isArray(items) ? items : []).slice(0, n).map((it) => num(it?.was));
+
+  let topIdx = -1;
+  let topPrice = 0;
+  for (let i = 0; i < n; i += 1) {
+    if (prices[i] > topPrice && profiles[i]?.aspect > 0) {
+      topPrice = prices[i];
+      topIdx = i;
+    }
+  }
+  if (topIdx < 0 || topPrice <= 0) return scales;
+
+  const naturalFit = (i) => {
+    const sl = slots[i];
+    const asp = profiles[i]?.aspect || 1;
+    const k = Math.min(sl.w / asp, sl.h);
+    return { dw: asp * k, dh: k, area: asp * k * k };
+  };
+
+  const mainFit = naturalFit(topIdx);
+  const effectiveMainH = Math.max(mainFit.dh, slots[topIdx].h * 0.45);
+
+  for (let i = 0; i < n; i += 1) {
+    if (i === topIdx || !profiles[i]?.aspect || prices[i] <= 0 || prices[i] >= topPrice * 0.98) continue;
+    const ratio = prices[i] / topPrice;
+    const fit = naturalFit(i);
+
+    let maxAreaRatio;
+    if (ratio <= 0.25) maxAreaRatio = 0.72;
+    else if (ratio < 0.75) maxAreaRatio = 0.72 + ((ratio - 0.25) / 0.50) * 0.22;
+    else maxAreaRatio = 0.96;
+
+    let scale = 1;
+    const maxArea = mainFit.area * maxAreaRatio;
+    if (fit.area > maxArea) {
+      scale = Math.min(scale, Math.sqrt(maxArea / fit.area));
+    }
+    if (ratio < 0.75) {
+      const maxHeightRatio = ratio <= 0.25 ? 1.30 : 1.30 + ((ratio - 0.25) / 0.50) * 0.25;
+      const maxH = effectiveMainH * maxHeightRatio;
+      if (fit.dh > maxH) {
+        scale = Math.min(scale, maxH / fit.dh);
+      }
+    }
+    scales[i] = clamp(scale, 0.52, 1.0);
+  }
+  return scales;
+}
+
 function evaluateLayoutVisualFit(layoutMode, items, count, profiles) {
   const slots = getLayoutSlotBoxes(layoutMode, count, items);
   let fillSum = 0;
@@ -1708,7 +1764,8 @@ function drawPicture(c, img, x, y, w, h, autoCutout = false, withCutoutShadow = 
   const sh = src.naturalHeight || src.height || img.naturalHeight;
   const scalePct = clamp(Number(imgTune?.scalePct) || 100, 75, 135);
   const offsetY = clamp(Number(imgTune?.offsetY) || 0, -15, 15);
-  const k = Math.min(w / sw, h / sh) * (scalePct / 100);
+  const autoFactor = clamp(Number(imgTune?.autoFactor) || 1, 0.5, 1);
+  const k = Math.min(w / sw, h / sh) * autoFactor * (scalePct / 100);
   const dw = sw * k;
   const dh = sh * k;
   const drawX = x + (w - dw) / 2;
@@ -2094,7 +2151,12 @@ function drawItemTextsFit(c, it, cx, boxY, boxH, w, maxK = 1.0, isSubPkg = false
 
 function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isSubPkg, autoCutout = true) {
   const n = Math.min(MAX_POP_ITEMS, Math.max(1, count));
-  const tuneOf = (it) => ({ scalePct: it?.imgScale, offsetY: it?.imgOffsetY });
+  const autoScaleFactors = computePriceHierarchyScaleFactors(layoutMode, items, images, n, autoCutout);
+  const tuneOf = (it, idx) => ({
+    scalePct: it?.imgScale,
+    offsetY: it?.imgOffsetY,
+    autoFactor: autoScaleFactors[idx] ?? 1
+  });
   const X = 16;
   const W = 265;
   const top = 93;
@@ -2136,7 +2198,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       drawBadgePill(c, '★ FOCUS', X + 4, top + 3.5, 29, 7.6, heroBg, heroFg);
       if (it0.sub) drawBadgePill(c, '구독', X + mW - 21, top + 3.5, 17, 7.6, subBadgeBg, '#fff');
       const mTextH = 38;
-      drawPicture(c, images[0], X + 6, top + 12.5, mW - 12, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0));
+      drawPicture(c, images[0], X + 6, top + 12.5, mW - 12, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0, 0));
       drawItemTextsFit(c, it0, X + mW / 2, top + H - mTextH - 2, mTextH, mW - 12, 1.08, isSubPkg, 'center', darkCard, themeId);
 
       // 우측 스태거드 서브 카드 (172..281, h=122)
@@ -2154,7 +2216,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const sTopPad = it1.sub ? 12.5 : 5;
       if (it1.sub) drawBadgePill(c, '구독', sX + 4, sY + 3.5, 17, 7.2, subBadgeBg, '#fff');
       const sTextH = 33;
-      drawPicture(c, images[1], sX + 5, sY + sTopPad, sW - 10, sH - sTextH - sTopPad - 3, autoCutout, autoCutout, false, tuneOf(it1));
+      drawPicture(c, images[1], sX + 5, sY + sTopPad, sW - 10, sH - sTextH - sTopPad - 3, autoCutout, autoCutout, false, tuneOf(it1, 1));
       drawItemTextsFit(c, it1, sX + sW / 2, sY + sH - sTextH - 2, sTextH, sW - 10, 0.9, isSubPkg, 'center', darkCard, themeId);
       return;
     }
@@ -2181,7 +2243,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
         const sTopPad = it.sub ? 12 : 5;
         if (it.sub) drawBadgePill(c, '구독', x + 3.5, sY + 3.5, 16, 6.8, subBadgeBg, '#fff');
         const sTextH = 31;
-        drawPicture(c, images[idx], x + 4, sY + sTopPad, sideW - 8, sH - sTextH - sTopPad - 3, autoCutout, autoCutout, false, tuneOf(it));
+        drawPicture(c, images[idx], x + 4, sY + sTopPad, sideW - 8, sH - sTextH - sTopPad - 3, autoCutout, autoCutout, false, tuneOf(it, idx));
         drawItemTextsFit(c, it, x + sideW / 2, sY + sH - sTextH - 2, sTextH, sideW - 7, 0.74, isSubPkg, 'center', darkCard, themeId);
       });
 
@@ -2199,7 +2261,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       drawBadgePill(c, '★ FOCUS', centerX + 4, top + 3.5, 28, 7.6, heroBg, heroFg);
       if (it0.sub) drawBadgePill(c, '구독', centerX + centerW - 20, top + 3.5, 16, 7.6, subBadgeBg, '#fff');
       const mTextH = 36;
-      drawPicture(c, images[0], centerX + 5, top + 12.5, centerW - 10, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0));
+      drawPicture(c, images[0], centerX + 5, top + 12.5, centerW - 10, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0, 0));
       drawItemTextsFit(c, it0, centerX + centerW / 2, top + H - mTextH - 2, mTextH, centerW - 10, 0.96, isSubPkg, 'center', darkCard, themeId);
       return;
     }
@@ -2223,7 +2285,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
         const sTopPad = it.sub ? 10.5 : 3.5;
         if (it.sub) drawBadgePill(c, '구독', x + 3, y + 2.8, 14.5, 6.0, subBadgeBg, '#fff');
         const sTextH = 26;
-        drawPicture(c, images[idx], x + 3.5, y + sTopPad, sideW - 7, sH - sTextH - sTopPad - 2.5, autoCutout, autoCutout, false, tuneOf(it));
+        drawPicture(c, images[idx], x + 3.5, y + sTopPad, sideW - 7, sH - sTextH - sTopPad - 2.5, autoCutout, autoCutout, false, tuneOf(it, idx));
         drawItemTextsFit(c, it, x + sideW / 2, y + sH - sTextH - 1.5, sTextH, sideW - 6, 0.60, isSubPkg, 'center', darkCard, themeId);
       });
 
@@ -2241,7 +2303,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       drawBadgePill(c, '★ FOCUS', centerX + 4, top + 3.5, 28, 7.4, heroBg, heroFg);
       if (it0.sub) drawBadgePill(c, '구독', centerX + centerW - 20, top + 3.5, 16, 7.4, subBadgeBg, '#fff');
       const mTextH = 36;
-      drawPicture(c, images[0], centerX + 5, top + 12.5, centerW - 10, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0));
+      drawPicture(c, images[0], centerX + 5, top + 12.5, centerW - 10, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0, 0));
       drawItemTextsFit(c, it0, centerX + centerW / 2, top + H - mTextH - 2, mTextH, centerW - 10, 0.90, isSubPkg, 'center', darkCard, themeId);
       return;
     }
@@ -2262,7 +2324,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     drawBadgePill(c, '★ FOCUS', X + 4, top + 3.5, 28, 7.6, heroBg, heroFg);
     if (it0.sub) drawBadgePill(c, '구독', X + mW - 20, top + 3.5, 16, 7.6, subBadgeBg, '#fff');
     const mTextH = 36;
-    drawPicture(c, images[0], X + 5, top + 12.5, mW - 10, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0));
+    drawPicture(c, images[0], X + 5, top + 12.5, mW - 10, H - mTextH - 16, autoCutout, autoCutout, false, tuneOf(it0, 0));
     drawItemTextsFit(c, it0, X + mW / 2, top + H - mTextH - 2, mTextH, mW - 10, 0.96, isSubPkg, 'center', darkCard, themeId);
 
     const rX = X + mW + G; // 146
@@ -2272,7 +2334,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     const it1 = items[1];
     drawProductCardShell(c, rX, top, rW, topH, themeId, gold, false, autoCutout);
     const picW1 = rW * 0.44;
-    drawPicture(c, images[1], rX + 4, top + 4, picW1 - 4, topH - 8, autoCutout, autoCutout, false, tuneOf(it1));
+    drawPicture(c, images[1], rX + 4, top + 4, picW1 - 4, topH - 8, autoCutout, autoCutout, false, tuneOf(it1, 1));
     const tx1X = rX + picW1 + 2;
     const tx1W = rW - picW1 - 6;
     if (it1.sub) {
@@ -2293,7 +2355,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const bTopPad = it.sub ? 11 : 3.5;
       if (it.sub) drawBadgePill(c, '구독', bx + 3, botY + 3, 14.5, 6.2, subBadgeBg, '#fff');
       const bTextH = 27;
-      drawPicture(c, images[idx], bx + 3.5, botY + bTopPad, bW - 7, botH - bTextH - bTopPad - 2.5, autoCutout, autoCutout, false, tuneOf(it));
+      drawPicture(c, images[idx], bx + 3.5, botY + bTopPad, bW - 7, botH - bTextH - bTopPad - 2.5, autoCutout, autoCutout, false, tuneOf(it, idx));
       drawItemTextsFit(c, it, bx + bW / 2, botY + botH - bTextH - 1.5, bTextH, bW - 6, 0.62, isSubPkg, 'center', darkCard, themeId);
     });
     return;
@@ -2357,13 +2419,13 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
               c.shadowColor = isDarkStage ? 'rgba(0,0,0,0.45)' : 'rgba(23,26,38,0.18)';
               c.shadowBlur = 5;
               c.shadowOffsetY = 2;
-              drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it));
+              drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it, itemIdx));
               c.shadowColor = 'transparent';
             } else {
               c.fillStyle = 'rgba(255,255,255,0.94)';
               drawBox(c, frameX, frameY, picW, picH, 4);
               c.fill();
-              drawPicture(c, img, frameX + 2, frameY + 2, picW - 4, picH - 4, false, false, false, tuneOf(it));
+              drawPicture(c, img, frameX + 2, frameY + 2, picW - 4, picH - 4, false, false, false, tuneOf(it, itemIdx));
             }
           } else {
             c.strokeStyle = hexToRgba(gold, 0.48);
@@ -2464,7 +2526,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
           c.shadowColor = isDarkStage ? 'rgba(0,0,0,0.48)' : 'rgba(23,26,38,0.18)';
           c.shadowBlur = 7;
           c.shadowOffsetY = 3;
-          drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it));
+          drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it, i));
           c.shadowColor = 'transparent';
         } else {
           c.fillStyle = 'rgba(255,255,255,0.94)';
@@ -2474,7 +2536,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
           drawBox(c, frameX, frameY, picW, picH, 5);
           c.fill();
           c.shadowColor = 'transparent';
-          drawPicture(c, img, frameX + 2.5, frameY + 2.5, picW - 5, picH - 5, false, false, false, tuneOf(it));
+          drawPicture(c, img, frameX + 2.5, frameY + 2.5, picW - 5, picH - 5, false, false, false, tuneOf(it, i));
         }
       } else {
         c.strokeStyle = hexToRgba(gold, 0.48);
@@ -2527,7 +2589,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       drawProductCardShell(c, X, y, W, rowH, themeId, gold, i === 0, autoCutout);
 
       const imgBoxW = n === 5 ? Math.min(54, rowH * 1.45) : Math.min(n === 1 ? 105 : 68, rowH * 1.15);
-      drawPicture(c, images[i], X + 6, y + (n === 5 ? 2.5 : 4), imgBoxW, rowH - (n === 5 ? 5 : 8), autoCutout, autoCutout, false, tuneOf(it));
+      drawPicture(c, images[i], X + 6, y + (n === 5 ? 2.5 : 4), imgBoxW, rowH - (n === 5 ? 5 : 8), autoCutout, autoCutout, false, tuneOf(it, i));
 
       const idxColor = themeId === 'sale' ? '#dc2626' : themeId === 'tech' ? '#0284c7' : themeId === 'minimal' ? '#1428a0' : '#0b1438';
       const badgeY = y + (n === 5 ? 2.2 : n === 4 ? 3.5 : 6);
@@ -2746,14 +2808,14 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
             c.shadowColor = isDarkStage ? 'rgba(0,0,0,0.46)' : 'rgba(23,26,38,0.18)';
             c.shadowBlur = slot.isHero ? 7.5 : 4.5;
             c.shadowOffsetY = slot.isHero ? 2.5 : 2;
-            drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it));
+            drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it, slot.idx));
             c.restore();
           } else {
             c.save();
             c.fillStyle = 'rgba(255,255,255,0.95)';
             drawBox(c, frameX, frameY, picW, picH, 4);
             c.fill();
-            drawPicture(c, img, frameX + 2, frameY + 2, picW - 4, picH - 4, false, false, false, tuneOf(it));
+            drawPicture(c, img, frameX + 2, frameY + 2, picW - 4, picH - 4, false, false, false, tuneOf(it, slot.idx));
             c.restore();
           }
         } else {
@@ -3016,7 +3078,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
           c.shadowColor = isDarkStage ? 'rgba(0,0,0,0.48)' : 'rgba(23,26,38,0.20)';
           c.shadowBlur = isHero ? 8 : 5;
           c.shadowOffsetY = isHero ? 3 : 2;
-          drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it));
+          drawPicture(c, img, frameX, frameY, picW, picH, true, false, true, tuneOf(it, i));
           c.restore();
         } else {
           c.save();
@@ -3030,7 +3092,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
           c.strokeStyle = hexToRgba(gold, isHero ? 0.65 : 0.38);
           c.lineWidth = isHero ? 0.6 : 0.4;
           c.stroke();
-          drawPicture(c, img, frameX + 2.2, frameY + 2.2, picW - 4.4, picH - 4.4, false, false, false, tuneOf(it));
+          drawPicture(c, img, frameX + 2.2, frameY + 2.2, picW - 4.4, picH - 4.4, false, false, false, tuneOf(it, i));
           c.restore();
         }
       } else {
@@ -3115,7 +3177,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       drawBadgePill(c, '★ MAIN 추천', X + 4, top + 3.5, 34, 7.4, heroBg, heroFg);
       if (h0.sub) drawBadgePill(c, '구독', X + heroW - 21, top + 3.5, 17, 7.4, subBadgeBg, '#fff');
       const h0TextH = 38;
-      drawPicture(c, images[0], X + 5, top + 12.5, heroW - 10, H - h0TextH - 16, autoCutout, autoCutout, false, tuneOf(h0));
+      drawPicture(c, images[0], X + 5, top + 12.5, heroW - 10, H - h0TextH - 16, autoCutout, autoCutout, false, tuneOf(h0, 0));
       drawItemTextsFit(c, h0, X + heroW / 2, top + H - h0TextH - 2, h0TextH, heroW - 10, 1.0, isSubPkg, 'center', darkCard, themeId);
 
       const subX = X + heroW + G; // 138
@@ -3132,7 +3194,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
         const topPad = it.sub ? 10.5 : 3.5;
         if (it.sub) drawBadgePill(c, '구독', cx + 3, cy + 2.8, 14.5, 5.8, subBadgeBg, '#fff');
         const tH = 26.5;
-        drawPicture(c, images[idx], cx + 3.5, cy + topPad, cw - 7, ch - tH - topPad - 2.5, autoCutout, autoCutout, false, tuneOf(it));
+        drawPicture(c, images[idx], cx + 3.5, cy + topPad, cw - 7, ch - tH - topPad - 2.5, autoCutout, autoCutout, false, tuneOf(it, idx));
         drawItemTextsFit(c, it, cx + cw / 2, cy + ch - tH - 1.5, tH, cw - 6, 0.58, isSubPkg, 'center', darkCard, themeId);
       });
       return;
@@ -3149,7 +3211,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     drawBadgePill(c, '★ MAIN 추천', X + 4, top + 3.5, 34, 7.6, heroBg, heroFg);
     if (h0.sub) drawBadgePill(c, '구독', X + heroW - 21, top + 3.5, 17, 7.6, subBadgeBg, '#fff');
     const h0TextH = 38;
-    drawPicture(c, images[0], X + 6, top + 12.5, heroW - 12, H - h0TextH - 16, autoCutout, autoCutout, false, tuneOf(h0));
+    drawPicture(c, images[0], X + 6, top + 12.5, heroW - 12, H - h0TextH - 16, autoCutout, autoCutout, false, tuneOf(h0, 0));
     drawItemTextsFit(c, h0, X + heroW / 2, top + H - h0TextH - 2, h0TextH, heroW - 12, 1.08, isSubPkg, 'center', darkCard, themeId);
 
     items.slice(1, n).forEach((it, idx) => {
@@ -3160,11 +3222,11 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
         const topPad = it.sub ? 12.5 : 5;
         if (it.sub) drawBadgePill(c, '구독', subX + 4, sy + 3.5, 17, 7.2, subBadgeBg, '#fff');
         const tH = 35;
-        drawPicture(c, images[i], subX + 5, sy + topPad, subW - 10, subH - tH - topPad - 3, autoCutout, autoCutout, false, tuneOf(it));
+        drawPicture(c, images[i], subX + 5, sy + topPad, subW - 10, subH - tH - topPad - 3, autoCutout, autoCutout, false, tuneOf(it, i));
         drawItemTextsFit(c, it, subX + subW / 2, sy + subH - tH - 2, tH, subW - 10, 0.94, isSubPkg, 'center', darkCard, themeId);
       } else {
         const picW = subW * 0.42;
-        drawPicture(c, images[i], subX + 4, sy + 4, picW - 4, subH - 8, autoCutout, autoCutout, false, tuneOf(it));
+        drawPicture(c, images[i], subX + 4, sy + 4, picW - 4, subH - 8, autoCutout, autoCutout, false, tuneOf(it, i));
         const txtX = subX + picW + 2;
         const txtW = subW - picW - 6;
         const maxK = subCount === 2 ? 0.8 : 0.66;
@@ -3191,7 +3253,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const y = top;
       const it = items[idx];
       drawProductCardShell(c, x, y, topW, topH, themeId, gold, idx === 0, autoCutout);
-      drawPicture(c, images[idx], x + 4, y + 4, topW * 0.4, topH - 8, autoCutout, autoCutout, false, tuneOf(it));
+      drawPicture(c, images[idx], x + 4, y + 4, topW * 0.4, topH - 8, autoCutout, autoCutout, false, tuneOf(it, idx));
       const txtX = x + topW * 0.43;
       const txtW = topW * 0.54;
       if (it.sub) {
@@ -3211,7 +3273,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       const topPad = it.sub ? 10.5 : 3.5;
       if (it.sub) drawBadgePill(c, '구독', x + 3, botY + 2.8, 14.5, 5.8, subBadgeBg, '#fff');
       const tH = 26.5;
-      drawPicture(c, images[idx], x + 4, botY + topPad, botW - 8, botH - tH - topPad - 2.5, autoCutout, autoCutout, false, tuneOf(it));
+      drawPicture(c, images[idx], x + 4, botY + topPad, botW - 8, botH - tH - topPad - 2.5, autoCutout, autoCutout, false, tuneOf(it, idx));
       drawItemTextsFit(c, it, x + botW / 2, botY + botH - tH - 1.5, tH, botW - 6, 0.64, isSubPkg, 'center', darkCard, themeId);
     });
     return;
@@ -3237,7 +3299,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     }
 
     if (n === 4) {
-      drawPicture(c, images[i], x + 4, y + 4, w * 0.38, h - 8, autoCutout, autoCutout, false, tuneOf(it));
+      drawPicture(c, images[i], x + 4, y + 4, w * 0.38, h - 8, autoCutout, autoCutout, false, tuneOf(it, i));
       const txtX = x + w * 0.41;
       const txtW = w * 0.56;
       if (it.sub) {
@@ -3257,7 +3319,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       }
       const tH = n === 1 ? 40 : n === 2 ? 36 : 33;
       const maxK = n === 1 ? 1.18 : n === 2 ? 1.0 : 0.82;
-      drawPicture(c, images[i], x + 5, y + topPad, w - 10, h - tH - topPad - 3, autoCutout, autoCutout, false, tuneOf(it));
+      drawPicture(c, images[i], x + 5, y + topPad, w - 10, h - tH - topPad - 3, autoCutout, autoCutout, false, tuneOf(it, i));
       drawItemTextsFit(c, it, x + w / 2, y + h - tH - 2, tH, w - 10, maxK, isSubPkg, 'center', darkCard, themeId);
     }
   });
