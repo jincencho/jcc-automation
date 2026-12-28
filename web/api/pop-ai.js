@@ -444,7 +444,9 @@ async function handleExtractPromoAction(ai, body) {
     `3. benefits는 글머리 기호 없이 2~3줄(각 28자 이내)로 핵심만 정리하세요.`,
     `4. month나 period가 이미지에 안 보이면 빈 문자열("")로 반환하세요.`,
     `5. recommendedTheme는 이미지의 전반적인 색감·분위기와 가장 잘 어울리는 classic | luxury | tech | sale | wedding_editorial | minimal 중 하나를 고르세요.`,
-    `6. hasHeavyText는 이미지 내부에 큰 글씨·로고·배너 텍스트가 많아 배경으로 그대로 깔면 POP 글자와 겹쳐 보일지 여부를 true/false로 판단하세요.`
+    `6. hasHeavyText는 이미지 내부에 큰 글씨·로고·배너 텍스트가 많아 배경으로 그대로 깔면 POP 글자와 겹쳐 보일지 여부를 true/false로 판단하세요.`,
+    `7. logoBox는 이미지에서 가장 핵심이 되는 행사/캠페인 그래픽 로고 또는 스타일라이즈드 타이틀 엠블럼 영역의 타이트한 2D 좌표 [ymin, xmin, ymax, xmax] (0~1000 정규화 정수)입니다. 단독으로 작게 있는 기본 SAMSUNG 문구는 제외하고, 행사 로고·타이틀 그래픽이 전혀 없을 때만 [0, 0, 0, 0]을 반환하세요.`,
+    `8. logoBgType은 logoBox 내부 배경 특성을 'light' (밝은 단색), 'dark' (어두운 단색), 'complex' (사진·그라데이션 등 복잡함) 중 하나로 분류하세요.`
   ]
     .filter(Boolean)
     .join('\n');
@@ -482,9 +484,18 @@ async function handleExtractPromoAction(ai, body) {
             hasHeavyText: {
               type: 'boolean',
               description: '배경 이미지 자체에 큰 텍스트가 많이 들어있는지 여부'
+            },
+            logoBox: {
+              type: 'array',
+              items: { type: 'integer' },
+              description: '핵심 행사 로고·타이틀 그래픽의 [ymin, xmin, ymax, xmax] 좌표 (0~1000 정수, 없으면 [0,0,0,0])'
+            },
+            logoBgType: {
+              type: 'string',
+              description: 'light | dark | complex 중 하나'
             }
           },
-          required: ['promoLogo', 'headline', 'subcopy', 'month', 'period', 'benefits', 'notice', 'recommendedTheme', 'hasHeavyText']
+          required: ['promoLogo', 'headline', 'subcopy', 'month', 'period', 'benefits', 'notice', 'recommendedTheme', 'hasHeavyText', 'logoBox', 'logoBgType']
         }
       }
     },
@@ -507,6 +518,21 @@ async function handleExtractPromoAction(ai, body) {
   const rawTheme = String(parsed?.recommendedTheme || '').trim();
   const recommendedTheme = VALID_DESIGN_THEMES.includes(rawTheme) ? rawTheme : 'classic';
   const hasHeavyText = Boolean(parsed?.hasHeavyText);
+  let logoBox = null;
+  if (Array.isArray(parsed?.logoBox) && parsed.logoBox.length === 4) {
+    const nums = parsed.logoBox.map((n) => Math.round(Number(n)));
+    if (nums.every((n) => Number.isFinite(n))) {
+      const ymin = Math.min(1000, Math.max(0, nums[0]));
+      const xmin = Math.min(1000, Math.max(0, nums[1]));
+      const ymax = Math.min(1000, Math.max(0, nums[2]));
+      const xmax = Math.min(1000, Math.max(0, nums[3]));
+      if (ymax - ymin >= 15 && xmax - xmin >= 15) {
+        logoBox = [ymin, xmin, ymax, xmax];
+      }
+    }
+  }
+  const rawBgType = String(parsed?.logoBgType || '').trim();
+  const logoBgType = ['light', 'dark', 'complex'].includes(rawBgType) ? rawBgType : 'light';
 
   return {
     success: true,
@@ -519,6 +545,8 @@ async function handleExtractPromoAction(ai, body) {
     notice,
     recommendedTheme,
     hasHeavyText,
+    logoBox,
+    logoBgType,
     modelUsed
   };
 }
