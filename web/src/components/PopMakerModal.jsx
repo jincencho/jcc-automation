@@ -45,7 +45,7 @@ function serializePopImage(img, maxDim = 900) {
   }
 }
 
-const VERSION = 'v5.11 AI 스튜디오 (2026-12-28)';
+const VERSION = 'v5.12 AI 스튜디오 (2026-12-28)';
 const STORE = {
   name: '삼성스토어 진주',
   footerBrand: '삼성스토어 진주 / 갤러리아 진주',
@@ -1981,6 +1981,213 @@ function drawPanel(c, x, w, p, gold, themeId = 'classic') {
   drawCentered(c, p.cond, cx, y + 94.8, w - 10, 3.8, 600, condColor, 1);
 }
 
+function drawMixedPanel(c, x, w, p, gold, themeId = 'classic') {
+  const y = 241;
+  const h = 100;
+  const cx = x + w / 2;
+
+  const isLuxury = themeId === 'luxury';
+  const isMinimal = themeId === 'minimal';
+  const isWedding = themeId === 'wedding_editorial';
+  const isTech = themeId === 'tech';
+  const isSale = themeId === 'sale';
+
+  const g = c.createLinearGradient(x, y, x + w, y + h);
+  if (isLuxury) {
+    g.addColorStop(0, '#191c28');
+    g.addColorStop(0.55, '#222738');
+    g.addColorStop(1, '#141722');
+  } else if (isMinimal) {
+    g.addColorStop(0, '#0f172a');
+    g.addColorStop(0.55, '#1e293b');
+    g.addColorStop(1, '#0b1220');
+  } else if (isWedding) {
+    g.addColorStop(0, '#fff9f8');
+    g.addColorStop(0.55, '#fbe8e6');
+    g.addColorStop(1, '#f2d0cc');
+  } else if (isTech) {
+    g.addColorStop(0, '#0c1a3a');
+    g.addColorStop(0.55, '#132854');
+    g.addColorStop(1, '#09142e');
+  } else if (isSale) {
+    g.addColorStop(0, '#fffbeb');
+    g.addColorStop(0.55, '#fef08a');
+    g.addColorStop(1, '#facc15');
+  } else {
+    g.addColorStop(0, '#fffdf6');
+    g.addColorStop(0.55, '#fff4d4');
+    g.addColorStop(1, '#f1dba0');
+  }
+
+  c.fillStyle = g;
+  drawBox(c, x, y, w, h, 5);
+  c.fill();
+  c.strokeStyle = isSale ? '#b91c1c' : isTech ? '#38bdf8' : isMinimal ? '#1428a0' : isWedding ? '#e8b3ad' : isLuxury ? '#cbb07c' : gold;
+  c.lineWidth = isSale ? 1.5 : 1.1;
+  c.stroke();
+  c.strokeStyle = isLuxury || isMinimal ? 'rgba(203,176,124,0.32)' : isTech ? 'rgba(56,189,248,0.28)' : 'rgba(255,255,255,0.6)';
+  c.lineWidth = 0.45;
+  drawBox(c, x + 1.2, y + 1.2, w - 2.4, h - 2.4, 4);
+  c.stroke();
+
+  const isDarkPanel = isLuxury || isTech || isMinimal;
+  const topColor = isLuxury ? '#cbb07c' : isMinimal ? '#93c5fd' : isWedding ? '#7a3d5a' : isTech ? '#94a3b8' : isSale ? '#7f1d1d' : '#4a5072';
+  const labelColor = isLuxury ? '#f0d9a8' : isMinimal ? '#e0e7ff' : isWedding ? '#4a1f3d' : isTech ? '#93c5fd' : isSale ? '#b91c1c' : '#10162f';
+  const priceColor = isDarkPanel ? '#ffffff' : isWedding ? '#261124' : isSale ? '#111827' : '#0b1438';
+  const dividerColor = isLuxury ? 'rgba(203,176,124,0.34)' : isMinimal ? 'rgba(147,197,253,0.3)' : isTech ? 'rgba(56,189,248,0.32)' : isSale ? 'rgba(185,28,28,0.28)' : 'rgba(16,22,47,0.16)';
+  const statCardBg = isDarkPanel ? 'rgba(255,255,255,0.07)' : isSale ? 'rgba(255,255,255,0.62)' : isWedding ? 'rgba(107,39,86,0.06)' : 'rgba(16,22,47,0.05)';
+  const statCardBorder = isLuxury ? 'rgba(203,176,124,0.42)' : isMinimal ? 'rgba(96,165,250,0.42)' : isTech ? 'rgba(56,189,248,0.4)' : isSale ? 'rgba(185,28,28,0.34)' : isWedding ? 'rgba(107,39,86,0.24)' : 'rgba(16,22,47,0.16)';
+  const subTopTextColor = isLuxury ? '#f6e4bc' : isMinimal ? '#bfdbfe' : isTech ? '#7dd3fc' : '#b3261e';
+  const statSubColor = isDarkPanel ? '#cbd5e1' : isSale ? '#92400e' : '#334155';
+  const careColor = isLuxury ? '#f0d9a8' : isMinimal ? '#bfdbfe' : isWedding ? '#6b2756' : isTech ? '#7dd3fc' : isSale ? '#991b1b' : '#1428a0';
+  const careBg = isLuxury ? 'rgba(203,176,124,0.13)' : isMinimal ? 'rgba(59,130,246,0.16)' : isWedding ? 'rgba(107,39,86,0.09)' : isTech ? 'rgba(56,189,248,0.13)' : isSale ? 'rgba(185,28,28,0.1)' : 'rgba(20, 40, 160, 0.08)';
+  const careBorder = isLuxury ? 'rgba(203,176,124,0.36)' : isMinimal ? 'rgba(96,165,250,0.38)' : isWedding ? 'rgba(107,39,86,0.26)' : isTech ? 'rgba(56,189,248,0.34)' : isSale ? 'rgba(185,28,28,0.28)' : 'rgba(20, 40, 160, 0.22)';
+  const cashColor = isLuxury ? '#fca5a5' : isMinimal ? '#fda4af' : isTech ? '#f472b6' : '#c4161c';
+  const condColor = isDarkPanel ? '#cbd5e1' : isWedding ? '#5b304c' : isSale ? '#451a03' : '#3c4263';
+  const pillFill = isTech && p.benefitPillColor === '#1b2a6b' ? '#0284c7' : isLuxury && p.benefitPillColor === '#1b2a6b' ? '#b89352' : (p.benefitPillColor || '#c4161c');
+
+  const heroBg = isDarkPanel
+    ? 'rgba(255,255,255,0.10)'
+    : isSale
+      ? 'rgba(255,255,255,0.82)'
+      : isWedding
+        ? 'rgba(255,255,255,0.75)'
+        : 'rgba(255,255,255,0.72)';
+  const heroBorder = isLuxury
+    ? '#e3c27a'
+    : isMinimal
+      ? '#60a5fa'
+      : isTech
+        ? '#38bdf8'
+        : isSale
+          ? '#b91c1c'
+          : isWedding
+            ? '#9d174d'
+            : '#c4161c';
+  const heroBadgeBg = isLuxury ? '#e3c27a' : isMinimal ? '#2563eb' : isTech ? '#38bdf8' : '#c4161c';
+  const heroBadgeFg = isLuxury || isTech ? '#0b1438' : '#ffffff';
+
+  // Zone 1 — 상단 통합 헤더 (좌: 패키지명 / 우: 두 제품 정상가 합계)
+  drawLine(c, p.headerTitle || '', x + 11, y + 12.2, 8.0, 900, p.top ? w - 118 : w - 22, labelColor, 'left');
+  if (p.top) {
+    const topMax = 104;
+    drawLine(c, p.top, x + w - 11, y + 12.2, 7.6, 800, topMax, topColor, 'right');
+    if (p.struck) {
+      setFont(c, 7.6, 800);
+      const tw = Math.min(c.measureText(p.top).width, topMax);
+      c.fillStyle = isDarkPanel ? '#f87171' : '#b3261e';
+      c.fillRect(x + w - 11 - tw, y + 9.5, tw, 0.75);
+    }
+  }
+  c.fillStyle = dividerColor;
+  c.fillRect(x + 9, y + 17.5, w - 18, 0.45);
+
+  // Zone 2 — 중앙 2컬럼 본문 (좌: 총 혜택 + 월 이용료(목표실적) / 우: 캐시백 반영 최종 혜택가 HERO)
+  const lx = x + 9;
+  const lw = 120;
+  const lcx = lx + lw / 2;
+
+  // 좌측 상단 서브카드: 총 혜택 정리
+  c.fillStyle = statCardBg;
+  drawBox(c, lx, y + 21, lw, 24.5, 4);
+  c.fill();
+  c.strokeStyle = statCardBorder;
+  c.lineWidth = 0.55;
+  c.stroke();
+
+  c.fillStyle = pillFill;
+  drawBox(c, lx + 5, y + 25, lw - 10, 10.5, 5.25);
+  c.fill();
+  drawLine(c, p.benefitPill || '', lcx, y + 32.5, 6.8, 900, lw - 16, '#ffffff');
+  if (p.benefitBreakdown) {
+    drawLine(c, p.benefitBreakdown, lcx, y + 42.3, 4.8, 700, lw - 8, statSubColor);
+  }
+
+  // 좌측 하단 서브카드: 월 이용료 (목표실적)
+  c.fillStyle = careBg;
+  drawBox(c, lx, y + 48, lw, 24, 4);
+  c.fill();
+  c.strokeStyle = careBorder;
+  c.lineWidth = 0.55;
+  c.stroke();
+
+  drawLine(c, p.monthlyMain || '', lcx, y + 58.5, 6.9, 900, lw - 8, labelColor);
+  if (p.monthlySub) {
+    drawLine(c, p.monthlySub, lcx, y + 67.8, 4.6, 700, lw - 8, p.hasCard ? subTopTextColor : statSubColor);
+  }
+
+  // 우측 HERO 카드: 캐시백 반영 최종 혜택가
+  const rx = x + 133;
+  const rw = w - 142;
+  const rcx = rx + rw / 2;
+  c.fillStyle = heroBg;
+  drawBox(c, rx, y + 21, rw, 51, 4.5);
+  c.fill();
+  c.strokeStyle = heroBorder;
+  c.lineWidth = 0.95;
+  c.stroke();
+
+  c.fillStyle = heroBadgeBg;
+  drawBox(c, rx + 12, y + 24.5, rw - 24, 9.5, 4.75);
+  c.fill();
+  drawLine(c, p.heroKicker || '통합 최종 혜택가', rcx, y + 31.2, 5.6, 900, rw - 30, heroBadgeFg);
+
+  if (p.heroPrice > 0) {
+    const n = p.heroPrice.toLocaleString('ko-KR');
+    let sz = 23.5;
+    const maxW = rw - 8;
+    const measure = () => {
+      setFont(c, sz, 900);
+      const a = c.measureText(n).width;
+      setFont(c, sz * 0.44, 900);
+      return { a, u: c.measureText('원').width };
+    };
+    let v = measure();
+    const need = v.a + v.u + 1.5;
+    if (need > maxW) {
+      sz *= maxW / need;
+      v = measure();
+    }
+    const left = rcx - (v.a + v.u + 1.5) / 2;
+    c.textAlign = 'left';
+    c.fillStyle = priceColor;
+    setFont(c, sz, 900);
+    c.fillText(n, left, y + 54.8);
+    fontUnitDraw(c, sz, left + v.a + 1.5, y + 54.8);
+  } else {
+    drawLine(c, '금액 입력 필요', rcx, y + 52.5, 9.0, 800, rw - 10, statSubColor);
+  }
+
+  if (p.heroSub1) {
+    drawLine(c, p.heroSub1, rcx, y + 62.6, 4.8, 800, rw - 8, cashColor);
+  }
+  if (p.heroSub2) {
+    drawLine(c, p.heroSub2, rcx, y + 69.0, 4.3, 600, rw - 8, statSubColor);
+  }
+
+  // Zone 3 — 하단 케어/캐시백 바 + 적용 조건
+  const stripParts = [p.care, p.cashStrip].filter(Boolean);
+  if (stripParts.length > 0) {
+    c.fillStyle = careBg;
+    drawBox(c, x + 9, y + 75, w - 18, 11.2, 5.6);
+    c.fill();
+    c.strokeStyle = careBorder;
+    c.lineWidth = 0.45;
+    c.stroke();
+    drawLine(
+      c,
+      stripParts.join('   |   '),
+      cx,
+      y + 82.7,
+      5.5,
+      900,
+      w - 26,
+      p.care ? careColor : cashColor
+    );
+  }
+  drawCentered(c, p.cond, cx, y + 94.5, w - 18, 4.3, 600, condColor, 1);
+}
+
 function fontUnitDraw(c, sz, x, y) {
   setFont(c, sz * 0.45, 900);
   c.fillText('원', x, y);
@@ -1997,7 +2204,9 @@ function calcTotal(items, count, pkgPrice, subPkgFee = '', subPkgMonths = '', su
   const gen = list.filter((i) => !i.sub);
   const subs = list.filter((i) => i.sub);
 
-  const sum = gen.every((i) => num(i.was)) ? gen.reduce((a, i) => a + num(i.was) * q(i), 0) : 0;
+  const genRawSum = gen.reduce((a, i) => a + num(i.was) * q(i), 0);
+  const genAllWasEntered = gen.length > 0 && gen.every((i) => num(i.was) > 0);
+  const sum = gen.every((i) => num(i.was)) ? genRawSum : 0;
   const pkg = gen.length ? num(pkgPrice) : 0;
   const save = sum && pkg && sum > pkg ? sum - pkg : 0;
 
@@ -2039,6 +2248,8 @@ function calcTotal(items, count, pkgPrice, subPkgFee = '', subPkgMonths = '', su
   return {
     gen: gen.length,
     subs: subs.length,
+    genRawSum,
+    genAllWasEntered,
     sum,
     pkg,
     save,
@@ -2059,6 +2270,77 @@ function calcTotal(items, count, pkgPrice, subPkgFee = '', subPkgMonths = '', su
     subSaveBase,
     subSaveFinal,
     subPctFinal
+  };
+}
+
+function extractTargetSpendLabel(subCardTarget, subCond, cardMonthly) {
+  const direct = String(subCardTarget || '').trim();
+  if (direct) return direct;
+  const cond = String(subCond || '').trim();
+  if (cond) {
+    const m = cond.match(/월\s*[0-9,]+\s*만\s*원(?:\s*(?:이상|실적|사용\s*시|충족\s*시))?/);
+    if (m) return m[0].replace(/\s+/g, ' ').trim();
+    if (cond.length <= 16) return cond;
+  }
+  return cardMonthly > 0 ? '제휴카드 실적 시' : '';
+}
+
+function calcBenefitSummary(t, { pkgCash = '', subCash = '', mixPriceMode = 'separate' } = {}) {
+  const genCashNum = t.gen ? num(pkgCash) : 0;
+  const subCashNum = t.subs ? num(subCash) : 0;
+  const totalCash = genCashNum + subCashNum;
+  const isMix = Boolean(t.gen && t.subs);
+
+  // 일반구매 단일
+  const genFinal = t.pkg > 0 ? Math.max(0, t.pkg - genCashNum) : 0;
+  const genTotalSave = t.sum > 0 && genFinal > 0 && t.sum > genFinal ? t.sum - genFinal : t.save;
+  const genTotalPct = t.sum > 0 && genTotalSave > 0 ? Math.floor((genTotalSave / t.sum) * 100) : 0;
+
+  // 구독 단일
+  const subFinalAll = t.displayAll > 0 ? Math.max(0, t.displayAll - subCashNum) : 0;
+  const subTotalSave =
+    t.subSum > 0 && subFinalAll > 0 && t.subSum > subFinalAll ? t.subSum - subFinalAll : t.subSaveFinal;
+  const subTotalPct = t.subSum > 0 && subTotalSave > 0 ? Math.floor((subTotalSave / t.subSum) * 100) : 0;
+
+  // 혼합구매 (일반 + 구독 통합)
+  const combinedMsrp = (t.genRawSum || t.sum) + t.subSum;
+  const allMsrpEntered = Boolean(t.genAllWasEntered && t.subAllWasEntered);
+  const combinedBeforeCash =
+    mixPriceMode === 'combined'
+      ? t.pkg
+      : t.pkg > 0 || t.displayAll > 0
+        ? t.pkg + t.displayAll
+        : 0;
+  const combinedFinal = combinedBeforeCash > 0 ? Math.max(0, combinedBeforeCash - totalCash) : 0;
+  const combinedDirectSave =
+    allMsrpEntered && combinedMsrp > 0 && combinedBeforeCash > 0 && combinedMsrp > combinedBeforeCash
+      ? combinedMsrp - combinedBeforeCash
+      : 0;
+  const combinedTotalSave =
+    allMsrpEntered && combinedMsrp > 0 && combinedFinal > 0 && combinedMsrp > combinedFinal
+      ? combinedMsrp - combinedFinal
+      : 0;
+  const combinedTotalPct =
+    combinedMsrp > 0 && combinedTotalSave > 0 ? Math.floor((combinedTotalSave / combinedMsrp) * 100) : 0;
+
+  return {
+    isMix,
+    genCashNum,
+    subCashNum,
+    totalCash,
+    genFinal,
+    genTotalSave,
+    genTotalPct,
+    subFinalAll,
+    subTotalSave,
+    subTotalPct,
+    combinedMsrp,
+    allMsrpEntered,
+    combinedBeforeCash,
+    combinedFinal,
+    combinedDirectSave,
+    combinedTotalSave,
+    combinedTotalPct
   };
 }
 
@@ -2252,6 +2534,8 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     subPkgFee,
     subPkgMonths,
     subCardDisc,
+    subCardTarget = '',
+    mixPriceMode = 'separate',
     subIncludeCare,
     subCareText,
     subCash,
@@ -2565,7 +2849,11 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   c.fillRect(16, 27.5, 265, isSale ? 0.55 : 0.35);
 
   const t = calcTotal(items, count, pkgPrice, subPkgFee, subPkgMonths, subCardDisc);
-  const maxPct = Math.max(t.pct || 0, t.subPctFinal || 0);
+  const bs = calcBenefitSummary(t, { pkgCash, subCash, mixPriceMode });
+  const targetLabel = extractTargetSpendLabel(subCardTarget, subCond, t.cardMonthly);
+  const maxPct = bs.isMix
+    ? bs.combinedTotalPct
+    : Math.max(bs.genTotalPct || 0, bs.subTotalPct || 0);
   // 코너 스티커 배지 여부를 먼저 계산해 제목·리본·부제가 배지에 가려지지 않도록 안전 영역 확보
   const effectiveSticker = badgeSticker === 'auto' ? 'auto' : badgeSticker;
   const hasSticker = Boolean(effectiveSticker && effectiveSticker !== 'none');
@@ -2760,81 +3048,158 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
 
   drawProductZone(c, items, images, count, layoutMode, effectiveThemeForCards, gold, isSubPkg, autoCutout);
 
-  const mix = t.gen && t.subs;
-  const pwPanel = mix ? 130.5 : 265;
-  if (t.gen) {
-    const genCashNum = num(pkgCash);
-    const genAfterCash = genCashNum > 0 && t.pkg > genCashNum ? t.pkg - genCashNum : 0;
-    drawPanel(
+  if (bs.isMix) {
+    const hasCard = t.cardMonthly > 0 && t.month > 0;
+    const careLine = subIncludeCare && String(subCareText || '').trim() ? `★ ${String(subCareText).trim()}` : '';
+    const benefitBreakdown =
+      bs.combinedDirectSave > 0 && bs.totalCash > 0
+        ? `할인 -${w_(bs.combinedDirectSave)}  +  캐시백 -${w_(bs.totalCash)}`
+        : bs.totalCash > 0
+          ? `캐시백 -${w_(bs.totalCash)} 반영 기준`
+          : bs.combinedDirectSave > 0
+            ? `정상가 대비 -${w_(bs.combinedDirectSave)} 절감`
+            : t.genRawSum > 0 && t.subSum > 0
+              ? `일반 ${w_(t.genRawSum)} + 구독 ${w_(t.subSum)}`
+              : '';
+    const monthlySub = hasCard
+      ? `기본 ${w_(t.month)} → 카드 -${w_(t.cardMonthly)}${t.displayAll > 0 ? ` · ${t.effectiveMonths ? `${t.effectiveMonths}개월 ` : ''}총 ${w_(t.displayAll)}` : ''}`
+      : t.displayAll > 0
+        ? `${t.effectiveMonths ? `${t.effectiveMonths}개월 ` : ''}구독 총 납입액 ${w_(t.displayAll)}`
+        : '';
+    const heroSub1 =
+      bs.totalCash > 0 && bs.combinedBeforeCash > 0
+        ? `캐시백 전 ${w_(bs.combinedBeforeCash)}  →  캐시백 -${w_(bs.totalCash)}`
+        : mixPriceMode === 'separate' && t.pkg > 0 && t.displayAll > 0
+          ? `일반 ${w_(t.pkg)} + 구독 총 ${w_(t.displayAll)}`
+          : '';
+    const heroSub2 =
+      bs.totalCash > 0 && mixPriceMode === 'separate' && t.pkg > 0 && t.displayAll > 0
+        ? `일반 실부담 ${w_(Math.max(0, t.pkg - bs.genCashNum))} + 구독 총 ${w_(Math.max(0, t.displayAll - bs.subCashNum))}`
+        : mixPriceMode === 'combined' && t.displayMonth > 0
+          ? `구독 ${t.effectiveMonths ? `${t.effectiveMonths}개월 ` : ''}월 ${w_(t.displayMonth)} 포함 기준`
+          : '';
+
+    drawMixedPanel(
       c,
       16,
-      pwPanel,
+      265,
       {
-        headerTitle: mix ? '일반구매 패키지' : `${pkgName || '우리 매장 준비 패키지'}`,
-        top: t.sum ? `정상가 합계 ${w_(t.sum)}` : '',
-        struck: t.save > 0,
-        kicker: genAfterCash > 0 ? '캐시백 전 패키지 특별가' : '패키지 최종 혜택가',
-        price: t.pkg,
-        badgeMain: t.save ? (t.pct ? `${t.pct}% 할인 혜택` : '패키지 특별 혜택') : '',
-        statLine1: t.save ? `정상가 대비 -${w_(t.save)}` : '',
-        statLine2: genAfterCash > 0 ? `캐시백 반영 시 ${w_(genAfterCash)}` : '',
-        pillCompact: t.save ? `${Math.round(t.save / 10000).toLocaleString('ko-KR')}만원 혜택${t.pct ? ` (${t.pct}%↓)` : ''}` : '',
-        pillColor: '#c4161c',
-        cash: genCashNum > 0 ? `+ 캐시백 ${w_(genCashNum)}` : '',
-        cond: pkgCond
+        headerTitle: `${pkgName || '일반 + AI 구독 통합 패키지'}${t.effectiveMonths ? ` (${t.effectiveMonths}개월)` : ''}`,
+        top: bs.combinedMsrp > 0 ? `정상가 합계 ${w_(bs.combinedMsrp)}` : '',
+        struck: bs.combinedTotalSave > 0,
+        benefitPill:
+          bs.combinedTotalSave > 0
+            ? `총 혜택 -${w_(bs.combinedTotalSave)}${bs.combinedTotalPct ? ` (${bs.combinedTotalPct}%↓)` : ''}`
+            : bs.totalCash > 0
+              ? `캐시백 혜택 -${w_(bs.totalCash)}`
+              : '일반 + AI 구독 통합 구성',
+        benefitPillColor: bs.combinedTotalSave > 0 || bs.totalCash > 0 ? '#c4161c' : '#1b2a6b',
+        benefitBreakdown,
+        monthlyMain:
+          t.displayMonth > 0
+            ? `월 이용료 ${w_(t.displayMonth)}${targetLabel ? ` (${targetLabel})` : ''}`
+            : '구독 월 이용료 미입력',
+        hasCard,
+        monthlySub,
+        heroKicker: bs.totalCash > 0 ? '★ 캐시백 반영 최종 혜택가' : '통합 최종 혜택가',
+        heroPrice: bs.combinedFinal,
+        heroSub1,
+        heroSub2,
+        care: careLine,
+        cashStrip: bs.totalCash > 0 ? `캐시백 ${w_(bs.totalCash)} 포함` : '',
+        cond: [String(pkgCond || '').trim(), String(subCond || '').trim()].filter(Boolean).join('  |  ')
       },
       gold,
       effectiveThemeForCards
     );
-  }
-  if (t.subs) {
+  } else if (t.gen) {
+    const useCashHero = bs.genCashNum > 0 && t.pkg > bs.genCashNum;
+    drawPanel(
+      c,
+      16,
+      265,
+      useCashHero
+        ? {
+            headerTitle: `${pkgName || '우리 매장 준비 패키지'}`,
+            top: t.sum ? `정상가 합계 ${w_(t.sum)}` : '',
+            struck: bs.genTotalSave > 0,
+            kicker: '★ 캐시백 반영 최종 혜택가',
+            price: bs.genFinal,
+            cardLine: `캐시백 전 ${w_(t.pkg)} · 캐시백 -${w_(bs.genCashNum)}`,
+            badgeMain: bs.genTotalSave ? (bs.genTotalPct ? `총 ${bs.genTotalPct}% 혜택` : '총 패키지 혜택') : '캐시백 혜택',
+            statLine1: bs.genTotalSave ? `정상가 대비 -${w_(bs.genTotalSave)}` : `캐시백 -${w_(bs.genCashNum)}`,
+            statLine2: t.save ? `할인 -${w_(t.save)} + 캐시백 -${w_(bs.genCashNum)}` : `캐시백 ${w_(bs.genCashNum)} 반영`,
+            pillColor: '#c4161c',
+            cash: `+ 캐시백 ${w_(bs.genCashNum)} 반영 완료`,
+            cond: pkgCond
+          }
+        : {
+            headerTitle: `${pkgName || '우리 매장 준비 패키지'}`,
+            top: t.sum ? `정상가 합계 ${w_(t.sum)}` : '',
+            struck: t.save > 0,
+            kicker: '패키지 최종 혜택가',
+            price: t.pkg,
+            badgeMain: t.save ? (t.pct ? `${t.pct}% 할인 혜택` : '패키지 특별 혜택') : '',
+            statLine1: t.save ? `정상가 대비 -${w_(t.save)}` : '',
+            statLine2: '',
+            pillCompact: t.save ? `${Math.round(t.save / 10000).toLocaleString('ko-KR')}만원 혜택${t.pct ? ` (${t.pct}%↓)` : ''}` : '',
+            pillColor: '#c4161c',
+            cash: '',
+            cond: pkgCond
+          },
+      gold,
+      effectiveThemeForCards
+    );
+  } else if (t.subs) {
     const termTag = t.effectiveMonths ? ` (${t.effectiveMonths}개월)` : '';
     const hasCard = t.cardMonthly > 0 && t.month > 0;
-    const cardLine = hasCard
-      ? mix
-        ? `기본 ${w_(t.month)} → 카드 -${w_(t.cardMonthly)}`
-        : `기본 월 ${w_(t.month)} · 제휴카드 -${w_(t.cardMonthly)} 청구할인`
-      : '';
+    const cardLine = hasCard ? `기본 월 ${w_(t.month)} · 제휴카드 -${w_(t.cardMonthly)} 청구할인` : '';
     const careLine = subIncludeCare && String(subCareText || '').trim() ? `★ ${String(subCareText).trim()}` : '';
-    const subCashNum = num(subCash);
+    const hasSubCash = bs.subCashNum > 0;
+    const effectiveSave = hasSubCash ? bs.subTotalSave : t.subSaveFinal;
+    const effectivePct = hasSubCash ? bs.subTotalPct : t.subPctFinal;
 
     drawPanel(
       c,
-      mix ? 150.5 : 16,
-      pwPanel,
+      16,
+      265,
       {
-        headerTitle: mix ? `AI 구독${termTag}` : `${pkgName || '우리 매장 준비 패키지'} 구독${termTag}`,
+        headerTitle: `${pkgName || '우리 매장 준비 패키지'} 구독${termTag}`,
         top: t.subSum > 0 ? `정상가 합계 ${w_(t.subSum)}` : t.mixedTerm ? '품목별 기간 상이' : '',
-        struck: t.subSum > 0 && t.subSaveFinal > 0,
-        kicker: hasCard ? '제휴카드 적용 월 체감가' : '구독 월 납부액',
+        struck: t.subSum > 0 && effectiveSave > 0,
+        kicker: hasCard
+          ? `제휴카드 적용 월 이용료${targetLabel ? ` (${targetLabel})` : ''}`
+          : `구독 월 이용료${targetLabel ? ` (${targetLabel})` : ''}`,
         price: t.displayMonth,
         prefix: '월',
         cardLine,
         badgeMain:
-          t.displayAll > 0 && t.subSaveFinal > 0
-            ? `${t.subPctFinal}% 혜택`
+          t.displayAll > 0 && effectiveSave > 0
+            ? `${hasSubCash ? '총 ' : ''}${effectivePct}% 혜택`
             : t.displayAll > 0
               ? '총 납입 안내'
               : '',
         statLine1:
-          t.displayAll > 0 && t.subSaveFinal > 0
-            ? `정상가 대비 -${w_(t.subSaveFinal)}`
+          t.displayAll > 0 && effectiveSave > 0
+            ? `정상가 대비 -${w_(effectiveSave)}`
             : t.displayAll > 0
               ? `총 납입액 ${w_(t.displayAll)}`
               : '',
         statLine2:
-          t.displayAll > 0 && t.subSaveFinal > 0
-            ? `총 납입액 ${w_(t.displayAll)}`
-            : '',
+          hasSubCash && bs.subFinalAll > 0
+            ? `캐시백 반영 총 ${w_(bs.subFinalAll)}`
+            : t.displayAll > 0 && t.subSaveFinal > 0
+              ? `총 납입액 ${w_(t.displayAll)}`
+              : '',
         pillCompact:
-          t.displayAll > 0 && t.subSaveFinal > 0
-            ? `-${Math.round(t.subSaveFinal / 10000).toLocaleString('ko-KR')}만 (${t.subPctFinal}%↓)`
+          t.displayAll > 0 && effectiveSave > 0
+            ? `-${Math.round(effectiveSave / 10000).toLocaleString('ko-KR')}만 (${effectivePct}%↓)`
             : t.displayAll > 0
               ? `총 ${w_(t.displayAll)}`
               : '',
-        pillColor: t.displayAll > 0 && t.subSaveFinal > 0 ? '#c4161c' : '#1b2a6b',
+        pillColor: t.displayAll > 0 && effectiveSave > 0 ? '#c4161c' : '#1b2a6b',
         care: careLine,
-        cash: subCashNum > 0 ? `+ 캐시백 ${w_(subCashNum)}` : '',
+        cash: hasSubCash ? `+ 캐시백 ${w_(bs.subCashNum)} 반영` : '',
         cond: String(subCond || '').trim()
       },
       gold,
@@ -2905,6 +3270,8 @@ export default function PopMakerModal({
   const [subPkgFee, setSubPkgFee] = useState('');
   const [subPkgMonths, setSubPkgMonths] = useState('72');
   const [subCardDisc, setSubCardDisc] = useState('');
+  const [subCardTarget, setSubCardTarget] = useState('');
+  const [mixPriceMode, setMixPriceMode] = useState('separate');
   const [subIncludeCare, setSubIncludeCare] = useState(true);
   const [subCareText, setSubCareText] = useState('약정기간 무상수리 · 전문 구독 케어서비스 포함');
   const [subCash, setSubCash] = useState('');
@@ -3175,6 +3542,8 @@ export default function PopMakerModal({
     subPkgFee,
     subPkgMonths,
     subCardDisc,
+    subCardTarget,
+    mixPriceMode,
     subIncludeCare,
     subCareText,
     subCash,
@@ -3216,9 +3585,10 @@ export default function PopMakerModal({
         pkgName,
         pkgCond,
         subCond,
+        subCardTarget,
         subCareText
       ]) +
-      '촬영금지이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
+      '촬영금지이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전이용료실적통합실부담총';
     loadNotoFonts(sampleText).then(() => {
       if (myTick === drawTickRef.current && canvasRef.current) {
         const meta2 = { logoRect: null };
@@ -3237,6 +3607,8 @@ export default function PopMakerModal({
     subPkgFee,
     subPkgMonths,
     subCardDisc,
+    subCardTarget,
+    mixPriceMode,
     subIncludeCare,
     subCareText,
     subCash,
@@ -3726,6 +4098,8 @@ export default function PopMakerModal({
       subPkgFee,
       subPkgMonths,
       subCardDisc,
+      subCardTarget,
+      mixPriceMode,
       subIncludeCare,
       subCareText,
       subCash,
@@ -3755,6 +4129,8 @@ export default function PopMakerModal({
     setSubPkgFee(snap.subPkgFee || '');
     setSubPkgMonths(snap.subPkgMonths !== undefined ? String(snap.subPkgMonths) : '72');
     setSubCardDisc(snap.subCardDisc || '');
+    setSubCardTarget(snap.subCardTarget || '');
+    setMixPriceMode(snap.mixPriceMode === 'combined' ? 'combined' : 'separate');
     setSubIncludeCare(snap.subIncludeCare !== undefined ? Boolean(snap.subIncludeCare) : true);
     setSubCareText(
       typeof snap.subCareText === 'string'
@@ -3855,6 +4231,8 @@ export default function PopMakerModal({
     setSubPkgFee('');
     setSubPkgMonths('72');
     setSubCardDisc('');
+    setSubCardTarget('');
+    setMixPriceMode('separate');
     setSubIncludeCare(true);
     setSubCareText('약정기간 무상수리 · 전문 구독 케어서비스 포함');
     setSubCash('');
@@ -4197,6 +4575,8 @@ export default function PopMakerModal({
   });
 
   const t = calcTotal(items, count, pkgPrice, subPkgFee, subPkgMonths, subCardDisc);
+  const bs = calcBenefitSummary(t, { pkgCash, subCash, mixPriceMode });
+  const targetLabel = extractTargetSpendLabel(subCardTarget, subCond, t.cardMonthly);
   const subSummaryMsg = (() => {
     if (!t.subs) return '';
     if (!t.month) return '구독 품목의 월 구독료·기간 또는 아래 [구독 패키지 월 납부액]을 입력해 주세요.';
@@ -4220,22 +4600,28 @@ export default function PopMakerModal({
     return parts.join(' · ');
   })();
 
-  const sumText = [
-    t.gen
-      ? t.sum
-        ? `일반 정상가 합계 ${w_(t.sum)}${
-            t.save
-              ? ` · 혜택 ${w_(t.save)}`
-              : t.pkg
-                ? ' · 패키지 금액이 합계보다 낮지 않아 혜택은 표시하지 않습니다.'
-                : ''
-          }`
-        : '일반구매 품목의 정상가격을 모두 입력해 주세요.'
-      : '',
-    subSummaryMsg
-  ]
-    .filter(Boolean)
-    .join(' / ');
+  const sumText = bs.isMix
+    ? `통합 정상가 ${w_(bs.combinedMsrp)} · 총 혜택 ${
+        bs.combinedTotalSave > 0 ? `-${w_(bs.combinedTotalSave)} (${bs.combinedTotalPct}%↓)` : '0원'
+      } · 월 이용료 ${
+        t.displayMonth ? `${w_(t.displayMonth)}${targetLabel ? ` (${targetLabel})` : ''}` : '미입력'
+      } · 캐시백 반영 최종 혜택가 ${bs.combinedFinal ? w_(bs.combinedFinal) : '미입력'}`
+    : [
+        t.gen
+          ? t.sum
+            ? `일반 정상가 합계 ${w_(t.sum)}${
+                t.save
+                  ? ` · 혜택 ${w_(t.save)}`
+                  : t.pkg
+                    ? ' · 패키지 금액이 합계보다 낮지 않아 혜택은 표시하지 않습니다.'
+                    : ''
+              }`
+            : '일반구매 품목의 정상가격을 모두 입력해 주세요.'
+          : '',
+        subSummaryMsg
+      ]
+        .filter(Boolean)
+        .join(' / ');
 
   const clientToA3Mm = (clientX, clientY) => {
     const cv = canvasRef.current;
@@ -4292,7 +4678,9 @@ export default function PopMakerModal({
   const handleSaveJpg = async () => {
     const activeItems = items.slice(0, count);
     const bad = activeItems.some((it, idx) => !it.model || !imagesRef.current[idx]);
-    const short = (t.gen && !t.save) || (t.subs && !t.month);
+    const short = bs.isMix
+      ? !(bs.combinedFinal > 0 && t.month > 0)
+      : (t.gen && !t.save && !(bs.genCashNum > 0 && t.pkg > 0)) || (t.subs && !t.month);
     if ((bad || short) && !armedJpgRef.current) {
       armedJpgRef.current = true;
       setDlmsg('모델명·이미지·금액이 빠졌거나 패키지 혜택이 계산되지 않습니다. 그래도 저장하려면 한 번 더 누르세요.');
@@ -4303,8 +4691,8 @@ export default function PopMakerModal({
     setDlmsg('사진을 만드는 중...');
     try {
       const sampleText =
-        JSON.stringify([monthly, STORE, items.map((i) => i.name), pkgName, pkgCond, subCond, subCareText]) +
-        '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전';
+        JSON.stringify([monthly, STORE, items.map((i) => i.name), pkgName, pkgCond, subCond, subCardTarget, subCareText]) +
+        '이달의혜택삼성스토어진주갤러리아패키지구독포함제휴카드청구할인무상수리전문케어서비스캐시백반영시월구독개월총납입액일반구매품목별기간이다릅니다납부원대행사기간제품이미지원정상가합계우리매장준비특별대비할인카드할인전이용료실적통합실부담총';
       await loadNotoFonts(sampleText);
       const cv = document.createElement('canvas');
       drawPopCanvas(cv, 3508, currentState, imagesRef.current, themeBgRef.current, promoLogoImgRef.current);
@@ -5832,14 +6220,71 @@ export default function PopMakerModal({
               value={pkgName}
               onChange={(e) => setPkgName(e.target.value)}
             />
-            <label htmlFor="pop-pkgPrice">일반구매 패키지 금액 (원)</label>
+            {t.gen > 0 && t.subs > 0 && (
+              <div style={{ marginTop: '8px', marginBottom: '4px' }}>
+                <div style={{ fontSize: '11px', fontWeight: 800, color: '#1428a0', marginBottom: '4px' }}>
+                  혼합구매(일반+구독) 금액 입력 기준
+                </div>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button
+                    type="button"
+                    className={mixPriceMode === 'separate' ? 'pop-btn-blue' : 'pop-btn-ghost'}
+                    style={{ flex: 1, padding: '6px 8px', fontSize: '11px', marginTop: 0 }}
+                    onClick={() => setMixPriceMode('separate')}
+                  >
+                    일반 + 구독 자동 합산
+                  </button>
+                  <button
+                    type="button"
+                    className={mixPriceMode === 'combined' ? 'pop-btn-blue' : 'pop-btn-ghost'}
+                    style={{ flex: 1, padding: '6px 8px', fontSize: '11px', marginTop: 0 }}
+                    onClick={() => setMixPriceMode('combined')}
+                  >
+                    합산 금액 직접 입력
+                  </button>
+                </div>
+              </div>
+            )}
+            <label htmlFor="pop-pkgPrice">
+              {t.gen > 0 && t.subs > 0
+                ? mixPriceMode === 'combined'
+                  ? '통합 패키지 금액 (원, 일반+구독 합산 · 캐시백 전)'
+                  : '일반구매 결제금액 (원, 구독 품목 제외)'
+                : '일반구매 패키지 금액 (원)'}
+            </label>
             <input
               id="pop-pkgPrice"
               inputMode="numeric"
               value={pkgPrice}
               onChange={(e) => setPkgPrice(e.target.value)}
             />
-            <label htmlFor="pop-pkgCash">일반구매 캐시백 (원, 선택)</label>
+            {t.gen > 0 && t.subs > 0 && mixPriceMode === 'separate' && t.pkg > t.sum && t.sum > 0 && (
+              <div
+                style={{
+                  marginTop: '6px',
+                  padding: '8px 10px',
+                  background: '#fffbeb',
+                  border: '1px solid #f59e0b',
+                  borderRadius: '6px',
+                  fontSize: '11px',
+                  color: '#92400e',
+                  lineHeight: 1.45
+                }}
+              >
+                입력하신 금액({w_(t.pkg)})이 일반 품목 정상가({w_(t.sum)})보다 큽니다. 구독까지 합산한 패키지 금액이라면 아래 버튼을 눌러 전환해 주세요.
+                <button
+                  type="button"
+                  className="pop-btn-amber"
+                  style={{ width: '100%', marginTop: '6px', padding: '5px 8px', fontSize: '11px' }}
+                  onClick={() => setMixPriceMode('combined')}
+                >
+                  합산 금액 직접 입력 모드로 전환
+                </button>
+              </div>
+            )}
+            <label htmlFor="pop-pkgCash">
+              {t.gen > 0 && t.subs > 0 ? '통합 / 일반구매 캐시백 (원, 선택)' : '일반구매 캐시백 (원, 선택)'}
+            </label>
             <input
               id="pop-pkgCash"
               inputMode="numeric"
@@ -5884,6 +6329,13 @@ export default function PopMakerModal({
               placeholder="예: 26000"
               value={subCardDisc}
               onChange={(e) => setSubCardDisc(e.target.value)}
+            />
+            <label htmlFor="pop-subCardTarget">제휴카드 목표실적 (월 이용료 옆 괄호 표기)</label>
+            <input
+              id="pop-subCardTarget"
+              placeholder="예: 월 30만원 실적 (미입력 시 적용조건 자동 추출)"
+              value={subCardTarget}
+              onChange={(e) => setSubCardTarget(e.target.value)}
             />
             <label htmlFor="pop-subIncludeCare" className="pop-care-check">
               <input
