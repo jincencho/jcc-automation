@@ -1647,6 +1647,71 @@ const w_ = (v) => `${v.toLocaleString('ko-KR')}원`;
 const modelKey = (s) => String(s ?? '').trim().toUpperCase();
 const validModelKey = (k) => /^[A-Z0-9][A-Z0-9-]{3,29}$/.test(k);
 
+// 한글 2벌식 자판 → 영문 대문자 키 매핑 (모델명 입력 시 한/영 미전환 상태 자동 보정)
+const HANGUL_CHO_TO_ENG = [
+  'R', 'R', 'S', 'E', 'E', 'F', 'A', 'Q', 'Q', 'T',
+  'T', 'D', 'W', 'W', 'C', 'Z', 'X', 'V', 'G'
+];
+const HANGUL_JUNG_TO_ENG = [
+  'K', 'O', 'I', 'O', 'J', 'P', 'U', 'P', 'H', 'HK',
+  'HO', 'HL', 'Y', 'N', 'NJ', 'NP', 'NL', 'B', 'M', 'ML', 'L'
+];
+const HANGUL_JONG_TO_ENG = [
+  '', 'R', 'R', 'RT', 'S', 'SW', 'SG', 'E', 'F', 'FR',
+  'FA', 'FQ', 'FT', 'FX', 'FV', 'FG', 'A', 'Q', 'QT', 'T',
+  'T', 'D', 'W', 'C', 'Z', 'X', 'V', 'G'
+];
+const HANGUL_COMPAT_JAMO_TO_ENG = {
+  ㄱ: 'R', ㄲ: 'R', ㄳ: 'RT', ㄴ: 'S', ㄵ: 'SW', ㄶ: 'SG',
+  ㄷ: 'E', ㄸ: 'E', ㄹ: 'F', ㄺ: 'FR', ㄻ: 'FA', ㄼ: 'FQ',
+  ㄽ: 'FT', ㄾ: 'FX', ㄿ: 'FV', ㅀ: 'FG', ㅁ: 'A', ㅂ: 'Q',
+  ㅃ: 'Q', ㅄ: 'QT', ㅅ: 'T', ㅆ: 'T', ㅇ: 'D', ㅈ: 'W',
+  ㅉ: 'W', ㅊ: 'C', ㅋ: 'Z', ㅌ: 'X', ㅍ: 'V', ㅎ: 'G',
+  ㅏ: 'K', ㅐ: 'O', ㅑ: 'I', ㅒ: 'O', ㅓ: 'J', ㅔ: 'P',
+  ㅕ: 'U', ㅖ: 'P', ㅗ: 'H', ㅘ: 'HK', ㅙ: 'HO', ㅚ: 'HL',
+  ㅛ: 'Y', ㅜ: 'N', ㅝ: 'NJ', ㅞ: 'NP', ㅟ: 'NL', ㅠ: 'B',
+  ㅡ: 'M', ㅢ: 'ML', ㅣ: 'L'
+};
+
+function convertHangulToEngKeys(raw) {
+  const s = String(raw ?? '');
+  let out = '';
+  let convertedHangul = false;
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    const code = ch.charCodeAt(0);
+    if (code >= 0xac00 && code <= 0xd7a3) {
+      const offset = code - 0xac00;
+      const cho = Math.floor(offset / 588);
+      const jung = Math.floor((offset % 588) / 28);
+      const jong = offset % 28;
+      out += HANGUL_CHO_TO_ENG[cho] + HANGUL_JUNG_TO_ENG[jung] + HANGUL_JONG_TO_ENG[jong];
+      convertedHangul = true;
+    } else if (HANGUL_COMPAT_JAMO_TO_ENG[ch]) {
+      out += HANGUL_COMPAT_JAMO_TO_ENG[ch];
+      convertedHangul = true;
+    } else {
+      out += ch;
+    }
+  }
+  return { text: out, convertedHangul };
+}
+
+function sanitizeModelCodeWithMeta(raw, { convertHangul = false } = {}) {
+  const src = String(raw ?? '');
+  let working = src;
+  let convertedHangul = false;
+  if (convertHangul) {
+    const res = convertHangulToEngKeys(src);
+    working = res.text;
+    convertedHangul = res.convertedHangul;
+  }
+  const upper = working.toUpperCase();
+  const clean = upper.replace(/[^A-Z0-9-]/g, '');
+  const strippedSpecial = clean.length !== upper.length;
+  return { clean, convertedHangul, strippedSpecial };
+}
+
 const loadImg = (src) =>
   new Promise((resolve, reject) => {
     const img = new Image();
@@ -5182,6 +5247,8 @@ export default function PopMakerModal({
   const [count, setCount] = useState(1);
   const [items, setItems] = useState(() => ITEM_INDICES.map(createEmptyItem));
   const [itemMsgs, setItemMsgs] = useState(() => ITEM_INDICES.map(() => ''));
+  const [modelDrafts, setModelDrafts] = useState(() => ITEM_INDICES.map(() => null));
+  const [modelHints, setModelHints] = useState(() => ITEM_INDICES.map(() => ''));
   const [collapsedItems, setCollapsedItems] = useState(() => ITEM_INDICES.map(() => false));
   const [recStylePref, setRecStylePref] = useState('auto');
   const [pkgName, setPkgName] = useState('');
@@ -5304,6 +5371,9 @@ export default function PopMakerModal({
   const canvasRef = useRef(null);
   const imagesRef = useRef([null, null, null, null, null]);
   const origImagesRef = useRef([null, null, null, null, null]);
+  const imageSourceRef = useRef(ITEM_INDICES.map(() => null)); // 'manual' | 'recalled' | null
+  const composingModelRef = useRef(ITEM_INDICES.map(() => false));
+  const modelHintTimersRef = useRef(ITEM_INDICES.map(() => null));
   const itemsRef = useRef(items);
   itemsRef.current = items;
   const recallTimersRef = useRef([null, null, null, null, null]);
@@ -5445,6 +5515,7 @@ export default function PopMakerModal({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('beforeunload', onBeforeUnload);
       recallTimersRef.current.forEach((t) => t && clearTimeout(t));
+      modelHintTimersRef.current.forEach((t) => t && clearTimeout(t));
       if (monthlyAutoSaveTimerRef.current) clearTimeout(monthlyAutoSaveTimerRef.current);
       if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
       if (historyTimerRef.current) clearTimeout(historyTimerRef.current);
@@ -6044,15 +6115,20 @@ export default function PopMakerModal({
     async (idx, modelVal) => {
       const k = modelKey(modelVal);
       if (!dbRef.current || !validModelKey(k)) return;
+      if (imageSourceRef.current[idx] === 'manual' && imagesRef.current[idx]) return;
       try {
         const d = await idbOp(dbRef.current, 'readonly', (s) => s.get(`models/${k}`));
         if (!d || itemsRef.current[idx]?.model !== modelVal) return;
+        if (imageSourceRef.current[idx] === 'manual' && imagesRef.current[idx]) return;
         const dataUrl = await idbOp(dbRef.current, 'readonly', (s) => s.get(`asset/${d.assetId}`));
         if (!dataUrl || itemsRef.current[idx]?.model !== modelVal) return;
+        if (imageSourceRef.current[idx] === 'manual' && imagesRef.current[idx]) return;
         const img = await loadImg(dataUrl);
         if (itemsRef.current[idx]?.model !== modelVal) return;
+        if (imageSourceRef.current[idx] === 'manual' && imagesRef.current[idx]) return;
         imagesRef.current[idx] = img;
         origImagesRef.current[idx] = null;
+        imageSourceRef.current[idx] = 'recalled';
         if (!itemsRef.current[idx]?.name && d.name) {
           setItems((prev) => {
             const next = [...prev];
@@ -6071,15 +6147,30 @@ export default function PopMakerModal({
     [setItemMsg]
   );
 
-  const sanitizeModelCode = (raw) =>
-    String(raw ?? '')
-      .toUpperCase()
-      .replace(/[^A-Z0-9-]/g, '');
+  const flashModelHint = useCallback((idx, text, ms = 3200) => {
+    setModelHints((prev) => {
+      if (prev[idx] === text) return prev;
+      const next = [...prev];
+      next[idx] = text;
+      return next;
+    });
+    if (modelHintTimersRef.current[idx]) clearTimeout(modelHintTimersRef.current[idx]);
+    modelHintTimersRef.current[idx] = setTimeout(() => {
+      setModelHints((prev) => {
+        if (!prev[idx]) return prev;
+        const next = [...prev];
+        next[idx] = '';
+        return next;
+      });
+    }, ms);
+  }, []);
+
+  const sanitizeModelCode = (raw, opts) => sanitizeModelCodeWithMeta(raw, opts).clean;
 
   const handleItemChange = (idx, key, val) => {
     const nextVal = key === 'model' ? sanitizeModelCode(val) : val;
     if (key === 'model') {
-      const prevModel = items[idx]?.model ?? '';
+      const prevModel = itemsRef.current[idx]?.model ?? '';
       if (nextVal === prevModel) return;
     }
     setItems((prev) => {
@@ -6088,12 +6179,36 @@ export default function PopMakerModal({
       return next;
     });
     if (key === 'model') {
-      imagesRef.current[idx] = null;
-      origImagesRef.current[idx] = null;
-      setImgTick((t) => t + 1);
-      setItemMsg(idx, '');
+      if (imageSourceRef.current[idx] === 'recalled') {
+        imagesRef.current[idx] = null;
+        origImagesRef.current[idx] = null;
+        imageSourceRef.current[idx] = null;
+        setImgTick((t) => t + 1);
+        setItemMsg(idx, '');
+      }
       if (recallTimersRef.current[idx]) clearTimeout(recallTimersRef.current[idx]);
       recallTimersRef.current[idx] = setTimeout(() => recallByModel(idx, nextVal), 600);
+    }
+  };
+
+  const commitModelInput = (idx, raw, el, { convertHangul = true } = {}) => {
+    const rawStr = String(raw ?? '');
+    const rawCaret = typeof el?.selectionStart === 'number' ? el.selectionStart : rawStr.length;
+    const { clean, convertedHangul, strippedSpecial } = sanitizeModelCodeWithMeta(rawStr, { convertHangul });
+    const nextCaret = sanitizeModelCodeWithMeta(rawStr.slice(0, rawCaret), { convertHangul }).clean.length;
+    setModelDrafts((prev) => (prev[idx] === null ? prev : prev.map((v, k) => (k === idx ? null : v))));
+    handleItemChange(idx, 'model', clean);
+    if (el && (rawCaret < rawStr.length || convertedHangul || strippedSpecial)) {
+      requestAnimationFrame(() => {
+        try {
+          if (document.activeElement === el) el.setSelectionRange(nextCaret, nextCaret);
+        } catch (_) {}
+      });
+    }
+    if (convertedHangul) {
+      flashModelHint(idx, '🔤 한글 자판 입력을 영문 모델명으로 자동 변환했습니다.');
+    } else if (strippedSpecial) {
+      flashModelHint(idx, 'ℹ️ 모델명은 영문 대문자·숫자·하이픈(-)만 입력됩니다.');
     }
   };
 
@@ -6132,6 +6247,10 @@ export default function PopMakerModal({
     const tmpOrig = origImagesRef.current[idxA];
     origImagesRef.current[idxA] = origImagesRef.current[idxB];
     origImagesRef.current[idxB] = tmpOrig;
+    const tmpSrc = imageSourceRef.current[idxA];
+    imageSourceRef.current[idxA] = imageSourceRef.current[idxB];
+    imageSourceRef.current[idxB] = tmpSrc;
+    setModelDrafts(ITEM_INDICES.map(() => null));
     setImgTick((t) => t + 1);
   };
 
@@ -6159,6 +6278,8 @@ export default function PopMakerModal({
     setCollapsedItems((prev) => permute(prev));
     imagesRef.current = permute(imagesRef.current);
     origImagesRef.current = permute(origImagesRef.current);
+    imageSourceRef.current = permute(imageSourceRef.current);
+    setModelDrafts(ITEM_INDICES.map(() => null));
     setImgTick((t) => t + 1);
     setThemeBgMsg('🔀 사진 비율(세로·가로)에 맞춰 슬롯 순서를 정렬했습니다.');
   };
@@ -6243,6 +6364,7 @@ export default function PopMakerModal({
       }
       imagesRef.current[idx] = img;
       origImagesRef.current[idx] = null;
+      imageSourceRef.current[idx] = 'manual';
       setImgTick((t) => t + 1);
       setItemMsg(idx, '이미지를 넣었습니다.');
     } catch (_) {
@@ -6833,6 +6955,7 @@ export default function PopMakerModal({
     skipNextDraftMarkRef.current = false;
     setCount(snap.count);
     setItems(snap.items.map((it) => ({ ...it })));
+    setModelDrafts(ITEM_INDICES.map(() => null));
     setPopTitle(snap.popTitle);
     setPkgName(snap.pkgName);
     setPkgPrice(snap.pkgPrice);
@@ -7085,6 +7208,8 @@ export default function PopMakerModal({
     );
     imagesRef.current = nextImgs;
     origImagesRef.current = ITEM_INDICES.map(() => null);
+    imageSourceRef.current = nextImgs.map((img) => (img ? 'manual' : null));
+    setModelDrafts(ITEM_INDICES.map(() => null));
     setImgTick((tick) => tick + 1);
     setItemMsgs(
       ITEM_INDICES.map((i) => (nextImgs[i] ? '저장된 이미지를 불러왔습니다.' : ''))
@@ -7216,10 +7341,13 @@ export default function PopMakerModal({
     setCount(1);
     setItems(ITEM_INDICES.map(createEmptyItem));
     setItemMsgs(ITEM_INDICES.map(() => ''));
+    setModelDrafts(ITEM_INDICES.map(() => null));
+    setModelHints(ITEM_INDICES.map(() => ''));
     setCollapsedItems(ITEM_INDICES.map(() => false));
     setRecStylePref('auto');
     imagesRef.current = ITEM_INDICES.map(() => null);
     origImagesRef.current = ITEM_INDICES.map(() => null);
+    imageSourceRef.current = ITEM_INDICES.map(() => null);
     setPkgName('');
     setPkgPrice('');
     setPkgCash('');
@@ -9381,41 +9509,78 @@ export default function PopMakerModal({
                 </div>
                 <input
                   id={`pop-model-${i}`}
-                  value={it.model}
-                  placeholder="예: RF85DB91F1AP, HW-Q930H (영문 대문자·숫자·-)"
-                  pattern="[A-Z0-9-]*"
+                  value={modelDrafts[i] !== null ? modelDrafts[i] : it.model}
+                  placeholder="예: RF85DB91F1AP, HW-Q930H (한글 자판도 자동 영문 변환)"
                   autoComplete="off"
                   spellCheck={false}
                   autoCapitalize="characters"
                   style={{ textTransform: 'uppercase' }}
-                  onBeforeInput={(e) => {
-                    if (!e.nativeEvent?.isComposing && e.data && /[^A-Za-z0-9-]/.test(e.data)) {
-                      e.preventDefault();
-                    }
+                  onCompositionStart={(e) => {
+                    composingModelRef.current[i] = true;
+                    const val = e.currentTarget.value;
+                    setModelDrafts((prev) => prev.map((v, k) => (k === i ? val : v)));
                   }}
                   onChange={(e) => {
-                    const clean = sanitizeModelCode(e.target.value);
-                    if (e.target.value !== clean) e.target.value = clean;
-                    handleItemChange(i, 'model', clean);
+                    const raw = e.target.value;
+                    if (e.nativeEvent?.isComposing || composingModelRef.current[i]) {
+                      setModelDrafts((prev) => prev.map((v, k) => (k === i ? raw : v)));
+                      return;
+                    }
+                    commitModelInput(i, raw, e.target, { convertHangul: true });
                   }}
                   onCompositionEnd={(e) => {
-                    const clean = sanitizeModelCode(e.currentTarget.value);
-                    if (e.currentTarget.value !== clean) e.currentTarget.value = clean;
-                    handleItemChange(i, 'model', clean);
+                    composingModelRef.current[i] = false;
+                    commitModelInput(i, e.currentTarget.value, e.currentTarget, { convertHangul: true });
+                  }}
+                  onBlur={(e) => {
+                    if (composingModelRef.current[i] || modelDrafts[i] !== null) {
+                      composingModelRef.current[i] = false;
+                      commitModelInput(i, e.currentTarget.value, e.currentTarget, { convertHangul: true });
+                    }
                   }}
                   onPaste={(e) => {
                     const text = e.clipboardData?.getData('text');
                     if (typeof text === 'string') {
                       e.preventDefault();
                       const el = e.currentTarget;
-                      const start = el.selectionStart ?? it.model.length;
-                      const end = el.selectionEnd ?? it.model.length;
-                      const merged = it.model.slice(0, start) + text + it.model.slice(end);
-                      const clean = sanitizeModelCode(merged);
-                      handleItemChange(i, 'model', clean);
+                      const base = modelDrafts[i] !== null ? modelDrafts[i] : it.model;
+                      const start = el.selectionStart ?? base.length;
+                      const end = el.selectionEnd ?? base.length;
+                      composingModelRef.current[i] = false;
+                      const pastedClean = sanitizeModelCodeWithMeta(text, { convertHangul: false }).clean;
+                      const merged = base.slice(0, start) + pastedClean + base.slice(end);
+                      const nextCaret =
+                        sanitizeModelCodeWithMeta(base.slice(0, start), { convertHangul: false }).clean.length +
+                        pastedClean.length;
+                      setModelDrafts((prev) => (prev[i] === null ? prev : prev.map((v, k) => (k === i ? null : v))));
+                      handleItemChange(i, 'model', sanitizeModelCodeWithMeta(merged, { convertHangul: false }).clean);
+                      requestAnimationFrame(() => {
+                        try {
+                          if (document.activeElement === el) el.setSelectionRange(nextCaret, nextCaret);
+                        } catch (_) {}
+                      });
+                      if (pastedClean !== text.trim().toUpperCase()) {
+                        flashModelHint(i, 'ℹ️ 붙여넣은 텍스트에서 모델명(영문·숫자·-)만 추출했습니다.');
+                      }
                     }
                   }}
                 />
+                {modelHints[i] && (
+                  <div
+                    className="pop-msg"
+                    style={{
+                      marginTop: '3px',
+                      color: '#1d4ed8',
+                      background: '#eff6ff',
+                      border: '1px solid #bfdbfe',
+                      borderRadius: '6px',
+                      padding: '4px 6px',
+                      fontWeight: 700
+                    }}
+                  >
+                    {modelHints[i]}
+                  </div>
+                )}
                 {it.model.trim().length > 0 && it.model.trim().length < 8 && (
                   <div
                     className="pop-msg"

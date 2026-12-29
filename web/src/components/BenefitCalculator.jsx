@@ -6250,6 +6250,10 @@ export default function BenefitCalculator({ onBack }) {
     const handleAutoSelectOnInput = (e) => {
       const target = e.target;
       if (!target) return;
+      // POP 제작기 모달 내부 입력칸은 커서 이동·중간 수정·한글 IME 조합을 방해하지 않도록 제외
+      if (typeof target.closest === 'function' && target.closest('.pop-maker-root')) {
+        return;
+      }
       const tag = target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') {
         const type = (target.type || 'text').toLowerCase();
