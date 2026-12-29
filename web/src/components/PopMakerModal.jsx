@@ -5,7 +5,7 @@ import {
   saveCloudPopDesign,
   deleteCloudPopDesign
 } from '../utils/cloudQuoteService';
-import { verifyMasterAdminPassword } from '../utils/masterAdminAuth';
+import { verifyAdminSlotPassword } from '../utils/masterAdminAuth';
 
 const SAVED_POPS_KEY = 'saved_pops_v1';
 const DRAFT_POP_KEY = 'draft_pop_v1';
@@ -7328,7 +7328,7 @@ export default function PopMakerModal({
   const handleConfirmAdminDelete = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!deleteAuthModal?.entry) return;
-    const res = await verifyMasterAdminPassword(deleteAuthModal.pw, {
+    const res = await verifyAdminSlotPassword('pop_admin', deleteAuthModal.pw, {
       fallbackOk: () => verifyPopAdminPasswordSync(deleteAuthModal.pw)
     });
     if (!res.ok) {

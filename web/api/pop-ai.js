@@ -569,10 +569,10 @@ async function verifyPaidAiPassword(body) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4000);
   try {
-    const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/verify_master_admin_pw?apikey=${supabaseKey}`, {
+    const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/verify_admin_slot_pw?apikey=${supabaseKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ input_pw: providedPw }),
+      body: JSON.stringify({ slot_id: 'pop_admin', input_pw: providedPw }),
       signal: controller.signal
     });
     if (rpcRes.ok) {

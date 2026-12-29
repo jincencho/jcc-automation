@@ -1,6 +1,9 @@
 const SUPABASE_URL = 'https://nuptkcozqdwirafrbfyx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qEjEObM6m8ICxhY2d62Nog_-WIVl4A5';
-const MASTER_OFFLINE_CACHE_KEY = 'jcc_master_offline_cache_v1';
+const SLOT_CACHE_PREFIX = 'jcc_admin_slot_cache_v1_';
+const LEGACY_MASTER_CACHE_KEY = 'jcc_master_offline_cache_v1';
+
+export const ADMIN_PW_SLOTS = ['master', 'calc_master', 'pop_admin', 'b2b_manager'];
 
 const SHA256_K = [
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -89,32 +92,40 @@ export function computeSha256HexSync(str) {
   return [h0, h1, h2, h3, h4, h5, h6, h7].map((v) => v.toString(16).padStart(8, '0')).join('');
 }
 
-function generateLocalSalt() {
+function generateLocalSalt(slotId) {
   const arr = new Uint8Array(12);
   if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
     window.crypto.getRandomValues(arr);
   } else {
     for (let i = 0; i < arr.length; i += 1) arr[i] = Math.floor(Math.random() * 256);
   }
-  return `JCC_LOCAL_${Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('')}::`;
+  return `JCC_LOCAL_${String(slotId || 'master').toUpperCase()}_${Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('')}::`;
 }
 
-function writeOfflineCache(normPw, pwVersion, updatedAt) {
-  if (typeof window === 'undefined' || !normPw) return;
+function writeSlotOfflineCache(slotId, normPw, pwVersion, updatedAt) {
+  if (typeof window === 'undefined' || !normPw || !slotId) return;
   try {
-    const salt = generateLocalSalt();
+    const salt = generateLocalSalt(slotId);
     const hash = computeSha256HexSync(`${salt}${normPw}`);
-    window.localStorage.setItem(
-      MASTER_OFFLINE_CACHE_KEY,
-      JSON.stringify({ salt, hash, pwVersion: Number(pwVersion) || 1, updatedAt: updatedAt || null })
-    );
+    const payload = JSON.stringify({
+      salt,
+      hash,
+      pwVersion: Number(pwVersion) || 1,
+      updatedAt: updatedAt || null
+    });
+    window.localStorage.setItem(`${SLOT_CACHE_PREFIX}${slotId}`, payload);
+    if (slotId === 'master') {
+      window.localStorage.setItem(LEGACY_MASTER_CACHE_KEY, payload);
+    }
   } catch (_) {}
 }
 
-function verifyOfflineCache(normPw) {
-  if (typeof window === 'undefined') return null;
+function verifySlotOfflineCache(slotId, normPw) {
+  if (typeof window === 'undefined' || !slotId) return null;
   try {
-    const raw = window.localStorage.getItem(MASTER_OFFLINE_CACHE_KEY);
+    const raw =
+      window.localStorage.getItem(`${SLOT_CACHE_PREFIX}${slotId}`) ||
+      (slotId === 'master' ? window.localStorage.getItem(LEGACY_MASTER_CACHE_KEY) : null);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed?.salt || !parsed?.hash) return null;
@@ -149,23 +160,27 @@ async function callMasterRpc(fnName, body, timeoutMs = 5000) {
   }
 }
 
-export async function verifyMasterAdminPassword(inputPw, { fallbackOk } = {}) {
+export async function verifyAdminSlotPassword(slotId, inputPw, { fallbackOk } = {}) {
+  const normSlot = String(slotId || '').trim();
   const normPw = normalizeMasterPassword(inputPw);
+  if (!ADMIN_PW_SLOTS.includes(normSlot)) {
+    return { ok: false, online: true, locked: false, error: '유효하지 않은 관리자 구분입니다.' };
+  }
   if (!normPw) {
-    return {
-      ok: false,
-      online: true,
-      locked: false,
-      error: '비밀번호를 입력해 주세요.'
-    };
+    return { ok: false, online: true, locked: false, error: '비밀번호를 입력해 주세요.' };
   }
 
   try {
-    const data = await callMasterRpc('verify_master_admin_pw', { input_pw: normPw }, 5000);
+    const data = await callMasterRpc(
+      'verify_admin_slot_pw',
+      { slot_id: normSlot, input_pw: normPw },
+      5000
+    );
     if (data && data.ok === true) {
-      writeOfflineCache(normPw, data.pw_version, data.updated_at);
+      writeSlotOfflineCache(normSlot, normPw, data.pw_version, data.updated_at);
       return {
         ok: true,
+        slot: normSlot,
         online: true,
         pwVersion: data.pw_version,
         updatedAt: data.updated_at
@@ -184,6 +199,7 @@ export async function verifyMasterAdminPassword(inputPw, { fallbackOk } = {}) {
 
     return {
       ok: false,
+      slot: normSlot,
       online: true,
       locked,
       retryAfterSec,
@@ -191,11 +207,12 @@ export async function verifyMasterAdminPassword(inputPw, { fallbackOk } = {}) {
       error
     };
   } catch (_) {
-    // 네트워크·사내망 차단으로 DB에 연결할 수 없는 경우에만 오프라인 캐시 또는 기존 해시 폴백 사용
-    const cachedCheck = verifyOfflineCache(normPw);
+    // 네트워크·사내망 차단 시에만 해당 슬롯의 오프라인 캐시 또는 기존 해시 폴백 사용
+    const cachedCheck = verifySlotOfflineCache(normSlot, normPw);
     if (cachedCheck !== null) {
       return {
         ok: cachedCheck,
+        slot: normSlot,
         online: false,
         offlineFallback: true,
         error: cachedCheck ? '' : '비밀번호가 틀렸습니다. (오프라인 캐시 기준)'
@@ -205,6 +222,7 @@ export async function verifyMasterAdminPassword(inputPw, { fallbackOk } = {}) {
       const ok = Boolean(await fallbackOk(normPw));
       return {
         ok,
+        slot: normSlot,
         online: false,
         offlineFallback: true,
         error: ok ? '' : '비밀번호가 틀렸습니다.'
@@ -212,6 +230,7 @@ export async function verifyMasterAdminPassword(inputPw, { fallbackOk } = {}) {
     }
     return {
       ok: false,
+      slot: normSlot,
       online: false,
       offlineFallback: true,
       error: '인증 서버에 연결할 수 없습니다. 인터넷 연결 상태를 확인해 주세요.'
@@ -219,12 +238,22 @@ export async function verifyMasterAdminPassword(inputPw, { fallbackOk } = {}) {
   }
 }
 
-export async function changeMasterAdminPassword(currentPw, newPw) {
-  const normCur = normalizeMasterPassword(currentPw);
-  const normNew = normalizeMasterPassword(newPw);
+export async function verifyMasterAdminPassword(inputPw, opts) {
+  return verifyAdminSlotPassword('master', inputPw, opts);
+}
 
-  if (!normCur) {
-    return { ok: false, error: '현재 비밀번호를 입력해 주세요.' };
+export async function setAdminSlotPasswordsByMaster(masterPw, targetSlots, newPw) {
+  const normMaster = normalizeMasterPassword(masterPw);
+  const normNew = normalizeMasterPassword(newPw);
+  const slots = Array.isArray(targetSlots)
+    ? Array.from(new Set(targetSlots.map((s) => String(s || '').trim()).filter((s) => ADMIN_PW_SLOTS.includes(s))))
+    : [];
+
+  if (!normMaster) {
+    return { ok: false, error: '현재 홈페이지 마스터 비밀번호를 입력해 주세요.' };
+  }
+  if (!slots.length) {
+    return { ok: false, error: '변경할 관리자 대상을 1곳 이상 선택해 주세요.' };
   }
   if (normNew.length < 4 || normNew.length > 32) {
     return { ok: false, error: '새 비밀번호는 4~32자로 입력해 주세요.' };
@@ -232,16 +261,20 @@ export async function changeMasterAdminPassword(currentPw, newPw) {
 
   try {
     const data = await callMasterRpc(
-      'change_master_admin_pw',
-      { current_pw: normCur, new_pw: normNew },
-      6500
+      'set_admin_slot_pw_by_master',
+      { master_pw: normMaster, target_slots: slots, new_pw: normNew },
+      7000
     );
     if (data && data.ok === true) {
-      writeOfflineCache(normNew, data.pw_version, data.updated_at);
+      const meta = data.meta || {};
+      slots.forEach((sl) => {
+        const slMeta = meta[sl] || {};
+        writeSlotOfflineCache(sl, normNew, slMeta.pw_version, slMeta.updated_at);
+      });
       return {
         ok: true,
-        pwVersion: data.pw_version,
-        updatedAt: data.updated_at
+        updatedSlots: data.updated_slots || slots,
+        meta
       };
     }
 
@@ -251,8 +284,8 @@ export async function changeMasterAdminPassword(currentPw, newPw) {
       typeof data?.remaining_attempts === 'number' ? data.remaining_attempts : undefined;
     const error = locked
       ? formatLockoutMessage(retryAfterSec)
-      : remainingAttempts !== undefined && data?.code === 'INVALID_CURRENT_PW'
-        ? `현재 비밀번호가 일치하지 않습니다. (남은 시도 ${remainingAttempts}회)`
+      : remainingAttempts !== undefined && data?.code === 'INVALID_MASTER_PW'
+        ? `현재 홈페이지 마스터 비밀번호가 일치하지 않습니다. (남은 시도 ${remainingAttempts}회)`
         : data?.error || '비밀번호 변경에 실패했습니다.';
 
     return {
@@ -270,16 +303,26 @@ export async function changeMasterAdminPassword(currentPw, newPw) {
   }
 }
 
-export async function fetchMasterAdminPwMeta() {
+export async function changeMasterAdminPassword(currentPw, newPw) {
+  return setAdminSlotPasswordsByMaster(currentPw, ['master'], newPw);
+}
+
+export async function fetchAllAdminPwMeta() {
   try {
-    const data = await callMasterRpc('get_master_admin_pw_meta', {}, 5000);
-    return {
-      ok: true,
-      pwVersion: Number(data?.pw_version) || 1,
-      updatedAt: data?.updated_at || null,
-      locked: Boolean(data?.locked)
-    };
+    const data = await callMasterRpc('get_all_admin_pw_meta', {}, 5000);
+    return { ok: true, meta: data && typeof data === 'object' ? data : {} };
   } catch (_) {
-    return { ok: false, pwVersion: null, updatedAt: null, locked: false };
+    return { ok: false, meta: {} };
   }
+}
+
+export async function fetchMasterAdminPwMeta() {
+  const res = await fetchAllAdminPwMeta();
+  const m = res.meta?.master || {};
+  return {
+    ok: res.ok,
+    pwVersion: Number(m.pw_version) || 1,
+    updatedAt: m.updated_at || null,
+    locked: Boolean(m.locked)
+  };
 }

@@ -75,7 +75,7 @@ import {
   isQuoteTestContent
 } from '../utils/cloudQuoteService.js';
 import { CARE_SERVICE_VIDEOS, matchCareServiceVideo } from '../constants/careServiceVideos.js';
-import { verifyMasterAdminPassword } from '../utils/masterAdminAuth.js';
+import { verifyAdminSlotPassword } from '../utils/masterAdminAuth.js';
 
 // 로컬 시스템 날짜(KST 등 브라우저 현지 시간 기준 YYYY-MM-DD 반환 - UTC 오차 방지)
 function getLocalTodayString() {
@@ -5893,7 +5893,7 @@ export default function BenefitCalculator({ onBack }) {
     let matched = null;
 
     if (isMasterId) {
-      const masterRes = await verifyMasterAdminPassword(trimmedPw, {
+      const masterRes = await verifyAdminSlotPassword('calc_master', trimmedPw, {
         fallbackOk: () => Boolean(findMatchedAccount(workingAccounts, trimmedId, trimmedPw))
       });
       if (!masterRes.ok) {
