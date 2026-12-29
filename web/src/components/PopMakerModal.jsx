@@ -5,6 +5,7 @@ import {
   saveCloudPopDesign,
   deleteCloudPopDesign
 } from '../utils/cloudQuoteService';
+import { verifyMasterAdminPassword } from '../utils/masterAdminAuth';
 
 const SAVED_POPS_KEY = 'saved_pops_v1';
 const DRAFT_POP_KEY = 'draft_pop_v1';
@@ -7327,9 +7328,12 @@ export default function PopMakerModal({
   const handleConfirmAdminDelete = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!deleteAuthModal?.entry) return;
-    if (!verifyPopAdminPasswordSync(deleteAuthModal.pw)) {
+    const res = await verifyMasterAdminPassword(deleteAuthModal.pw, {
+      fallbackOk: () => verifyPopAdminPasswordSync(deleteAuthModal.pw)
+    });
+    if (!res.ok) {
       setDeleteAuthModal((prev) =>
-        prev ? { ...prev, pw: '', err: '관리자 비밀번호가 일치하지 않습니다.' } : null
+        prev ? { ...prev, pw: '', err: res.error || '관리자 비밀번호가 일치하지 않습니다.' } : null
       );
       return;
     }

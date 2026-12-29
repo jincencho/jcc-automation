@@ -75,6 +75,7 @@ import {
   isQuoteTestContent
 } from '../utils/cloudQuoteService.js';
 import { CARE_SERVICE_VIDEOS, matchCareServiceVideo } from '../constants/careServiceVideos.js';
+import { verifyMasterAdminPassword } from '../utils/masterAdminAuth.js';
 
 // 로컬 시스템 날짜(KST 등 브라우저 현지 시간 기준 YYYY-MM-DD 반환 - UTC 오차 방지)
 function getLocalTodayString() {
@@ -5888,15 +5889,32 @@ export default function BenefitCalculator({ onBack }) {
       persistAndSyncUserAccounts(workingAccounts, null).catch(() => {});
     }
 
-    let matched = findMatchedAccount(workingAccounts, trimmedId, trimmedPw);
-    if (!matched && trimmedId.toLowerCase() === 'admin' && hashAccountPassword('admin', trimmedPw) === 'sha256$beb2c80da2b7bfd9aa93d984183377ff34ebf4ebb63bcf5608483da588c5b558') {
-      matched = DEFAULT_USER_ACCOUNTS.find(a => a.id === 'admin') || DEFAULT_USER_ACCOUNTS[1];
-    }
-    if (!matched) {
-      // 다른 환경(온라인/관리자 PC)에서 방금 생성·수정했을 수 있으므로 클라우드 즉시 조회 후 재검증
-      const latestList = await syncUserAccountsFromCloud(false);
-      workingAccounts = latestList;
-      matched = findMatchedAccount(latestList, trimmedId, trimmedPw);
+    const isMasterId = ['jcc', 'saeootang', 'admin'].includes(trimmedId.toLowerCase());
+    let matched = null;
+
+    if (isMasterId) {
+      const masterRes = await verifyMasterAdminPassword(trimmedPw, {
+        fallbackOk: () => Boolean(findMatchedAccount(workingAccounts, trimmedId, trimmedPw))
+      });
+      if (!masterRes.ok) {
+        setLoginErrorMsg(masterRes.error || '마스터 비밀번호가 일치하지 않습니다.');
+        return;
+      }
+      const idLower = trimmedId.toLowerCase();
+      matched =
+        workingAccounts.find((acc) => acc.id.trim().toLowerCase() === idLower) ||
+        workingAccounts.find((acc) => acc.isMaster || acc.level === 'admin') ||
+        DEFAULT_USER_ACCOUNTS.find((a) => a.id === idLower) ||
+        DEFAULT_USER_ACCOUNTS.find((a) => a.id === 'admin') ||
+        DEFAULT_USER_ACCOUNTS[1];
+    } else {
+      matched = findMatchedAccount(workingAccounts, trimmedId, trimmedPw);
+      if (!matched) {
+        // 다른 환경(온라인/관리자 PC)에서 방금 생성·수정했을 수 있으므로 클라우드 즉시 조회 후 재검증
+        const latestList = await syncUserAccountsFromCloud(false);
+        workingAccounts = latestList;
+        matched = findMatchedAccount(latestList, trimmedId, trimmedPw);
+      }
     }
 
     if (matched) {

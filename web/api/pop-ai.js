@@ -551,9 +551,10 @@ async function handleExtractPromoAction(ai, body) {
   };
 }
 
-function verifyPaidAiPassword(body) {
-  const requiredPw = String(process.env.POP_AI_ADMIN_PW || '1207').trim();
-  const providedPw = String(body?.aiPassword || '').trim();
+async function verifyPaidAiPassword(body) {
+  const providedPw = String(body?.aiPassword || '')
+    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .trim();
   if (!providedPw) {
     return {
       ok: false,
@@ -561,6 +562,48 @@ function verifyPaidAiPassword(body) {
       error: '유료 AI 기능(배경 생성·쇼룸 연출)은 관리자 비밀번호가 필요합니다.'
     };
   }
+
+  // 1차: Supabase 서버 측 마스터 비밀번호 검증 (홈페이지 관리자 모드 변경사항 실시간 반영 + 5회 오류 잠금)
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://nuptkcozqdwirafrbfyx.supabase.co';
+  const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_qEjEObM6m8ICxhY2d62Nog_-WIVl4A5';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/verify_master_admin_pw?apikey=${supabaseKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ input_pw: providedPw }),
+      signal: controller.signal
+    });
+    if (rpcRes.ok) {
+      const data = await rpcRes.json();
+      if (data && data.ok === true) {
+        return { ok: true };
+      }
+      if (data?.locked) {
+        const mins = Math.max(1, Math.ceil((Number(data.retry_after_sec) || 900) / 60));
+        return {
+          ok: false,
+          code: 'AI_AUTH_LOCKED',
+          error: `비밀번호 오입력 누적으로 잠시 잠겼습니다. 약 ${mins}분 후 다시 시도해 주세요.`
+        };
+      }
+      return {
+        ok: false,
+        code: 'AI_AUTH_INVALID',
+        error:
+          typeof data?.remaining_attempts === 'number'
+            ? `유료 AI 비밀번호가 일치하지 않습니다. (남은 시도 ${data.remaining_attempts}회)`
+            : '유료 AI 비밀번호가 일치하지 않습니다.'
+      };
+    }
+  } catch (_) {
+    // Supabase 일시 장애 시 아래 환경변수 폴백 검증 사용
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const requiredPw = String(process.env.POP_AI_ADMIN_PW || '1207').trim();
   const a = Buffer.from(requiredPw, 'utf8');
   const b = Buffer.from(providedPw, 'utf8');
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
@@ -593,7 +636,7 @@ export default async function handler(req, res) {
   const action = String(body?.action || '').trim();
 
   if (action === 'verify_pw') {
-    const auth = verifyPaidAiPassword(body);
+    const auth = await verifyPaidAiPassword(body);
     if (!auth.ok) {
       return res.status(401).json({ error: auth.error, code: auth.code });
     }
@@ -601,7 +644,7 @@ export default async function handler(req, res) {
   }
 
   if (action === 'background' || action === 'showroom') {
-    const auth = verifyPaidAiPassword(body);
+    const auth = await verifyPaidAiPassword(body);
     if (!auth.ok) {
       return res.status(401).json({ error: auth.error, code: auth.code });
     }
