@@ -613,12 +613,13 @@ const SIMPLIFIED_PRODUCT_LIST = [
   { id: '공기청정기 (S필터)', name: '공기청정기 (S필터)' },
   { id: '공기청정기 (리유저블)', name: '공기청정기 (리유저블)' },
   { id: '청소기', name: '청소기 (AI 스팀 로봇)' },
+  { id: '무선청소기', name: '무선청소기 (스틱형)' },
   { id: '정수기', name: '정수기 (일반)' },
   { id: '얼음 정수기', name: '얼음 정수기' },
   { id: '전기레인지', name: '인덕션 (일반)' },
   { id: '후드일체형 인덕션', name: '후드일체형 인덕션' },
   { id: '전자레인지', name: '전자레인지' },
-  { id: '오븐', name: '오븐' },
+  { id: '오븐', name: '빌트인 오븐' },
   { id: '후드', name: '후드' },
   { id: '제습기', name: '제습기' },
   { id: '사운드바', name: '사운드바' },
@@ -887,6 +888,29 @@ const renderOrderedPlanCareBadges = (plan, isPrint = false) => {
 const getSubProductServiceProfile = (category) => {
   const cat = (category || '').trim();
 
+  // 방문케어 라이트 [혼합형] (방문 ↔ 택배 배송 교차) 회차 계산 헬퍼
+  const buildMixedLiteCounts = (months, cycle) => {
+    const m = Number(months) || 72;
+    const c = Number(cycle) || 12;
+    const totalSlots = Math.max(1, Math.round(m / c));
+    const visitCnt = Math.ceil(totalSlots / 2);
+    const shipCnt = Math.floor(totalSlots / 2);
+    const years = Math.round(m / 12);
+    const visitYearList = [];
+    const shipYearList = [];
+    for (let y = 1; y <= years; y += 1) {
+      if (y % 2 === 1) visitYearList.push(y);
+      else shipYearList.push(y);
+    }
+    return {
+      totalSlots,
+      visitCnt,
+      shipCnt,
+      visitYears: `${visitYearList.join(',')}년차`,
+      shipYears: `${shipYearList.join(',')}년차`
+    };
+  };
+
   // 1) 모바일 / IT 전용 (태블릿, 노트북): 모바일 파손+무상수리 자동 적용, 방문케어·소모품·재설치 비활성화
   if (cat === '태블릿' || cat.includes('노트북')) {
     return {
@@ -973,7 +997,7 @@ const getSubProductServiceProfile = (category) => {
       allowedCareTypes: ['visit', 'custom'],
       subPlans: [
         { id: 'repair_only', label: '무상수리만' },
-        { id: 'premium', label: '방문케어' }
+        { id: 'premium', label: '방문케어 프리미엄' }
       ],
       buildCareItems: (planKey, months = 72, cycle = 12) => {
         const m = Number(months) || 72;
@@ -1032,7 +1056,7 @@ const getSubProductServiceProfile = (category) => {
       allowedCareTypes: ['reinstall', 'consumable', 'custom'],
       subPlans: [
         { id: 'repair_only', label: '무상수리만' },
-        { id: 'moving_visit', label: '방문케어' }
+        { id: 'moving_visit', label: '방문케어 프리미엄' }
       ],
       getTermOptions: (tier) => {
         if (tier === 'moving_visit') {
@@ -1065,12 +1089,12 @@ const getSubProductServiceProfile = (category) => {
     };
   }
 
-  // 4) 정수기 (일반): 올인원 2.0 방문케어(6/12개월 + 재설치 1회) · 셀프케어(6/12개월)
+  // 4) 정수기 (일반): 올인원 2.0 방문케어 프리미엄/라이트(혼합형)(6/12개월 + 재설치 1회) · 셀프케어(6/12개월)
   if (cat === '정수기') {
     return {
       mode: 'purifier',
       hasTermDropdown: true,
-      label: '정수기 구독케어 (방문케어 / 셀프케어 · 재설치 1회)',
+      label: '정수기 구독케어 (프리미엄 / 라이트 혼합형 / 셀프 · 재설치 1회)',
       forceMobile: false,
       allowMobileToggle: false,
       allowReinstall: true,
@@ -1083,9 +1107,22 @@ const getSubProductServiceProfile = (category) => {
       subPlans: [
         { id: 'repair_only', label: '무상수리만' },
         { id: 'self_care', label: '셀프케어' },
-        { id: 'visit_care', label: '방문케어' }
+        { id: 'visit_lite', label: '방문케어 라이트(혼합형)' },
+        { id: 'visit_care', label: '방문케어 프리미엄' }
       ],
       getTermOptions: (tier) => {
+        if (tier === 'visit_lite') {
+          return [
+            { value: '36:6', months: 36, cycle: 6, label: '3년형 (36개월) · 6개월 주기 (방문↔배송)' },
+            { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기 (방문↔배송)' },
+            { value: '48:6', months: 48, cycle: 6, label: '4년형 (48개월) · 6개월 주기 (방문↔배송)' },
+            { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기 (방문↔배송)' },
+            { value: '60:6', months: 60, cycle: 6, label: '5년형 (60개월) · 6개월 주기 (방문↔배송)' },
+            { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기 (방문↔배송)' },
+            { value: '72:6', months: 72, cycle: 6, label: '6년형 (72개월) · 6개월 주기 (방문↔배송)' },
+            { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기 (방문↔배송)' }
+          ];
+        }
         if (tier === 'visit_care' || tier === 'self_care') {
           return [
             { value: '36:6', months: 36, cycle: 6, label: '3년형 (36개월) · 6개월 주기 (연 2회)' },
@@ -1114,6 +1151,17 @@ const getSubProductServiceProfile = (category) => {
         if (planKey === 'self_care') {
           return [
             { id: 1, type: 'consumable', customName: `정수필터 배송 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 99000 }
+          ];
+        }
+        if (planKey === 'visit_lite') {
+          const { visitCnt, shipCnt } = buildMixedLiteCounts(m, c);
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (방문 ${visitCnt}회)`, cycle: c, count: visitCnt, amount: 33000 },
+            { id: 2, type: 'consumable', customName: `필터 교체 (방문 ${visitCnt}회)`, cycle: c, count: visitCnt, amount: 99000 },
+            ...(shipCnt > 0
+              ? [{ id: 3, type: 'consumable', customName: `정수필터 배송 (택배 ${shipCnt}회)`, cycle: c, count: shipCnt, amount: 99000 }]
+              : []),
+            { id: 4, type: 'reinstall', customName: '재설치 서비스', cycle: 0, count: 1, amount: 82000 }
           ];
         }
         if (planKey === 'visit_care') {
@@ -1274,12 +1322,12 @@ const getSubProductServiceProfile = (category) => {
     };
   }
 
-  // 6) 에어드레서 (올인원 2.0): 공식 방문케어(종합점검+필터교체) / 셀프케어(소모품 배송) 연차표 자동 산출
+  // 6) 에어드레서 (올인원 2.0): 공식 방문케어 프리미엄 / 라이트(혼합형) / 셀프케어 연차표 자동 산출
   if (cat === '에어드레서') {
     return {
       mode: 'airdresser',
       hasTermDropdown: true,
-      label: '에어드레서 구독케어 (올인원 2.0 · 방문케어 / 셀프케어)',
+      label: '에어드레서 구독케어 (프리미엄 / 라이트 혼합형 / 셀프)',
       forceMobile: false,
       allowMobileToggle: false,
       allowReinstall: false,
@@ -1288,8 +1336,34 @@ const getSubProductServiceProfile = (category) => {
       subPlans: [
         { id: 'repair_only', label: '무상수리만' },
         { id: 'lite', label: '셀프케어' },
-        { id: 'premium', label: '방문케어' }
+        { id: 'visit_lite', label: '방문케어 라이트(혼합형)' },
+        { id: 'premium', label: '방문케어 프리미엄' }
       ],
+      getTermOptions: (tier) => {
+        if (tier === 'premium') {
+          return [
+            { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기' },
+            { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기' },
+            { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기' },
+            { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기' },
+            { value: '72:36', months: 72, cycle: 36, label: '6년형 (72개월) · 36개월 주기' }
+          ];
+        }
+        if (tier === 'visit_lite') {
+          return [
+            { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기 (방문↔배송)' },
+            { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기 (방문↔배송)' },
+            { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기 (방문↔배송)' },
+            { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기 (방문↔배송)' }
+          ];
+        }
+        return [
+          { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기' },
+          { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기' },
+          { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기' },
+          { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기' }
+        ];
+      },
       buildCareItems: (planKey, months = 72, cycle = 12) => {
         const m = Number(months) || 72;
         if (!planKey || planKey === 'repair_only') return [];
@@ -1304,6 +1378,16 @@ const getSubProductServiceProfile = (category) => {
           return [
             { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 70000 },
             { id: 2, type: 'consumable', customName: `미세필터 교체 (아로마시트 포함 · 연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 51000 }
+          ];
+        }
+        if (planKey === 'visit_lite') {
+          const { visitCnt, shipCnt, visitYears, shipYears } = buildMixedLiteCounts(m, 12);
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${visitYears} · 방문 ${visitCnt}회)`, cycle: 12, count: visitCnt, amount: 70000 },
+            { id: 2, type: 'consumable', customName: `미세필터 교체 (아로마시트 포함 · 방문 ${visitCnt}회)`, cycle: 12, count: visitCnt, amount: 51000 },
+            ...(shipCnt > 0
+              ? [{ id: 3, type: 'consumable', customName: `필터 배송 (집진필터+아로마시트 · ${shipYears} · 택배 ${shipCnt}회)`, cycle: 12, count: shipCnt, amount: 51000 }]
+              : [])
           ];
         }
         if (planKey === 'lite') {
@@ -1408,7 +1492,7 @@ const getSubProductServiceProfile = (category) => {
       mode: 'induction',
       hasTermDropdown: true,
       label: isHoodInduction
-        ? '후드일체형 인덕션 구독케어 (셀프케어 · 6개월 주기)'
+        ? '후드일체형 인덕션 구독케어 (셀프케어 · 12개월 주기 탈취필터 2개입)'
         : '인덕션 구독케어 (방문케어 프리미엄 / 라이트)',
       forceMobile: false,
       allowMobileToggle: false,
@@ -1428,10 +1512,10 @@ const getSubProductServiceProfile = (category) => {
       getTermOptions: (tier) => {
         if (tier === 'hood_self') {
           return [
-            { value: '36:6', months: 36, cycle: 6, label: '3년형 (36개월) · 6개월 주기 (연 2회)' },
-            { value: '48:6', months: 48, cycle: 6, label: '4년형 (48개월) · 6개월 주기 (연 2회)' },
-            { value: '60:6', months: 60, cycle: 6, label: '5년형 (60개월) · 6개월 주기 (연 2회)' },
-            { value: '72:6', months: 72, cycle: 6, label: '6년형 (72개월) · 6개월 주기 (연 2회)' }
+            { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기 (연 1회 · 2개입)' },
+            { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기 (연 1회 · 2개입)' },
+            { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기 (연 1회 · 2개입)' },
+            { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기 (연 1회 · 2개입)' }
           ];
         }
         if (tier === 'premium' || tier === 'lite') {
@@ -1449,9 +1533,9 @@ const getSubProductServiceProfile = (category) => {
         const m = Number(months) || 72;
         if (!planKey || planKey === 'repair_only') return [];
         if (planKey === 'hood_self') {
-          const cnt = Math.max(1, Math.round(m / 6));
+          const cnt = Math.max(1, Math.round(m / 12));
           return [
-            { id: 1, type: 'consumable', customName: `소모품 배송 (연 2회 · 총 ${cnt}회)`, cycle: 6, count: cnt, amount: 25000 }
+            { id: 1, type: 'consumable', customName: `탈취필터 배송 (2개입 · 연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 59000 }
           ];
         }
         if (planKey === 'premium') {
@@ -1483,12 +1567,12 @@ const getSubProductServiceProfile = (category) => {
     };
   }
 
-  // 8-2) 식기세척기 (올인원 2.0): 공식 방문케어(종합점검+필터교체 + 재설치 1회) · 셀프케어(정수필터 내장 모델)
+  // 8-2) 식기세척기 (올인원 2.0): 공식 방문케어 프리미엄 / 라이트(혼합형)(+재설치 1회) · 셀프케어(정수필터)
   if (cat === '식기세척기') {
     return {
       mode: 'dishwasher',
       hasTermDropdown: true,
-      label: '식기세척기 구독케어 (올인원 2.0 · 방문케어 / 셀프케어 · 재설치 1회)',
+      label: '식기세척기 구독케어 (프리미엄 / 라이트 혼합형 / 셀프 · 재설치 1회)',
       forceMobile: false,
       allowMobileToggle: false,
       allowReinstall: true,
@@ -1497,8 +1581,34 @@ const getSubProductServiceProfile = (category) => {
       subPlans: [
         { id: 'repair_only', label: '무상수리만' },
         { id: 'lite', label: '셀프케어(정수필터)' },
-        { id: 'premium', label: '방문케어' }
+        { id: 'visit_lite', label: '방문케어 라이트(혼합형)' },
+        { id: 'premium', label: '방문케어 프리미엄' }
       ],
+      getTermOptions: (tier) => {
+        if (tier === 'premium') {
+          return [
+            { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기' },
+            { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기' },
+            { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기' },
+            { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기' },
+            { value: '72:36', months: 72, cycle: 36, label: '6년형 (72개월) · 36개월 주기' }
+          ];
+        }
+        if (tier === 'visit_lite') {
+          return [
+            { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기 (방문↔배송)' },
+            { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기 (방문↔배송)' },
+            { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기 (방문↔배송)' },
+            { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기 (방문↔배송)' }
+          ];
+        }
+        return [
+          { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기' },
+          { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기' },
+          { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기' },
+          { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기' }
+        ];
+      },
       buildCareItems: (planKey, months = 72, cycle = 12) => {
         const m = Number(months) || 72;
         if (!planKey || planKey === 'repair_only') return [];
@@ -1515,6 +1625,17 @@ const getSubProductServiceProfile = (category) => {
             { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 82000 },
             { id: 2, type: 'consumable', customName: `필터 교체 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 19800 },
             { id: 3, type: 'reinstall', customName: '재설치 서비스', cycle: 0, count: 1, amount: 82000 }
+          ];
+        }
+        if (planKey === 'visit_lite') {
+          const { visitCnt, shipCnt, visitYears, shipYears } = buildMixedLiteCounts(m, 12);
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${visitYears} · 방문 ${visitCnt}회)`, cycle: 12, count: visitCnt, amount: 82000 },
+            { id: 2, type: 'consumable', customName: `필터 교체 (방문 ${visitCnt}회)`, cycle: 12, count: visitCnt, amount: 19800 },
+            ...(shipCnt > 0
+              ? [{ id: 3, type: 'consumable', customName: `정수필터 배송 (${shipYears} · 택배 ${shipCnt}회)`, cycle: 12, count: shipCnt, amount: 19800 }]
+              : []),
+            { id: 4, type: 'reinstall', customName: '재설치 서비스', cycle: 0, count: 1, amount: 82000 }
           ];
         }
         if (planKey === 'lite') {
@@ -1536,9 +1657,9 @@ const getSubProductServiceProfile = (category) => {
       mode: 'airpurifier',
       hasTermDropdown: true,
       label: isReusable
-        ? '공기청정기 (리유저블) 구독케어 · 방문케어'
+        ? '공기청정기 (리유저블) 구독케어 · 방문케어 프리미엄'
         : isSFilter
-          ? '공기청정기 (S필터) 구독케어 · 셀프/방문케어'
+          ? '공기청정기 (S필터) 구독케어 · 프리미엄 / 라이트 혼합형 / 셀프'
           : '공기청정기 구독케어 (S필터 / 리유저블)',
       forceMobile: false,
       allowMobileToggle: false,
@@ -1548,21 +1669,35 @@ const getSubProductServiceProfile = (category) => {
       subPlans: isReusable
         ? [
             { id: 'repair_only', label: '무상수리만' },
-            { id: 'reusable_visit', label: '방문케어' }
+            { id: 'reusable_visit', label: '방문케어 프리미엄' }
           ]
         : isSFilter
           ? [
               { id: 'repair_only', label: '무상수리만' },
               { id: 's_self', label: '셀프케어' },
-              { id: 's_visit', label: '방문케어' }
+              { id: 'visit_lite', label: '방문케어 라이트(혼합형)' },
+              { id: 's_visit', label: '방문케어 프리미엄' }
             ]
           : [
               { id: 'repair_only', label: '무상수리만' },
               { id: 's_self', label: 'S필터 셀프케어' },
+              { id: 'visit_lite', label: 'S필터 라이트(혼합형)' },
               { id: 's_visit', label: 'S필터 방문케어' },
               { id: 'reusable_visit', label: '리유저블 방문케어' }
             ],
       getTermOptions: (tier) => {
+        if (tier === 'visit_lite') {
+          return [
+            { value: '36:6', months: 36, cycle: 6, label: '3년형 (36개월) · 6개월 주기 (방문↔배송)' },
+            { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기 (방문↔배송)' },
+            { value: '48:6', months: 48, cycle: 6, label: '4년형 (48개월) · 6개월 주기 (방문↔배송)' },
+            { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기 (방문↔배송)' },
+            { value: '60:6', months: 60, cycle: 6, label: '5년형 (60개월) · 6개월 주기 (방문↔배송)' },
+            { value: '60:12', months: 60, cycle: 12, label: '5년형 (60개월) · 12개월 주기 (방문↔배송)' },
+            { value: '72:6', months: 72, cycle: 6, label: '6년형 (72개월) · 6개월 주기 (방문↔배송)' },
+            { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기 (방문↔배송)' }
+          ];
+        }
         if (tier === 's_self' || tier === 's_visit' || tier === 'reusable_visit') {
           return [
             { value: '36:6', months: 36, cycle: 6, label: '3년형 (36개월) · 6개월 주기 (연 2회)' },
@@ -1593,6 +1728,16 @@ const getSubProductServiceProfile = (category) => {
             { id: 1, type: 'consumable', customName: `필터 배송 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 125000 }
           ];
         }
+        if (planKey === 'visit_lite') {
+          const { visitCnt, shipCnt } = buildMixedLiteCounts(m, c);
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (방문 ${visitCnt}회)`, cycle: c, count: visitCnt, amount: 50000 },
+            { id: 2, type: 'consumable', customName: `필터 교체 (방문 ${visitCnt}회)`, cycle: c, count: visitCnt, amount: 125000 },
+            ...(shipCnt > 0
+              ? [{ id: 3, type: 'consumable', customName: `필터 배송 (택배 ${shipCnt}회)`, cycle: c, count: shipCnt, amount: 125000 }]
+              : [])
+          ];
+        }
         if (planKey === 's_visit') {
           return [
             { id: 1, type: 'custom', customName: `종합점검/케어 (${perYear} · 총 ${cnt}회)`, cycle: c, count: cnt, amount: 50000 },
@@ -1610,25 +1755,32 @@ const getSubProductServiceProfile = (category) => {
     };
   }
 
-  // 8-4) 청소기 (AI 스팀 로봇청소기 올인원 2.0): 공식 방문케어(종합점검+소모품교체+3년차 배터리교체) · 셀프케어(소모품 배송) (3/4/5년형 · 12개월)
+  // 8-4) 청소기 (AI 스팀 로봇청소기 올인원 2.0): 프리미엄 / 라이트(혼합형) / 셀프 + 직배수 전용 재설치 1회
   if (cat === '청소기') {
     return {
       mode: 'vacuum',
       maxMonths: 60,
       hasTermDropdown: true,
-      label: '청소기 · AI 스팀 로봇청소기 구독케어 (올인원 2.0 · 방문 / 셀프)',
+      label: 'AI 스팀 로봇청소기 구독케어 (프리미엄 / 라이트 혼합형 / 셀프 · 직배수 재설치)',
       forceMobile: false,
       allowMobileToggle: false,
-      allowReinstall: false,
-      defaultReinstallFee: 0,
-      allowedCareTypes: ['consumable', 'custom'],
+      allowReinstall: true,
+      defaultReinstallFee: 82000,
+      reinstallLabel: '재설치(직배수)',
+      allowReinstallForTier: (tier) => tier === 'premium' || tier === 'visit_lite',
+      allowedCareTypes: ['consumable', 'reinstall', 'custom'],
       subPlans: [
         { id: 'repair_only', label: '무상수리만' },
         { id: 'lite', label: '셀프케어' },
-        { id: 'premium', label: '방문케어' }
+        { id: 'visit_lite', label: '방문케어 라이트(혼합형)' },
+        { id: 'premium', label: '방문케어 프리미엄' }
       ],
       getTermOptions: (tier) => {
-        const suffix = tier === 'repair_only' || !tier ? '' : ' · 12개월 주기';
+        const suffix = tier === 'repair_only' || !tier
+          ? ''
+          : tier === 'visit_lite'
+            ? ' · 12개월 주기 (방문↔배송)'
+            : ' · 12개월 주기';
         return [
           { value: '36:12', months: 36, cycle: 12, label: `3년형 (36개월)${suffix}` },
           { value: '48:12', months: 48, cycle: 12, label: `4년형 (48개월)${suffix}` },
@@ -1645,9 +1797,139 @@ const getSubProductServiceProfile = (category) => {
             { id: 2, type: 'consumable', customName: `소모품 교체 (배터리 포함 · 연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 104200 }
           ];
         }
+        if (planKey === 'visit_lite') {
+          const { visitCnt, shipCnt, visitYears, shipYears } = buildMixedLiteCounts(m, 12);
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (${visitYears} · 방문 ${visitCnt}회)`, cycle: 12, count: visitCnt, amount: 50000 },
+            { id: 2, type: 'consumable', customName: `소모품 교체 (3년차 배터리·고성능필터 포함 · 방문 ${visitCnt}회)`, cycle: 12, count: visitCnt, amount: 104200 },
+            ...(shipCnt > 0
+              ? [{ id: 3, type: 'consumable', customName: `소모품 배송 (${shipYears} · 택배 ${shipCnt}회)`, cycle: 12, count: shipCnt, amount: 48900 }]
+              : [])
+          ];
+        }
         if (planKey === 'lite') {
           return [
             { id: 1, type: 'consumable', customName: `소모품 배송 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 48900 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 8-5) 무선청소기 (스틱형 · 올인원 2.0): 방문케어 / 셀프케어 (3~6년형 · 12개월 주기)
+  if (cat === '무선청소기') {
+    return {
+      mode: 'stick_vacuum',
+      maxMonths: 72,
+      hasTermDropdown: true,
+      label: '무선청소기 구독케어 (올인원 2.0 · 방문 / 셀프 · 3~6년형)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: ['consumable', 'custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'lite', label: '셀프케어' },
+        { id: 'premium', label: '방문케어 프리미엄' }
+      ],
+      getTermOptions: (tier) => {
+        const suffix = tier === 'repair_only' || !tier ? '' : ' · 12개월 주기';
+        return [
+          { value: '36:12', months: 36, cycle: 12, label: `3년형 (36개월)${suffix}` },
+          { value: '48:12', months: 48, cycle: 12, label: `4년형 (48개월)${suffix}` },
+          { value: '60:12', months: 60, cycle: 12, label: `5년형 (60개월)${suffix}` },
+          { value: '72:12', months: 72, cycle: 12, label: `6년형 (72개월)${suffix}` }
+        ];
+      },
+      buildCareItems: (planKey, months = 72) => {
+        const m = Number(months) || 72;
+        if (!planKey || planKey === 'repair_only') return [];
+        const cnt = Math.max(1, Math.round(m / 12));
+        if (planKey === 'premium') {
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 50000 },
+            { id: 2, type: 'consumable', customName: `소모품 교체 (3년차 배터리·브러시·금속망그릴 포함 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 104200 }
+          ];
+        }
+        if (planKey === 'lite') {
+          return [
+            { id: 1, type: 'consumable', customName: `소모품 배송 (연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 48900 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 8-6) 제습기: 공식 방문케어 프리미엄 (3~6년형 · 12개월 주기)
+  if (cat === '제습기') {
+    return {
+      mode: 'dehumidifier',
+      hasTermDropdown: true,
+      label: '제습기 구독케어 (방문케어 프리미엄 · 12개월 주기)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: ['custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'premium', label: '방문케어 프리미엄' }
+      ],
+      getTermOptions: (tier) => {
+        const suffix = tier === 'repair_only' || !tier ? '' : ' · 12개월 주기';
+        return [
+          { value: '36:12', months: 36, cycle: 12, label: `3년형 (36개월)${suffix}` },
+          { value: '48:12', months: 48, cycle: 12, label: `4년형 (48개월)${suffix}` },
+          { value: '60:12', months: 60, cycle: 12, label: `5년형 (60개월)${suffix}` },
+          { value: '72:12', months: 72, cycle: 12, label: `6년형 (72개월)${suffix}` }
+        ];
+      },
+      buildCareItems: (planKey, months = 72) => {
+        const m = Number(months) || 72;
+        if (planKey === 'premium') {
+          const cnt = Math.max(1, Math.round(m / 12));
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (열교환기·내외부 클리닝 · 연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 50000 }
+          ];
+        }
+        return [];
+      }
+    };
+  }
+
+  // 8-7) 빌트인 오븐: 공식 방문케어 프리미엄 (3~6년형 · 12개월 주기)
+  if (cat === '오븐') {
+    return {
+      mode: 'oven',
+      hasTermDropdown: true,
+      label: '빌트인 오븐 구독케어 (방문케어 프리미엄 · 12개월 주기)',
+      forceMobile: false,
+      allowMobileToggle: false,
+      allowReinstall: false,
+      defaultReinstallFee: 0,
+      allowedCareTypes: ['custom'],
+      subPlans: [
+        { id: 'repair_only', label: '무상수리만' },
+        { id: 'premium', label: '방문케어 프리미엄' }
+      ],
+      getTermOptions: (tier) => {
+        const suffix = tier === 'repair_only' || !tier ? '' : ' · 12개월 주기';
+        return [
+          { value: '36:12', months: 36, cycle: 12, label: `3년형 (36개월)${suffix}` },
+          { value: '48:12', months: 48, cycle: 12, label: `4년형 (48개월)${suffix}` },
+          { value: '60:12', months: 60, cycle: 12, label: `5년형 (60개월)${suffix}` },
+          { value: '72:12', months: 72, cycle: 12, label: `6년형 (72개월)${suffix}` }
+        ];
+      },
+      buildCareItems: (planKey, months = 72) => {
+        const m = Number(months) || 72;
+        if (planKey === 'premium') {
+          const cnt = Math.max(1, Math.round(m / 12));
+          return [
+            { id: 1, type: 'custom', customName: `종합점검/케어 (스팀·세정제 세척 · 연 1회 · 총 ${cnt}회)`, cycle: 12, count: cnt, amount: 50000 }
           ];
         }
         return [];
@@ -1756,6 +2038,7 @@ const getFreeRepairItemByProductAndPrice = (productCategory, rawPrice) => {
     '공기청정기 (리유저블)': '공기청정기',
     '얼음 정수기': '정수기',
     '후드일체형 인덕션': '전기레인지',
+    '무선청소기': '청소기',
     '에어컨 홈멀티': '에어컨 스탠드',
     '창문형 에어컨': '에어컨 벽걸이'
   };
@@ -3801,11 +4084,12 @@ export default function BenefitCalculator({ onBack }) {
             const prof = getSubProductServiceProfile(cat);
             if (prof.subPlans.length > 0) {
               const usesTermDropdown = prof.mode === 'aircon' || Boolean(prof.hasTermDropdown);
-              const supports36Cycle = ['premium', 'drum', 'combo', 'onebody'].includes(updated.carePlanTier);
+              const supports36Cycle = ['premium', 'drum', 'combo', 'onebody'].includes(updated.carePlanTier) && !['dehumidifier', 'oven', 'stick_vacuum', 'vacuum'].includes(prof.mode);
               const effectiveCycle = (usesTermDropdown && (!supports36Cycle || m < 72) && Number(updated.carePlanCycle) === 36) ? 12 : (updated.carePlanCycle || (prof.mode === 'purifier' ? 4 : 12));
               const built = prof.buildCareItems(updated.carePlanTier, m, effectiveCycle);
               const builtHasReinstall = built.some((c) => c.type === 'reinstall');
-              const existingReinstall = (builtHasReinstall || prof.mode === 'washer')
+              const canKeepReinstall = prof.allowReinstall && (typeof prof.allowReinstallForTier === 'function' ? prof.allowReinstallForTier(updated.carePlanTier) : true);
+              const existingReinstall = (builtHasReinstall || !canKeepReinstall || prof.mode === 'washer')
                 ? []
                 : getNormalizedMixedCareItems(updated).filter((c) => c.type === 'reinstall');
               const nextItems = [...built, ...existingReinstall.map((r, i) => ({ ...r, id: built.length + i + 1 }))];
@@ -4280,7 +4564,7 @@ export default function BenefitCalculator({ onBack }) {
   const [showExtraAffiliateSection, setShowExtraAffiliateSection] = useState(false);
   const getSangjoDefaultNote = (provider, count = 1) => {
     const cnt = Math.max(1, Number(count) || 1);
-    const refundLabel = cnt === 2 ? '1,188만원' : cnt === 1 ? '594만원' : formatWon(5940000 * cnt);
+    const refundLabel = `${(594 * cnt).toLocaleString('ko-KR')}만원`;
     if (provider === 'boram') {
       return `월 ${formatWon(60000 * cnt)} × 99회 납입 후 61개월 거치 시 만기 ${refundLabel} 100% 환급`;
     }
@@ -4661,7 +4945,7 @@ export default function BenefitCalculator({ onBack }) {
         } else if (profile.mode === 'airpurifier') {
           targetCycle = targetCycle === 12 ? 12 : 6;
         } else if (profile.mode === 'induction' && tierId === 'hood_self') {
-          targetCycle = 6;
+          targetCycle = 12;
         } else if (profile.mode === 'tv' && tierId === 'moving_visit') {
           targetCycle = targetMonths >= 72 ? 48 : 36;
         } else if (profile.mode === 'fridge' && tierId === 'self_care') {
@@ -4674,7 +4958,8 @@ export default function BenefitCalculator({ onBack }) {
       }
       const built = profile.buildCareItems(tierId, targetMonths, targetCycle);
       const builtHasReinstall = built.some((c) => c.type === 'reinstall');
-      const existingReinstall = (builtHasReinstall || profile.mode === 'washer' || profile.mode === 'purifier' || profile.mode === 'dishwasher')
+      const canReinstall = profile.allowReinstall && (typeof profile.allowReinstallForTier === 'function' ? profile.allowReinstallForTier(tierId) : true);
+      const existingReinstall = (builtHasReinstall || !canReinstall || profile.mode === 'washer' || profile.mode === 'purifier' || profile.mode === 'dishwasher')
         ? []
         : careItems.filter((c) => c.type === 'reinstall');
       const nextPatch = {
@@ -4702,7 +4987,7 @@ export default function BenefitCalculator({ onBack }) {
                 { value: '72:12', months: 72, cycle: 12, label: '6년형 (72개월) · 12개월 주기' },
                 { value: '72:36', months: 72, cycle: 36, label: '6년형 (72개월) · 36개월 주기' }
               ]
-            : activeTier === 'lite'
+            : (activeTier === 'lite' || activeTier === 'visit_lite')
               ? [
                   { value: '36:12', months: 36, cycle: 12, label: '3년형 (36개월) · 12개월 주기' },
                   { value: '48:12', months: 48, cycle: 12, label: '4년형 (48개월) · 12개월 주기' },
@@ -4772,8 +5057,12 @@ export default function BenefitCalculator({ onBack }) {
     };
 
     const reinstallManLabel = profile.defaultReinstallFee
-      ? `${Math.round(profile.defaultReinstallFee / 10000)}만`
+      ? (profile.defaultReinstallFee % 10000 === 0
+          ? `${profile.defaultReinstallFee / 10000}만`
+          : `${(profile.defaultReinstallFee / 10000).toFixed(1)}만`)
       : '';
+    const reinstallBtnLabel = profile.reinstallLabel || '재설치';
+    const canToggleReinstall = profile.allowReinstall && (typeof profile.allowReinstallForTier === 'function' ? profile.allowReinstallForTier(activeTier) : true);
 
     return (
       <div
@@ -5098,7 +5387,7 @@ export default function BenefitCalculator({ onBack }) {
 
                 {hasTermDropdown ? (
                   <>
-                    {profile.allowReinstall && (
+                    {canToggleReinstall && (
                       <button
                         type="button"
                         data-aircon-reinstall-btn="true"
@@ -5116,7 +5405,7 @@ export default function BenefitCalculator({ onBack }) {
                           whiteSpace: 'nowrap'
                         }}
                       >
-                        {hasReinstallRow ? '✓ 재설치 포함' : `+ 재설치 (${reinstallManLabel})`}
+                        {hasReinstallRow ? `✓ ${reinstallBtnLabel} 포함` : `+ ${reinstallBtnLabel} (${reinstallManLabel})`}
                       </button>
                     )}
                     <button
@@ -5674,11 +5963,12 @@ export default function BenefitCalculator({ onBack }) {
             const prof = getSubProductServiceProfile(cat);
             if (prof.subPlans.length > 0) {
               const usesTermDropdown = prof.mode === 'aircon' || Boolean(prof.hasTermDropdown);
-              const supports36Cycle = ['premium', 'drum', 'combo', 'onebody'].includes(p.carePlanTier);
+              const supports36Cycle = ['premium', 'drum', 'combo', 'onebody'].includes(p.carePlanTier) && !['dehumidifier', 'oven', 'stick_vacuum', 'vacuum'].includes(prof.mode);
               const effectiveCycle = (usesTermDropdown && (!supports36Cycle || m < 72) && Number(p.carePlanCycle) === 36) ? 12 : (p.carePlanCycle || (prof.mode === 'purifier' ? 4 : 12));
               const built = prof.buildCareItems(p.carePlanTier, m, effectiveCycle);
               const builtHasReinstall = built.some((c) => c.type === 'reinstall');
-              const existingReinstall = (builtHasReinstall || prof.mode === 'washer')
+              const canKeepReinstall = prof.allowReinstall && (typeof prof.allowReinstallForTier === 'function' ? prof.allowReinstallForTier(p.carePlanTier) : true);
+              const existingReinstall = (builtHasReinstall || !canKeepReinstall || prof.mode === 'washer')
                 ? []
                 : (Array.isArray(p.careItems) ? p.careItems : []).filter((c) => c.type === 'reinstall');
               patch.carePlanCycle = effectiveCycle;
@@ -7353,7 +7643,7 @@ export default function BenefitCalculator({ onBack }) {
     if (hasMulti) {
       const list = [];
       if (extraSangjo.boram?.enabled) {
-        const cnt = Math.min(2, Math.max(1, Number(extraSangjo.boram.count) || 1));
+        const cnt = Math.min(4, Math.max(1, Number(extraSangjo.boram.count) || 1));
         const per = Number(extraSangjo.boram.amountPerCount) || 1450000;
         list.push({
           key: 'boram',
@@ -7365,7 +7655,7 @@ export default function BenefitCalculator({ onBack }) {
         });
       }
       if (extraSangjo.sono?.enabled) {
-        const cnt = Math.min(2, Math.max(1, Number(extraSangjo.sono.count) || 1));
+        const cnt = Math.min(4, Math.max(1, Number(extraSangjo.sono.count) || 1));
         const per = Number(extraSangjo.sono.amountPerCount) || 1350000;
         list.push({
           key: 'sono',
@@ -8579,7 +8869,7 @@ export default function BenefitCalculator({ onBack }) {
     );
     if (d.extraSangjo) {
       const legacyProvider = d.extraSangjo.provider || 'boram';
-      const legacyCount = Math.min(2, Math.max(1, Number(d.extraSangjo.count) || 1));
+      const legacyCount = Math.min(4, Math.max(1, Number(d.extraSangjo.count) || 1));
       setExtraSangjo({
         enabled: Boolean(d.extraSangjo.enabled),
         provider: legacyProvider,
@@ -26997,7 +27287,7 @@ export default function BenefitCalculator({ onBack }) {
 
                     {extraSangjo.enabled && (
                       <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#f5d0fe' }}>
-                        상조 지원금: <strong>-{formatWon(extraSangjoTotalDiscount)}</strong>
+                        총 {activeSangjoEntries.reduce((s, it) => s + it.count, 0)}구좌 · 상조 지원금: <strong>-{formatWon(extraSangjoTotalDiscount)}</strong>
                       </span>
                     )}
                   </div>
@@ -27005,7 +27295,7 @@ export default function BenefitCalculator({ onBack }) {
                   {extraSangjo.enabled && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginTop: '0.5rem', paddingLeft: '1.6rem' }}>
                       <div style={{ fontSize: '0.73rem', color: '#d8b4fe', fontWeight: 700 }}>
-                        ※ 보람상조 · 소노아임레디 <strong>동시 신청 가능</strong> (각 1인당 최대 2구좌 · A4 하단 별도 표기)
+                        ※ 보람상조 · 소노아임레디 <strong>동시 신청 가능</strong> (<strong>1~2월 한시 각 1인당 최대 4구좌 · 2브랜드 합산 최대 8구좌</strong> · A4 하단 별도 표기)
                       </div>
 
                       {/* 보람상조 / 소노아임레디 독립 선택 행 */}
@@ -27029,7 +27319,7 @@ export default function BenefitCalculator({ onBack }) {
                       ].map((cfg) => {
                         const stateObj = extraSangjo[cfg.key] || { enabled: false, count: 1, amountPerCount: cfg.per };
                         const isChecked = Boolean(stateObj.enabled);
-                        const cnt = Math.min(2, Math.max(1, Number(stateObj.count) || 1));
+                        const cnt = Math.min(4, Math.max(1, Number(stateObj.count) || 1));
                         const totalAmt = cnt * (Number(stateObj.amountPerCount) || cfg.per);
                         return (
                           <div
@@ -27069,8 +27359,8 @@ export default function BenefitCalculator({ onBack }) {
                                 </span>
                               </label>
 
-                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                {[1, 2].map((c) => (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                                {[1, 2, 3, 4].map((c) => (
                                   <button
                                     key={c}
                                     type="button"
@@ -27096,16 +27386,16 @@ export default function BenefitCalculator({ onBack }) {
                                       cursor: 'pointer'
                                     }}
                                   >
-                                    {c === 2 ? '2구좌 (최대)' : '1구좌'}
+                                    {c === 4 ? '4구좌 (최대)' : `${c}구좌`}
                                   </button>
                                 ))}
-                                <strong style={{ fontSize: '0.84rem', color: isChecked ? '#fde68a' : '#64748b', minWidth: '88px', textAlign: 'right' }}>
+                                <strong style={{ fontSize: '0.84rem', color: isChecked ? '#fde68a' : '#64748b', minWidth: '96px', textAlign: 'right' }}>
                                   {isChecked ? formatWon(totalAmt) : '미선택'}
                                 </strong>
                               </div>
                             </div>
                             <div style={{ fontSize: '0.70rem', color: isChecked ? '#e9d5ff' : '#64748b', paddingLeft: '1.45rem' }}>
-                              • 월 {formatWon(cfg.monthlyPer * cnt)} × {cfg.termText} (<strong style={{ color: isChecked ? '#6ee7b7' : '#64748b' }}>만기 {cnt === 2 ? '1,188만원' : '594만원'} 100% 환급</strong>)
+                              • 월 {formatWon(cfg.monthlyPer * cnt)} × {cfg.termText} (<strong style={{ color: isChecked ? '#6ee7b7' : '#64748b' }}>만기 {(594 * cnt).toLocaleString('ko-KR')}만원 100% 환급</strong>)
                             </div>
                           </div>
                         );
