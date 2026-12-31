@@ -16,7 +16,7 @@ dashboard
 data
 playwright_data
 scratch
-scripts
+/scripts
 진센조
 40_템플릿
 *.bat
