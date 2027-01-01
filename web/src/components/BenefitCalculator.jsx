@@ -3948,6 +3948,7 @@ export default function BenefitCalculator({ onBack }) {
       visitCareFee: 0,
       reinstallFee: 0,
       hasReinstall: false,
+      halfPricePromo: false,
       careItems: []
     }
   ];
@@ -4058,6 +4059,7 @@ export default function BenefitCalculator({ onBack }) {
           visitCareFee: 0,
           reinstallFee: 0,
           hasReinstall: false,
+          halfPricePromo: false,
           careItems: []
         }
       ];
@@ -4533,6 +4535,7 @@ export default function BenefitCalculator({ onBack }) {
       freeRepairFee: 0,
       freeRepairQty: 1,
       serviceModelCode: '',
+      halfPricePromo: false,
       careItems: []
     }
   ]);
@@ -4611,7 +4614,6 @@ export default function BenefitCalculator({ onBack }) {
     { id: 2, name: '방문케어', amount: 0, count: 1, unit: '회' }
   ]);
   const [includeServiceInFinal, setIncludeServiceInFinal] = useState(true); // 무상·케어 금액을 최종 체감가에 반영
-  const [subHalfPricePromo, setSubHalfPricePromo] = useState(false); // 2~8개월차(7개월간) 할인구독료 50% 반값 프로모션
 
   // 복수 제휴카드 목록 상태 (구독 품목 증가 시 제휴카드 복수 등록 및 중복할인 지원)
   const [subCards, setSubCards] = useState([
@@ -4822,6 +4824,7 @@ export default function BenefitCalculator({ onBack }) {
           freeRepairFee: 0,
           freeRepairQty: 1,
           serviceModelCode: '',
+          halfPricePromo: false,
           careItems: []
         }
       ];
@@ -6952,7 +6955,8 @@ export default function BenefitCalculator({ onBack }) {
       rowBaseGross,
       rowGross,
       rowFeeDiscountTotal,
-      policyDiscount: policyDisc
+      policyDiscount: policyDisc,
+      halfPricePromo: Boolean(p.halfPricePromo)
     };
   });
 
@@ -7026,7 +7030,14 @@ export default function BenefitCalculator({ onBack }) {
 
     const appliedCard = baseMonthly > 0 ? Math.min(baseMonthly, targetCard) : targetCard;
     const netMonthly = Math.max(0, baseMonthly - targetCard);
-    const halfBaseMonthly = Math.max(0, baseMonthly - Math.round(baseMonthly * 0.5));
+    const halfSavingsMonthly = isMixedMode
+      ? validMixedSubItems
+          .filter((p) => Boolean(p.halfPricePromo) && (Number(p.months) || 72) >= endMonth)
+          .reduce((sum, p) => sum + Math.round(getItemMonthly(p) * getSubQty(p.quantity) * 0.5), 0)
+      : activePlans
+          .filter((p) => Boolean(p.halfPricePromo) && p.months >= endMonth)
+          .reduce((sum, p) => sum + Math.round(p.rowMonthly * 0.5), 0);
+    const halfBaseMonthly = Math.max(0, baseMonthly - halfSavingsMonthly);
     const halfTargetCard =
       isSamsungCard && subCards.length > 0 && halfBaseMonthly < 70000 && targetCard > 16000
         ? 16000
@@ -7042,6 +7053,7 @@ export default function BenefitCalculator({ onBack }) {
       targetCard,
       appliedCard,
       netMonthly,
+      halfSavingsMonthly,
       halfBaseMonthly,
       halfAppliedCard,
       halfNetMonthly
@@ -7232,17 +7244,17 @@ export default function BenefitCalculator({ onBack }) {
   // 구독료 즉시할인 총액: 기본구독총액 - 할인구독총액 - 선납금 총액 (선납금액 완벽 제외)
   const subFeeDiscountTotal = Math.max(0, subBaseGrossTotal - subMonthlyGrossTotal - effectiveSubPrepay);
   const subGrossTotal = subBaseGrossTotal;
-  // 초반 7개월(2~8개월차, 1개월차 일할 제외) 할인구독료 50% 반값 프로모션
-  const subHalfMonthlySavings = subHalfPricePromo
-    ? activePlans.reduce((sum, p) => sum + Math.round((p.rowMonthly || 0) * 0.5), 0)
-    : 0;
-  const subHalfPriceTotalDiscount = subHalfPricePromo
-    ? activePlans.reduce((sum, p) => {
-        const m = Number(p.months) || 72;
-        const halfM = Math.max(0, Math.min(m, 8) - 1);
-        return sum + Math.round((p.rowMonthly || 0) * 0.5) * halfM;
-      }, 0)
-    : 0;
+  // 초반 7개월(2~8개월차, 1개월차 일할 제외) 품목별 할인구독료 50% 반값 프로모션
+  const subHalfMonthlySavings = activePlans.reduce(
+    (sum, p) => sum + (p.halfPricePromo ? Math.round((p.rowMonthly || 0) * 0.5) : 0),
+    0
+  );
+  const subHalfPriceTotalDiscount = activePlans.reduce((sum, p) => {
+    if (!p.halfPricePromo) return sum;
+    const m = Number(p.months) || 72;
+    const halfM = Math.max(0, Math.min(m, 8) - 1);
+    return sum + Math.round((p.rowMonthly || 0) * 0.5) * halfM;
+  }, 0);
 
   // 복수 제휴카드 연산 (카드명이 입력되었거나 월 청구할인 금액 > 0)
   const activeCards = subCards.filter(
@@ -7265,38 +7277,57 @@ export default function BenefitCalculator({ onBack }) {
 
     let targetModelTitle = '';
     let planMonthlyFee = 0;
+    let selectedHalfSavings = 0;
     let modelMonths = subMonths;
 
     if (isMixedMode) {
       if (isAllSelected) {
         targetModelTitle = isSingleCardMode ? '' : '전체 구독 모델';
         planMonthlyFee = mixedSubMonthlyFeeTotal;
+        selectedHalfSavings = validMixedSubItems.reduce(
+          (sum, item) => sum + (item.halfPricePromo ? Math.round(getItemMonthly(item) * getSubQty(item.quantity) * 0.5) : 0),
+          0
+        );
         modelMonths = subMonths;
       } else if (selectedIndices.length === 1) {
         const mItem = mixedSubItems[selectedIndices[0]];
         targetModelTitle = cleanPrintText(mItem?.name) || `${selectedIndices[0] + 1}번 구독 모델`;
         planMonthlyFee = mItem ? getItemMonthly(mItem) * getSubQty(mItem.quantity) : 0;
+        selectedHalfSavings = mItem?.halfPricePromo ? Math.round(planMonthlyFee * 0.5) : 0;
         modelMonths = Number(mItem?.months) || 72;
       } else {
         const selectedItems = selectedIndices.map((i) => mixedSubItems[i]).filter(Boolean);
         targetModelTitle = `${selectedIndices.map((i) => `${i + 1}번`).join(', ')} 모델`;
         planMonthlyFee = selectedItems.reduce((sum, item) => sum + getItemMonthly(item) * getSubQty(item.quantity), 0);
+        selectedHalfSavings = selectedItems.reduce(
+          (sum, item) => sum + (item.halfPricePromo ? Math.round(getItemMonthly(item) * getSubQty(item.quantity) * 0.5) : 0),
+          0
+        );
         modelMonths = selectedItems.length > 0 ? Math.max(...selectedItems.map((item) => Number(item.months) || 72)) : subMonths;
       }
     } else {
       if (isAllSelected) {
         targetModelTitle = isSingleCardMode ? '' : '전체 품목';
         planMonthlyFee = effectiveMonthlyBase;
+        selectedHalfSavings = activePlans.reduce(
+          (sum, item) => sum + (item.halfPricePromo ? Math.round((item.rowMonthly || 0) * 0.5) : 0),
+          0
+        );
         modelMonths = subMonths;
       } else if (selectedIndices.length === 1) {
         const pItem = activePlans[selectedIndices[0]];
         targetModelTitle = cleanPrintText(pItem?.name) || `품목 ${selectedIndices[0] + 1}`;
         planMonthlyFee = pItem?.rowMonthly || 0;
+        selectedHalfSavings = pItem?.halfPricePromo ? Math.round(planMonthlyFee * 0.5) : 0;
         modelMonths = Number(pItem?.months) || 72;
       } else {
         const selectedItems = selectedIndices.map((i) => activePlans[i]).filter(Boolean);
         targetModelTitle = `${selectedIndices.map((i) => `${i + 1}번`).join(', ')} 품목`;
         planMonthlyFee = selectedItems.reduce((sum, item) => sum + (item.rowMonthly || 0), 0);
+        selectedHalfSavings = selectedItems.reduce(
+          (sum, item) => sum + (item.halfPricePromo ? Math.round((item.rowMonthly || 0) * 0.5) : 0),
+          0
+        );
         modelMonths = selectedItems.length > 0 ? Math.max(...selectedItems.map((item) => Number(item.months) || 72)) : subMonths;
       }
     }
@@ -7320,14 +7351,14 @@ export default function BenefitCalculator({ onBack }) {
       const segDiscounts = subSegments.reduce((sum, seg) => {
         if (seg.startMonth > cardLimitMonths) return sum;
         const activeDuration = Math.max(0, Math.min(seg.endMonth, cardLimitMonths) - seg.startMonth + 1);
-        const halfOverlap = subHalfPricePromo && seg.startMonth === 1
+        const halfOverlap = (seg.halfSavingsMonthly || 0) > 0 && seg.startMonth === 1
           ? Math.max(0, Math.min(seg.endMonth, cardLimitMonths, 8) - 1)
           : 0;
         const normalDuration = Math.max(0, activeDuration - halfOverlap);
         return sum + seg.halfAppliedCard * halfOverlap + seg.appliedCard * normalDuration;
       }, 0);
       const seg0 = subSegments[0];
-      const seg0HalfOverlap = subHalfPricePromo && seg0
+      const seg0HalfOverlap = seg0 && (seg0.halfSavingsMonthly || 0) > 0
         ? Math.max(0, Math.min(seg0.endMonth, cardLimitMonths, 8) - 1)
         : 0;
       const adjustedLines =
@@ -7352,10 +7383,10 @@ export default function BenefitCalculator({ onBack }) {
     }
 
     const normalApplied = planMonthlyFee > 0 ? Math.min(planMonthlyFee, monthlyNum) : monthlyNum;
-    const halfFee = Math.max(0, planMonthlyFee - Math.round(planMonthlyFee * 0.5));
+    const halfFee = Math.max(0, planMonthlyFee - selectedHalfSavings);
     const halfTarget = (isSamsung && halfFee < 70000 && monthlyNum > 16000) ? 16000 : monthlyNum;
     const halfApplied = planMonthlyFee > 0 ? Math.min(halfFee, halfTarget) : 0;
-    const halfOverlap = subHalfPricePromo && planMonthlyFee > 0
+    const halfOverlap = selectedHalfSavings > 0 && planMonthlyFee > 0
       ? Math.max(0, Math.min(cardMonths, 8) - 1)
       : 0;
     const normalMonths = Math.max(0, cardMonths - halfOverlap);
@@ -8226,20 +8257,18 @@ export default function BenefitCalculator({ onBack }) {
     0
   );
 
-  // 초반 7개월(2~8개월차, 1개월차 일할 제외) 할인구독료 50% 반값 프로모션 (전 품목 통합)
-  const mixedSubHalfMonthlySavings = subHalfPricePromo
-    ? validMixedSubItems.reduce((sum, it) => {
-        const c = getMixedSubItemCalc(it);
-        return sum + Math.round(c.monthly * c.qty * 0.5);
-      }, 0)
-    : 0;
-  const mixedSubHalfPriceTotalDiscount = subHalfPricePromo
-    ? validMixedSubItems.reduce((sum, it) => {
-        const c = getMixedSubItemCalc(it);
-        const halfM = Math.max(0, Math.min(c.months || 72, 8) - 1);
-        return sum + Math.round(c.monthly * c.qty * 0.5) * halfM;
-      }, 0)
-    : 0;
+  // 초반 7개월(2~8개월차, 1개월차 일할 제외) 품목별 할인구독료 50% 반값 프로모션
+  const mixedSubHalfMonthlySavings = validMixedSubItems.reduce((sum, it) => {
+    if (!it.halfPricePromo) return sum;
+    const c = getMixedSubItemCalc(it);
+    return sum + Math.round(c.monthly * c.qty * 0.5);
+  }, 0);
+  const mixedSubHalfPriceTotalDiscount = validMixedSubItems.reduce((sum, it) => {
+    if (!it.halfPricePromo) return sum;
+    const c = getMixedSubItemCalc(it);
+    const halfM = Math.max(0, Math.min(c.months || 72, 8) - 1);
+    return sum + Math.round(c.monthly * c.qty * 0.5) * halfM;
+  }, 0);
   const mixedSubEffectiveDiscountedGrossTotal = Math.max(
     0,
     mixedSubDiscountedGrossTotal - mixedSubHalfPriceTotalDiscount
@@ -8774,7 +8803,9 @@ export default function BenefitCalculator({ onBack }) {
         subCareServiceItems,
         subCareServiceAmount,
         includeServiceInFinal,
-        subHalfPricePromo,
+        subHalfPricePromo: isMixedMode
+          ? mixedSubItems.some((it) => Boolean(it.halfPricePromo))
+          : subPlans.some((p) => Boolean(p.halfPricePromo)),
         extraSangjo,
         extraTelecom,
         applyExtraToFinal,
@@ -8839,6 +8870,7 @@ export default function BenefitCalculator({ onBack }) {
               discountMonthlyFee: Number(p.discountMonthlyFee) || Number(p.monthlyFee) || 0,
               isMobile: Boolean(p.isMobile),
               hasReinstall: Boolean(p.hasReinstall),
+              halfPricePromo: p.halfPricePromo !== undefined ? Boolean(p.halfPricePromo) : Boolean(d.subHalfPricePromo),
               freeRepairFee: Number(p.freeRepairFee) || 0,
               freeRepairQty: p.freeRepairQty !== undefined && p.freeRepairQty !== '' ? Number(p.freeRepairQty) || 1 : (Number(p.quantity) || 1),
               serviceModelCode: p.serviceModelCode || '',
@@ -8860,6 +8892,7 @@ export default function BenefitCalculator({ onBack }) {
               policyDiscount: 0,
               isMobile: false,
               hasReinstall: false,
+              halfPricePromo: false,
               freeRepairFee: 0,
               freeRepairQty: 1,
               serviceModelCode: '',
@@ -8980,7 +9013,6 @@ export default function BenefitCalculator({ onBack }) {
       ]);
     }
     setIncludeServiceInFinal(d.includeServiceInFinal !== undefined ? Boolean(d.includeServiceInFinal) : true);
-    setSubHalfPricePromo(Boolean(d.subHalfPricePromo));
     setRecommendMode(d.recommendMode || 'auto');
     setCalculatorMode(canAccessLv2 && d.calculatorMode === 'mixed' ? 'mixed' : 'compare');
     setMixedEventType(d.mixedEventType || 'wedding');
@@ -9043,7 +9075,12 @@ export default function BenefitCalculator({ onBack }) {
       setMixedRoadDiscountProof(true);
     }
     setMixedSubItems(
-      Array.isArray(d.mixedSubItems) && d.mixedSubItems.length > 0 ? d.mixedSubItems : DEFAULT_MIXED_SUB_ITEMS
+      Array.isArray(d.mixedSubItems) && d.mixedSubItems.length > 0
+        ? d.mixedSubItems.map((it) => ({
+            ...it,
+            halfPricePromo: it.halfPricePromo !== undefined ? Boolean(it.halfPricePromo) : Boolean(d.subHalfPricePromo)
+          }))
+        : DEFAULT_MIXED_SUB_ITEMS
     );
     setMixedLumpItems(
       Array.isArray(d.mixedLumpItems) && d.mixedLumpItems.length > 0 ? d.mixedLumpItems : DEFAULT_MIXED_LUMP_ITEMS
@@ -24828,17 +24865,6 @@ export default function BenefitCalculator({ onBack }) {
                       <span>🎬 케어영상 QR 허브 (12종)</span>
                     </button>
                     <label
-                      className={`calc-service-reflect-toggle promo-amber ${subHalfPricePromo ? 'active' : ''}`}
-                      title="체크 시 구독 전 품목 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={subHalfPricePromo}
-                        onChange={(e) => setSubHalfPricePromo(e.target.checked)}
-                      />
-                      <span>🔥 2~8개월 반값 (7개월 50%)</span>
-                    </label>
-                    <label
                       className={`calc-service-reflect-toggle ${includeServiceInFinal ? 'active' : ''}`}
                       title="체크 시 무상수리·방문케어·소모품 등 서비스 혜택 금액을 최종 체감가에서 차감하여 반영합니다."
                     >
@@ -24897,6 +24923,22 @@ export default function BenefitCalculator({ onBack }) {
                               <strong style={{ fontSize: '0.88rem', color: '#f8fafc', fontWeight: 800 }}>
                                 {m2DisplayTitle}{itemQty > 1 ? ` (${itemQty}대)` : ''}
                               </strong>
+                              {item.halfPricePromo && (
+                                <span
+                                  style={{
+                                    fontSize: '0.7rem',
+                                    fontWeight: 800,
+                                    color: '#fbbf24',
+                                    background: 'rgba(245, 158, 11, 0.2)',
+                                    border: '1px solid rgba(251, 191, 36, 0.45)',
+                                    padding: '1px 6px',
+                                    borderRadius: '5px',
+                                    whiteSpace: 'nowrap'
+                                  }}
+                                >
+                                  🔥 7개월 반값
+                                </span>
+                              )}
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', flexWrap: 'wrap' }}>
                                 {renderOrderedPlanCareBadges({ ...item, careItems: getNormalizedMixedCareItems(item) }, false)}
                               </span>
@@ -25083,22 +25125,46 @@ export default function BenefitCalculator({ onBack }) {
                           </button>
                         </div>
 
-                        {/* 인식구간 자동반영 배지 (1번 계산기와 동일) */}
-                        {(() => {
-                          const matchedServiceItem = FREE_REPAIR_SERVICE_LIST.find((it) => it.code === item.serviceModelCode);
-                          if (!matchedServiceItem) return null;
-                          const calcTotal = (itemBase * itemMonths) + itemPrepay;
-                          return (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.73rem', color: '#93c5fd', flexWrap: 'wrap' }}>
-                              <span style={{ background: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.35)', borderRadius: '4px', padding: '1.5px 6px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                🏷️ 인식구간: <strong style={{ color: '#60a5fa' }}>{matchedServiceItem.product} ({matchedServiceItem.priceRange !== '전체' ? matchedServiceItem.priceRange : '표준'})</strong>
-                                {calcTotal > 0 && <span style={{ color: '#cbd5e1', fontWeight: 600 }}>({formatWon(calcTotal)})</span>}
-                                <span style={{ color: '#64748b' }}>|</span>
-                                무상수리 <strong style={{ color: '#38bdf8' }}>월 {formatWon(matchedServiceItem.fee)}</strong> 자동반영
-                              </span>
-                            </div>
-                          );
-                        })()}
+                        {/* 인식구간 자동반영 배지 (1번 계산기와 동일) + 품목별 7개월 반값 토글 */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', flexWrap: 'wrap' }}>
+                          {(() => {
+                            const matchedServiceItem = FREE_REPAIR_SERVICE_LIST.find((it) => it.code === item.serviceModelCode);
+                            if (!matchedServiceItem) return <div />;
+                            const calcTotal = (itemBase * itemMonths) + itemPrepay;
+                            return (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.73rem', color: '#93c5fd', flexWrap: 'wrap' }}>
+                                <span style={{ background: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.35)', borderRadius: '4px', padding: '1.5px 6px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  🏷️ 인식구간: <strong style={{ color: '#60a5fa' }}>{matchedServiceItem.product} ({matchedServiceItem.priceRange !== '전체' ? matchedServiceItem.priceRange : '표준'})</strong>
+                                  {calcTotal > 0 && <span style={{ color: '#cbd5e1', fontWeight: 600 }}>({formatWon(calcTotal)})</span>}
+                                  <span style={{ color: '#64748b' }}>|</span>
+                                  무상수리 <strong style={{ color: '#38bdf8' }}>월 {formatWon(matchedServiceItem.fee)}</strong> 자동반영
+                                </span>
+                              </div>
+                            );
+                          })()}
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                            <label
+                              className={`calc-service-reflect-toggle promo-amber ${item.halfPricePromo ? 'active' : ''}`}
+                              title="체크 시 이 품목의 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={Boolean(item.halfPricePromo)}
+                                onChange={(e) => handleUpdateMixedSubItem(item.id, 'halfPricePromo', e.target.checked)}
+                              />
+                              <span>🔥 2~8개월 반값 (7개월 50%)</span>
+                            </label>
+                            {item.halfPricePromo && itemMonthly > 0 && (() => {
+                              const halfMonthlyAmt = Math.round(itemMonthly * itemQty * 0.5);
+                              const halfM = Math.max(0, Math.min(itemMonths, 8) - 1);
+                              return (
+                                <span style={{ fontSize: '0.72rem', color: '#fbbf24', fontWeight: 800 }}>
+                                  (-월 {formatWon(halfMonthlyAmt)} · {halfM}개월 총 -{formatWon(halfMonthlyAmt * halfM)})
+                                </span>
+                              );
+                            })()}
+                          </div>
+                        </div>
 
                         {/* 2행: 기본구독료 + 할인구독료 + 선납금 + 약정기간 (1번 계산기와 동일 4열) */}
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem', alignItems: 'end' }}>
@@ -25307,17 +25373,6 @@ export default function BenefitCalculator({ onBack }) {
                         <span>🎬 케어영상 QR 허브 (12종)</span>
                       </button>
                       <label
-                        className={`calc-service-reflect-toggle promo-amber ${subHalfPricePromo ? 'active' : ''}`}
-                        title="체크 시 구독 전 품목 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={subHalfPricePromo}
-                          onChange={(e) => setSubHalfPricePromo(e.target.checked)}
-                        />
-                        <span>🔥 2~8개월 반값 (7개월 50%)</span>
-                      </label>
-                      <label
                         className={`calc-service-reflect-toggle ${includeServiceInFinal ? 'active' : ''}`}
                         title="체크 시 무상수리·방문케어·소모품 등 서비스 혜택 금액을 최종 체감가에서 차감하여 반영합니다."
                       >
@@ -25395,6 +25450,22 @@ export default function BenefitCalculator({ onBack }) {
                                   <strong style={{ fontSize: '0.88rem', color: '#f8fafc', fontWeight: 800 }}>
                                     {m1DisplayTitle}
                                   </strong>
+                                  {plan.halfPricePromo && (
+                                    <span
+                                      style={{
+                                        fontSize: '0.7rem',
+                                        fontWeight: 800,
+                                        color: '#fbbf24',
+                                        background: 'rgba(245, 158, 11, 0.2)',
+                                        border: '1px solid rgba(251, 191, 36, 0.45)',
+                                        padding: '1px 6px',
+                                        borderRadius: '5px',
+                                        whiteSpace: 'nowrap'
+                                      }}
+                                    >
+                                      🔥 7개월 반값
+                                    </span>
+                                  )}
                                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', flexWrap: 'wrap' }}>
                                     {renderOrderedPlanCareBadges(plan, false)}
                                   </span>
@@ -25435,6 +25506,23 @@ export default function BenefitCalculator({ onBack }) {
                                       }}
                                     >
                                       <RefreshCw size={11} /> 재설치
+                                    </span>
+                                  )}
+                                  <label
+                                    onClick={(e) => e.stopPropagation()}
+                                    className={`calc-service-reflect-toggle promo-amber ${plan.halfPricePromo ? 'active' : ''}`}
+                                    title="체크 시 이 품목의 할인 구독료에서 2~8개월차(총 7개월) 추가 50% 반값 할인을 적용합니다. (1개월차 일할 계산 제외)"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={Boolean(plan.halfPricePromo)}
+                                      onChange={(e) => handleUpdateSubPlan(plan.id, { halfPricePromo: e.target.checked })}
+                                    />
+                                    <span>🔥 2~8개월 반값 (7개월 50%)</span>
+                                  </label>
+                                  {plan.halfPricePromo && planMonthly > 0 && (
+                                    <span style={{ fontSize: '0.72rem', color: '#fbbf24', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                                      (-월 {formatWon(Math.round(planMonthly * planQtyForGross * 0.5))})
                                     </span>
                                   )}
                                 </>
