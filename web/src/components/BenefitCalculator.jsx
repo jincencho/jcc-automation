@@ -2122,7 +2122,7 @@ const CARD_EVENT_QR_ITEMS = [
   }
 ];
 
-// 26.12월 기준 제휴카드별 실적인정 기준 가이드 데이터 (출력 견적서 안내용)
+// 27.1월 기준 제휴카드별 실적인정 기준 가이드 데이터 (출력 견적서 안내용)
 const AFFILIATE_CARD_POLICY = {
   samsung: {
     key: 'samsung',
@@ -2163,16 +2163,50 @@ const AFFILIATE_CARD_POLICY = {
     matchKeywords: ['우리', '우리카드', '삼성전자 AI구독 우리카드'],
     displayName: '우리카드 (삼성전자 AI구독)',
     csPhone: '1800-0845',
-    promoPeriod: '60개월',
+    promoPeriod: '72개월 (*1월한정)',
     features: [
-      { label: '초/중/고 납입금', status: 'O', text: '인정' },
       { label: '가족카드', status: 'O', text: '합산가능' },
+      { label: '구독료', status: 'X', text: '제외' },
       { label: '통신/주유/의료', status: 'O', text: '인정' },
       { label: 'OTT/쿠팡/배달', status: 'O', text: '인정' },
       { label: '상조 납입금', status: 'O', text: '인정' },
-      { label: '대중교통', status: '△', text: '일부제한' },
       { label: '보험료', status: '△', text: '4대보험외' },
-      { label: '구독료/관리비/공과금', status: 'X', text: '제외' }
+      { label: '교육비(초/중/고)', status: 'X', text: '제외' },
+      { label: '대중교통/무이자', status: 'X', text: '제외' }
+    ]
+  },
+  woori_platinum: {
+    key: 'woori_platinum',
+    matchKeywords: ['우리 Platinum', 'Platinum 우리카드', '삼성AI구독 Platinum 우리카드'],
+    displayName: '우리카드 (삼성AI구독 Platinum · 1/1오픈)',
+    csPhone: '1800-0845',
+    promoPeriod: '없음 (기본 60개월)',
+    features: [
+      { label: '가족카드', status: 'O', text: '합산가능' },
+      { label: '구독료', status: 'X', text: '제외' },
+      { label: '통신/주유/의료', status: 'O', text: '인정' },
+      { label: 'OTT/쿠팡/배달', status: 'O', text: '인정' },
+      { label: '상조 납입금', status: 'O', text: '인정' },
+      { label: '보험료', status: '△', text: '4대보험외' },
+      { label: '관리비/공과금/교육비', status: 'X', text: '제외' },
+      { label: '대중교통/무이자', status: 'X', text: '제외' }
+    ]
+  },
+  samsung_premium: {
+    key: 'samsung_premium',
+    matchKeywords: ['삼성 Premium', 'Premium 삼성카드', '삼성AI구독 Premium 삼성카드'],
+    displayName: '삼성카드 (삼성AI구독 Premium · 1/15오픈)',
+    csPhone: '1588-8700',
+    promoPeriod: '없음 (기본 72개월)',
+    features: [
+      { label: '구독료', status: 'O', text: '인정' },
+      { label: '가족카드', status: 'X', text: '합산불가' },
+      { label: '통신/주유/의료', status: 'O', text: '인정' },
+      { label: 'OTT/쿠팡/배달', status: 'O', text: '인정' },
+      { label: '상조 납입금', status: 'O', text: '인정' },
+      { label: '보험료', status: '△', text: '4대보험외' },
+      { label: '관리비/공과금/교육비', status: 'X', text: '제외' },
+      { label: '대중교통/무이자', status: 'X', text: '제외' }
     ]
   },
   lotte: {
@@ -2211,9 +2245,34 @@ const AFFILIATE_CARD_POLICY = {
   }
 };
 
-// 카드명에서 '삼성카드' 여부만 정확히 판별 (타 제휴카드 '삼성전자 AI구독 KB/우리/하나/롯데' 등은 제외)
+// 카드명에서 '삼성AI구독 Premium 삼성카드' 여부 판별 (기존 삼성카드 7만↓ 제한과 분리)
+function checkIsSamsungPremiumCard(cardName) {
+  if (!cardName || typeof cardName !== 'string') return false;
+  const name = cardName.trim().toLowerCase();
+  if (
+    name.includes('kb') ||
+    name.includes('국민') ||
+    name.includes('우리') ||
+    name.includes('하나') ||
+    name.includes('롯데') ||
+    name.includes('로카') ||
+    name.includes('amex') ||
+    name.includes('현대') ||
+    name.includes('신한') ||
+    name.includes('농협') ||
+    name.includes('nh') ||
+    name.includes('bc') ||
+    name.includes('비씨')
+  ) {
+    return false;
+  }
+  return name.includes('삼성') && (name.includes('premium') || name.includes('primium') || name.includes('프리미엄'));
+}
+
+// 카드명에서 '삼성카드' 여부만 정확히 판별 (타 제휴카드 및 삼성 Premium 제외)
 function checkIsSamsungCard(cardName) {
   if (!cardName || typeof cardName !== 'string') return false;
+  if (checkIsSamsungPremiumCard(cardName)) return false;
   const name = cardName.trim().toLowerCase();
   if (
     name.includes('kb') ||
@@ -2235,14 +2294,25 @@ function checkIsSamsungCard(cardName) {
   return name.includes('삼성');
 }
 
-// 26.12월 AI 구독 제휴카드(기본) 공식 정책표 데이터
+// 27.1월 AI 구독 제휴카드 공식 정책표 데이터 (기본 5종 + 신규 프리미엄 2종 + 삼성 고액 구간)
 const AFFILIATE_CARD_TIERS = {
   samsung: {
     cardCompany: '삼성카드',
     tiers: [
       { spend: '30만', base: 13000, promo: 3000, total: 16000, label: '30만 (월 16,000원 할인)', note: '기본 1.3만 + 프로모션 0.3만' },
       { spend: '70만', base: 17000, promo: 9000, total: 26000, minFee: 70000, label: '70만 (월 26,000원 할인 - 구독료 7만↑)', note: '월구독료 7만↑ 조건' },
-      { spend: '120만', base: 23000, promo: 7000, total: 30000, minFee: 70000, label: '120만 (월 30,000원 할인 - 구독료 7만↑)', note: '월구독료 7만↑ 조건' }
+      { spend: '120만', base: 23000, promo: 7000, total: 30000, minFee: 70000, label: '120만 (월 30,000원 할인 - 구독료 7만↑)', note: '월구독료 7만↑ 조건' },
+      { spend: '250만', base: 23000, promo: 12000, total: 35000, minFee: 70000, label: '250만 (월 35,000원 할인 · 고액프로모션)', note: '고액 연장 · 월구독료 7만↑ 조건' },
+      { spend: '350만', base: 23000, promo: 17000, total: 40000, minFee: 70000, label: '350만 (월 40,000원 할인 · 고액프로모션)', note: '고액 연장 · 월구독료 7만↑ 조건' },
+      { spend: '500만', base: 23000, promo: 27000, total: 50000, minFee: 70000, label: '500만 (월 50,000원 할인 · 고액프로모션)', note: '고액 연장 · 월구독료 7만↑ 조건' }
+    ]
+  },
+  samsung_premium: {
+    cardCompany: '삼성 Premium',
+    tiers: [
+      { spend: '100만', base: 30000, promo: 3000, total: 33000, label: '100만 (월 33,000원 · 기본 3.0만+쇼핑 0.3만)', note: '쇼핑 50만↑ 충족 시 (72개월)' },
+      { spend: '250만', base: 40000, promo: 4000, total: 44000, label: '250만 (월 44,000원 · 기본 4.0만+쇼핑 0.4만)', note: '쇼핑 50만↑ 충족 시 (72개월)' },
+      { spend: '400만', base: 50000, promo: 5000, total: 55000, label: '400만 (월 55,000원 · 기본 5.0만+쇼핑 0.5만)', note: '쇼핑 50만↑ 충족 시 (72개월)' }
     ]
   },
   lotte: {
@@ -2264,9 +2334,17 @@ const AFFILIATE_CARD_TIERS = {
   woori: {
     cardCompany: '우리카드',
     tiers: [
-      { spend: '30만', base: 10000, promo: 7000, total: 17000, label: '30만 (월 17,000원 할인)', note: '기본 1.0만 + 프로모션 0.7만 (60개월)' },
-      { spend: '70만', base: 15000, promo: 5000, total: 20000, label: '70만 (월 20,000원 할인)', note: '기본 1.5만 + 프로모션 0.5만 (60개월)' },
-      { spend: '150만', base: 25000, promo: 1000, total: 26000, label: '150만 (월 26,000원 할인)', note: '기본 2.5만 + 프로모션 0.1만 (60개월)' }
+      { spend: '30만', base: 10000, promo: 8000, total: 18000, label: '30만 (월 18,000원 할인 · 1월한정 72M)', note: '기본 1.0만 + 프로모션 0.8만 (1월한정 72개월)' },
+      { spend: '70만', base: 15000, promo: 6000, total: 21000, label: '70만 (월 21,000원 할인 · 1월한정 72M)', note: '기본 1.5만 + 프로모션 0.6만 (1월한정 72개월)' },
+      { spend: '150만', base: 25000, promo: 1000, total: 26000, label: '150만 (월 26,000원 할인 · 72M)', note: '기본 2.5만 + 프로모션 0.1만 (1월한정 72개월)' }
+    ]
+  },
+  woori_platinum: {
+    cardCompany: '우리 Platinum',
+    tiers: [
+      { spend: '100만', base: 29000, promo: 0, total: 29000, label: '100만 (월 29,000원 할인 · 60개월)', note: '기본 2.9만 (60개월)' },
+      { spend: '180만', base: 36000, promo: 0, total: 36000, label: '180만 (월 36,000원 할인 · 60개월)', note: '기본 3.6만 (60개월)' },
+      { spend: '230만', base: 42000, promo: 0, total: 42000, label: '230만 (월 42,000원 할인 · 60개월)', note: '기본 4.2만 (60개월)' }
     ]
   },
   hana: {
@@ -2279,15 +2357,17 @@ const AFFILIATE_CARD_TIERS = {
   }
 };
 
-const COMMON_SPEND_LIST = ['30만', '40만', '50만', '70만', '80만', '100만', '120만', '150만', '200만'];
+const COMMON_SPEND_LIST = ['30만', '40만', '50만', '70만', '80만', '100만', '120만', '150만', '180만', '200만', '230만', '250만', '350만', '400만', '500만'];
 
 function getCardPolicyKey(cardName) {
   if (!cardName || typeof cardName !== 'string') return null;
   const lower = cardName.trim().toLowerCase();
   if (lower.includes('kb') || lower.includes('국민')) return 'kb';
+  if (lower.includes('우리') && (lower.includes('platinum') || lower.includes('platium') || lower.includes('플래티넘'))) return 'woori_platinum';
   if (lower.includes('우리')) return 'woori';
   if (lower.includes('하나')) return 'hana';
   if (lower.includes('롯데') || lower.includes('로카') || lower.includes('amex')) return 'lotte';
+  if (checkIsSamsungPremiumCard(lower)) return 'samsung_premium';
   if (checkIsSamsungCard(lower)) return 'samsung';
   return null;
 }
@@ -2387,11 +2467,13 @@ function getAffiliateCardPolicy(cardName) {
   const name = cardName.trim();
   if (!name) return null;
   const lower = name.toLowerCase();
-  // 타 제휴카드(KB, 우리, 하나, 롯데)를 먼저 검사하여 '삼성전자 AI구독 ...' 이름에 오매칭되지 않도록 방지
+  // 타 제휴카드(KB, 우리, 하나, 롯데) 및 신규 프리미엄 2종을 먼저 검사하여 오매칭 방지
   if (lower.includes('kb') || lower.includes('국민')) return AFFILIATE_CARD_POLICY.kb;
+  if (lower.includes('우리') && (lower.includes('platinum') || lower.includes('platium') || lower.includes('플래티넘'))) return AFFILIATE_CARD_POLICY.woori_platinum;
   if (lower.includes('우리')) return AFFILIATE_CARD_POLICY.woori;
   if (lower.includes('하나')) return AFFILIATE_CARD_POLICY.hana;
   if (lower.includes('롯데') || lower.includes('로카') || lower.includes('amex')) return AFFILIATE_CARD_POLICY.lotte;
+  if (checkIsSamsungPremiumCard(lower)) return AFFILIATE_CARD_POLICY.samsung_premium;
   if (checkIsSamsungCard(lower)) return AFFILIATE_CARD_POLICY.samsung;
   return null;
 }
@@ -2402,8 +2484,9 @@ function getCardCompanyShort(cardName) {
   const name = cardName.trim();
   if (!name) return '';
   const lower = name.toLowerCase();
-  // 타 제휴카드사를 먼저 체크해야 '삼성전자 AI구독 KB카드' 등이 삼성카드로 잘못 출력되지 않음
+  // 타 제휴카드사 및 프리미엄 카드를 먼저 체크해야 잘못 매칭되지 않음
   if (lower.includes('kb') || lower.includes('국민')) return 'KB카드';
+  if (lower.includes('우리') && (lower.includes('platinum') || lower.includes('platium') || lower.includes('플래티넘'))) return '우리 Platinum';
   if (lower.includes('우리')) return '우리카드';
   if (lower.includes('하나')) return '하나카드';
   if (lower.includes('롯데') || lower.includes('로카') || lower.includes('amex')) return '롯데카드';
@@ -2411,15 +2494,17 @@ function getCardCompanyShort(cardName) {
   if (lower.includes('신한')) return '신한카드';
   if (lower.includes('농협') || lower.includes('nh')) return 'NH농협카드';
   if (lower.includes('bc') || lower.includes('비씨')) return 'BC카드';
+  if (checkIsSamsungPremiumCard(lower)) return '삼성 Premium';
   if (checkIsSamsungCard(lower)) return '삼성카드';
   return name.length > 6 ? name.slice(0, 6) : name;
 }
 
-// 구독료 실적 인정 대상 제휴카드 판별 (삼성카드, 롯데카드 2개사만 실적 인정)
+// 구독료 실적 인정 대상 제휴카드 판별 (삼성카드, 삼성 Premium, 롯데카드 실적 인정)
 function checkIsSubFeeRecognizedCard(cardName) {
   if (!cardName || typeof cardName !== 'string') return false;
   const lower = cardName.trim().toLowerCase();
   if (lower.includes('롯데') || lower.includes('로카') || lower.includes('amex')) return true;
+  if (checkIsSamsungPremiumCard(cardName)) return true;
   return checkIsSamsungCard(cardName);
 }
 
@@ -7166,9 +7251,15 @@ export default function BenefitCalculator({ onBack }) {
       } else if (policyKey === 'kb') {
         setSubCardMinSpend('30만');
         setSubCardMonthly(18000);
+      } else if (policyKey === 'woori_platinum') {
+        setSubCardMinSpend('100만');
+        setSubCardMonthly(29000);
       } else if (policyKey === 'woori') {
         setSubCardMinSpend('30만');
-        setSubCardMonthly(17000);
+        setSubCardMonthly(18000);
+      } else if (policyKey === 'samsung_premium') {
+        setSubCardMinSpend('100만');
+        setSubCardMonthly(33000);
       } else if (policyKey === 'hana') {
         setSubCardMinSpend('30만');
         setSubCardMonthly(13000);
@@ -7213,9 +7304,16 @@ export default function BenefitCalculator({ onBack }) {
     } else if (policyKey === 'kb') {
       defaultSpend = '30만';
       defaultMonthly = 18000;
+    } else if (policyKey === 'woori_platinum') {
+      defaultSpend = '100만';
+      defaultMonthly = 29000;
+      targetMonths = Math.min(targetMonths, 60);
     } else if (policyKey === 'woori') {
       defaultSpend = '30만';
-      defaultMonthly = 17000;
+      defaultMonthly = 18000;
+    } else if (policyKey === 'samsung_premium') {
+      defaultSpend = '100만';
+      defaultMonthly = 33000;
     } else if (policyKey === 'hana') {
       defaultSpend = '30만';
       defaultMonthly = 13000;
@@ -12637,7 +12735,7 @@ export default function BenefitCalculator({ onBack }) {
   };
 
   // ============================================================================
-  // [26.12월] AI 구독 제휴카드 공식 정책표 고해상도 팝업 모달
+  // [27.1월] AI 구독 제휴카드 공식 정책표 고해상도 팝업 모달
   // ============================================================================
   const renderCardPolicyModal = () => {
     if (!showCardPolicyModal) return null;
@@ -12647,7 +12745,7 @@ export default function BenefitCalculator({ onBack }) {
       : 1180;
     const fitZoom = Math.min(1, modalAvailWidth / 1700);
 
-    // 자체 내장 26.12월 고해상도 벡터/DOM 정책표 (사내망·오프라인 HTML 100% 무결성 보장)
+    // 자체 내장 27.1월 고해상도 벡터/DOM 정책표 (사내망·오프라인 HTML 100% 무결성 보장)
     const renderPolicyGraphicSheet = (domId) => {
       const sheetTh = {
         border: '1px solid #cbd5e1',
@@ -12714,7 +12812,7 @@ export default function BenefitCalculator({ onBack }) {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', paddingBottom: '12px' }}>
             <div style={{ fontSize: '36px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
-              [26.12월] AI 구독_제휴카드(기본)
+              [27.1월] AI 구독_제휴카드(기본 &amp; 신규 프리미엄)
             </div>
             <div style={{ border: '2px dashed #991b1b', color: '#991b1b', fontSize: '24px', fontWeight: 800, padding: '6px 20px', borderRadius: '6px', letterSpacing: '0.1em', background: '#fef2f2' }}>
               대외비
@@ -12754,7 +12852,7 @@ export default function BenefitCalculator({ onBack }) {
                 <td style={spendCellStyle}>30만↑</td>
                 <td style={tierCellStyle}><span style={wonBase}>10,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+8,000원</span></td>
                 <td style={spendCellStyle}>30만↑</td>
-                <td style={tierCellStyle}><span style={wonBase}>10,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+7,000원</span></td>
+                <td style={tierCellStyle}><span style={wonBase}>10,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+8,000원</span><span style={{ display: 'block', fontSize: '11px', color: '#b91c1c', fontWeight: 800, marginTop: '2px' }}>*1월 한정 +1천</span></td>
                 <td style={spendCellStyle}>30만↑</td>
                 <td style={tierCellStyle}><span style={wonBase}>13,000원</span> &nbsp;|&nbsp; <span style={{ color: '#94a3b8' }}>-</span></td>
               </tr>
@@ -12769,7 +12867,7 @@ export default function BenefitCalculator({ onBack }) {
                 <td style={spendCellStyle}>70만↑</td>
                 <td style={tierCellStyle}><span style={wonBase}>12,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+10,000원</span></td>
                 <td style={spendCellStyle}>70만↑</td>
-                <td style={tierCellStyle}><span style={wonBase}>15,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+5,000원</span></td>
+                <td style={tierCellStyle}><span style={wonBase}>15,000원</span> &nbsp;|&nbsp; <span style={wonPromo}>+6,000원</span><span style={{ display: 'block', fontSize: '11px', color: '#b91c1c', fontWeight: 800, marginTop: '2px' }}>*1월 한정 +1천</span></td>
                 <td style={spendCellStyle}>80만↑</td>
                 <td style={tierCellStyle}>
                   <span style={wonBase}>18,000원</span>
@@ -12805,7 +12903,7 @@ export default function BenefitCalculator({ onBack }) {
                 </td>
                 <td colSpan={2} style={{ ...sheetTd, fontSize: '14px', fontWeight: 700 }}>
                   기본: <span style={{ color: '#0f172a' }}>72개월</span><br />
-                  <span style={{ color: '#b91c1c' }}>프로모션: 60개월</span>
+                  <span style={{ color: '#b91c1c' }}>프로모션: 72개월 (*1월한정)</span>
                 </td>
                 <td colSpan={2} style={{ ...sheetTd, fontSize: '14px', fontWeight: 700 }}>
                   기본: <span style={{ color: '#0f172a' }}>72개월</span><br />
@@ -12830,8 +12928,8 @@ export default function BenefitCalculator({ onBack }) {
                   <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>(1만 × 72개월 + 0.8만 × 36개월)</span>
                 </td>
                 <td colSpan={2} style={{ ...sheetTd, padding: '14px 6px' }}>
-                  <span style={{ fontSize: '18px', fontWeight: 900, color: '#1d4ed8', display: 'block' }}>114만</span>
-                  <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>(1만 × 72개월 + 0.7만 × 60개월)</span>
+                  <span style={{ fontSize: '18px', fontWeight: 900, color: '#1d4ed8', display: 'block' }}>129.6만 <span style={{ fontSize: '11px', color: '#b91c1c' }}>*1월한정</span></span>
+                  <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>(1만 × 72개월 + 0.8만 × 72개월)</span>
                 </td>
                 <td colSpan={2} style={{ ...sheetTd, padding: '14px 6px' }}>
                   <span style={{ fontSize: '18px', fontWeight: 900, color: '#1d4ed8', display: 'block' }}>93.6만</span>
@@ -12904,8 +13002,57 @@ export default function BenefitCalculator({ onBack }) {
             </tbody>
           </table>
 
+          {/* 27.1월 NEW 프리미엄 2종 & 고액·선납 프로모션 요약표 */}
+          <div style={{ marginTop: '24px', border: '2px solid #1e3a8a', borderRadius: '8px', overflow: 'hidden' }}>
+            <div style={{ background: '#1e3a8a', color: '#ffffff', padding: '10px 18px', fontSize: '19px', fontWeight: 900, display: 'flex', justifyContent: 'space-between' }}>
+              <span>[27.1월 NEW] 프리미엄 제휴카드 2종 &amp; 고액·선납 프로모션</span>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#fde68a' }}>우리 1/1 오픈 · 삼성 1/15 오픈 · 유효기간 7년 확대</span>
+            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px', background: '#ffffff' }}>
+              <thead>
+                <tr style={{ background: '#eff6ff', color: '#1e3a8a', fontWeight: 800 }}>
+                  <th style={{ ...sheetTh, width: '26%' }}>(NEW) 삼성AI구독 Platinum 우리카드 (1/1 오픈)</th>
+                  <th style={{ ...sheetTh, width: '28%' }}>(NEW) 삼성AI구독 Premium 삼성카드 (1/15 오픈)</th>
+                  <th style={{ ...sheetTh, width: '26%' }}>삼성카드 고액 구간 연장 (유효기간 7년 확대)</th>
+                  <th style={{ ...sheetTh, width: '20%' }}>선납 결제 프로모션</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style={{ ...sheetTd, textAlign: 'left', padding: '12px 16px', lineHeight: 1.7 }}>
+                    <strong>연회비 4.5만 · 할인기간 60개월(5년)</strong><br />
+                    • 100만↑: <strong style={{ color: '#0284c7' }}>월 29,000원</strong> (5년 174만)<br />
+                    • 180만↑: <strong style={{ color: '#0284c7' }}>월 36,000원</strong> / 230만↑: <strong style={{ color: '#0284c7' }}>월 42,000원</strong><br />
+                    • 1~2월 발급 &amp; 전월 100만↑ 시 <strong>연회비 캐시백(3월)</strong><br />
+                    • 국내 공항라운지 무료 (월 1회/연 2회 · VISA 본인)
+                  </td>
+                  <td style={{ ...sheetTd, textAlign: 'left', padding: '12px 16px', lineHeight: 1.7 }}>
+                    <strong>연회비 5.5만 · 할인기간 72개월(6년)</strong><br />
+                    • 100만↑: 3.0만 + 쇼핑 0.3만 = <strong style={{ color: '#1d4ed8' }}>월 33,000원</strong> (6년 237.6만)<br />
+                    • 250만↑: 4.0만 + 쇼핑 0.4만 = <strong style={{ color: '#1d4ed8' }}>월 44,000원</strong><br />
+                    • 400만↑: 5.0만 + 쇼핑 0.5만 = <strong style={{ color: '#1d4ed8' }}>월 55,000원</strong><br />
+                    • 쇼핑 50만↑ 충족 시 합산 · 해외수수료 100% 할인
+                  </td>
+                  <td style={{ ...sheetTd, textAlign: 'left', padding: '12px 16px', lineHeight: 1.7 }}>
+                    <strong>1/1~1/31 가입·발급·등록 (4/30 1회차 납입)</strong><br />
+                    • 250만↑: 기본 2.3만 + 1.2만 = <strong style={{ color: '#1d4ed8' }}>최대 35,000원</strong><br />
+                    • 350만↑: 기본 2.3만 + 1.7만 = <strong style={{ color: '#1d4ed8' }}>최대 40,000원</strong><br />
+                    • 500만↑: 기본 2.3만 + 2.7만 = <strong style={{ color: '#1d4ed8' }}>최대 50,000원</strong><br />
+                    <span style={{ color: '#b91c1c', fontWeight: 700 }}>*월 구독료 7만↑ · 첫 정기결제 조건</span>
+                  </td>
+                  <td style={{ ...sheetTd, textAlign: 'left', padding: '12px 16px', lineHeight: 1.7 }}>
+                    <strong>삼성 링크서비스 (NEW)</strong><br />
+                    • 선납 150만↑ → <strong style={{ color: '#1d4ed8' }}>3만원 청구할인</strong> (1회)<br /><br />
+                    <strong>롯데카드 선납 (연장)</strong><br />
+                    • 100만↑ <strong style={{ color: '#be123c' }}>5만</strong> / 300만↑ <strong style={{ color: '#be123c' }}>10만 캐시백</strong> (27.3.31 지급)
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
           <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
-            <div>* 본 자료는 2026년 12월 기준 삼성전자 AI 구독 제휴카드 공식 프로모션 정책 안내 자료입니다.</div>
+            <div>* 본 자료는 2027년 1월 기준 삼성전자 AI 구독 제휴카드 공식 프로모션 정책 안내 자료입니다.</div>
             <div>JCC 진센조 AI 프리미엄 견적 시스템</div>
           </div>
         </div>
@@ -12923,7 +13070,7 @@ export default function BenefitCalculator({ onBack }) {
           logging: false
         });
         const link = document.createElement('a');
-        link.download = '12월_AI구독_제휴카드정책표_고해상도.png';
+        link.download = '27년1월_AI구독_제휴카드정책표_고해상도.png';
         link.href = canvas.toDataURL('image/png');
         document.body.appendChild(link);
         link.click();
@@ -12942,7 +13089,7 @@ export default function BenefitCalculator({ onBack }) {
         return;
       }
       win.document.open();
-      win.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>[26.12월] AI 구독_제휴카드(기본) 고해상도 정책표</title><style>body{margin:0;padding:24px;background:#0f172a;font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px}.no-print-toolbar{display:flex;gap:10px;align-items:center;background:#1e293b;border:1px solid #3b82f6;border-radius:10px;padding:10px 18px;color:#f8fafc;font-size:14px;font-weight:700}.print-btn{background:#2563eb;color:#ffffff;border:none;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:800;cursor:pointer}@media print{body{background:#ffffff;padding:0}.no-print-toolbar{display:none!important}@page{size:A4 landscape;margin:8mm}}</style></head><body><div class="no-print-toolbar"><span>[26.12월] AI 구독_제휴카드(기본) 공식 정책표</span><button class="print-btn" onclick="window.print()">🖨 인쇄 / PDF 저장</button></div>${targetEl.outerHTML}</body></html>`);
+      win.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>[27.1월] AI 구독_제휴카드 고해상도 정책표</title><style>body{margin:0;padding:24px;background:#0f172a;font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px}.no-print-toolbar{display:flex;gap:10px;align-items:center;background:#1e293b;border:1px solid #3b82f6;border-radius:10px;padding:10px 18px;color:#f8fafc;font-size:14px;font-weight:700}.print-btn{background:#2563eb;color:#ffffff;border:none;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:800;cursor:pointer}@media print{body{background:#ffffff;padding:0}.no-print-toolbar{display:none!important}@page{size:A4 landscape;margin:8mm}}</style></head><body><div class="no-print-toolbar"><span>[27.1월] AI 구독_제휴카드 공식 정책표</span><button class="print-btn" onclick="window.print()">🖨 인쇄 / PDF 저장</button></div>${targetEl.outerHTML}</body></html>`);
       win.document.close();
     };
 
@@ -12951,20 +13098,23 @@ export default function BenefitCalculator({ onBack }) {
       setSubCards(prev => {
         if (!prev || prev.length === 0) {
           return [{
-            id: 'card-1',
+            id: 1,
+            cardName,
             name: cardName,
             minSpend: spendStr,
             monthly: monthlyDiscount,
-            months: '',
+            months: getCardPolicyKey(cardName) === 'woori_platinum' ? 60 : null,
             note: ''
           }];
         }
         const updated = [...prev];
         updated[0] = {
           ...updated[0],
+          cardName,
           name: cardName,
           minSpend: spendStr,
-          monthly: monthlyDiscount
+          monthly: monthlyDiscount,
+          ...(getCardPolicyKey(cardName) === 'woori_platinum' ? { months: 60 } : {})
         };
         return updated;
       });
@@ -13028,7 +13178,7 @@ export default function BenefitCalculator({ onBack }) {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <h3 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 900, color: '#f8fafc', letterSpacing: '-0.02em' }}>
-                    [26.12월] AI 구독_제휴카드 공식 정책표
+                    [27.1월] AI 구독_제휴카드 공식 정책표
                   </h3>
                   <span
                     style={{
@@ -13236,7 +13386,7 @@ export default function BenefitCalculator({ onBack }) {
                   }}
                 >
                   <span style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
-                    💡 26.12월 공식 정책표를 초고해상도 벡터 그래픽으로 내장하여 오프라인(HTML)·사내망에서도 100% 선명하게 표시됩니다. (클릭 시 확대/축소)
+                    💡 27.1월 공식 정책표(기본 5종 + 신규 프리미엄 2종 + 고액·선납 프로모션)를 초고해상도 벡터 그래픽으로 내장하여 오프라인(HTML)·사내망에서도 100% 선명하게 표시됩니다. (클릭 시 확대/축소)
                   </span>
                   <div style={{ display: 'flex', gap: '0.35rem' }}>
                     <button
@@ -13283,7 +13433,7 @@ export default function BenefitCalculator({ onBack }) {
               <div style={{ background: '#ffffff', borderRadius: '12px', padding: '1.2rem', overflowX: 'auto', color: '#1e293b' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '2px solid #0f172a', paddingBottom: '0.6rem' }}>
                   <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a' }}>
-                    [26.12월] AI 구독_제휴카드(기본)
+                    [27.1월] AI 구독_제휴카드(기본)
                   </div>
                   <div style={{ border: '2px dashed #991b1b', color: '#991b1b', fontSize: '0.9rem', fontWeight: 800, padding: '3px 12px', borderRadius: '4px', background: '#fef2f2' }}>
                     대외비
@@ -13355,9 +13505,10 @@ export default function BenefitCalculator({ onBack }) {
                       {/* 우리 1구간 */}
                       <td style={{ border: '1px solid #cbd5e1', padding: '10px 4px', textAlign: 'center', fontWeight: 700, background: '#fafaf9' }}>30만↑</td>
                       <td style={{ border: '1px solid #cbd5e1', padding: '10px 6px', textAlign: 'center' }}>
-                        <div style={{ fontWeight: 800 }}>10,000원 + <span style={{ color: '#dc2626' }}>7,000원</span></div>
-                        <div style={{ fontSize: '0.74rem', color: '#0284c7', fontWeight: 700 }}>총 17,000원 할인</div>
-                        <button type="button" onClick={() => handleApplyCardPolicy('삼성전자 AI구독 우리카드', '30만', 17000)} style={{ marginTop: '4px', padding: '2px 8px', borderRadius: '4px', background: '#0284c7', color: 'white', border: 'none', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}>적용</button>
+                        <div style={{ fontWeight: 800 }}>10,000원 + <span style={{ color: '#dc2626' }}>8,000원</span></div>
+                        <div style={{ fontSize: '0.7rem', color: '#dc2626', fontWeight: 800 }}>*1월 한정 +1천</div>
+                        <div style={{ fontSize: '0.74rem', color: '#0284c7', fontWeight: 700 }}>총 18,000원 할인</div>
+                        <button type="button" onClick={() => handleApplyCardPolicy('삼성전자 AI구독 우리카드', '30만', 18000)} style={{ marginTop: '4px', padding: '2px 8px', borderRadius: '4px', background: '#0284c7', color: 'white', border: 'none', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}>적용</button>
                       </td>
                       {/* 하나 1구간 */}
                       <td style={{ border: '1px solid #cbd5e1', padding: '10px 4px', textAlign: 'center', fontWeight: 700, background: '#fafaf9' }}>30만↑</td>
@@ -13395,9 +13546,10 @@ export default function BenefitCalculator({ onBack }) {
                       {/* 우리 2구간 */}
                       <td style={{ border: '1px solid #cbd5e1', padding: '10px 4px', textAlign: 'center', fontWeight: 700, background: '#fafaf9' }}>70만↑</td>
                       <td style={{ border: '1px solid #cbd5e1', padding: '10px 6px', textAlign: 'center' }}>
-                        <div style={{ fontWeight: 800 }}>15,000원 + <span style={{ color: '#dc2626' }}>5,000원</span></div>
-                        <div style={{ fontSize: '0.74rem', color: '#0284c7', fontWeight: 700 }}>총 20,000원 할인</div>
-                        <button type="button" onClick={() => handleApplyCardPolicy('삼성전자 AI구독 우리카드', '70만', 20000)} style={{ marginTop: '4px', padding: '2px 8px', borderRadius: '4px', background: '#0284c7', color: 'white', border: 'none', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}>적용</button>
+                        <div style={{ fontWeight: 800 }}>15,000원 + <span style={{ color: '#dc2626' }}>6,000원</span></div>
+                        <div style={{ fontSize: '0.7rem', color: '#dc2626', fontWeight: 800 }}>*1월 한정 +1천</div>
+                        <div style={{ fontSize: '0.74rem', color: '#0284c7', fontWeight: 700 }}>총 21,000원 할인</div>
+                        <button type="button" onClick={() => handleApplyCardPolicy('삼성전자 AI구독 우리카드', '70만', 21000)} style={{ marginTop: '4px', padding: '2px 8px', borderRadius: '4px', background: '#0284c7', color: 'white', border: 'none', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}>적용</button>
                       </td>
                       {/* 하나 2구간 */}
                       <td style={{ border: '1px solid #cbd5e1', padding: '10px 4px', textAlign: 'center', fontWeight: 700, background: '#fafaf9' }}>80만↑</td>
@@ -13461,7 +13613,7 @@ export default function BenefitCalculator({ onBack }) {
                         기본: 72개월<br /><span style={{ color: '#dc2626' }}>프로모션: 36개월</span>
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center', fontWeight: 700, fontSize: '0.8rem' }}>
-                        기본: 72개월<br /><span style={{ color: '#dc2626' }}>프로모션: 60개월</span>
+                        기본: 72개월<br /><span style={{ color: '#dc2626' }}>프로모션: 72개월 (*1월한정)</span>
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center', fontWeight: 700, fontSize: '0.8rem' }}>
                         기본: 72개월<br /><span style={{ color: '#dc2626' }}>프로모션: 1회 (캐시백)</span>
@@ -13486,8 +13638,8 @@ export default function BenefitCalculator({ onBack }) {
                         <div style={{ fontSize: '0.74rem', color: '#475569' }}>(1만×72M + 0.8만×36M)</div>
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center' }}>
-                        <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#1d4ed8' }}>114만</div>
-                        <div style={{ fontSize: '0.74rem', color: '#475569' }}>(1만×72M + 0.7만×60M)</div>
+                        <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#1d4ed8' }}>129.6만 <span style={{ fontSize: '0.7rem', color: '#dc2626' }}>*1월한정</span></div>
+                        <div style={{ fontSize: '0.74rem', color: '#475569' }}>(1만×72M + 0.8만×72M)</div>
                       </td>
                       <td colSpan={2} style={{ border: '1px solid #cbd5e1', padding: '10px', textAlign: 'center' }}>
                         <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#1d4ed8' }}>93.6만</div>
@@ -13572,20 +13724,104 @@ export default function BenefitCalculator({ onBack }) {
                     </tr>
                   </tbody>
                 </table>
+
+                {/* 27.1월 NEW 프리미엄 2종 & 삼성 고액·선납 인터랙티브 적용표 */}
+                <div style={{ marginTop: '1.15rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '0.9rem' }}>
+                  <div style={{ border: '2px solid #0284c7', borderRadius: '10px', overflow: 'hidden' }}>
+                    <div style={{ background: '#0284c7', color: '#ffffff', padding: '8px 12px', fontWeight: 900, fontSize: '0.88rem' }}>
+                      [NEW 1/1 오픈] 삼성AI구독 Platinum 우리카드 (60개월 · 연회비 4.5만)
+                    </div>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+                      <tbody>
+                        {[
+                          ['100만↑', 29000, '5년 174만'],
+                          ['180만↑', 36000, '5년 216만'],
+                          ['230만↑', 42000, '5년 252만']
+                        ].map(([sp, disc, note]) => (
+                          <tr key={sp}>
+                            <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', fontWeight: 800, textAlign: 'center', background: '#f8fafc' }}>{sp}</td>
+                            <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'center', fontWeight: 800, color: '#0284c7' }}>월 {formatWon(disc)} ({note})</td>
+                            <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'center' }}>
+                              <button type="button" onClick={() => handleApplyCardPolicy('삼성AI구독 Platinum 우리카드', sp.replace('↑', ''), disc)} style={{ padding: '2px 10px', borderRadius: '4px', background: '#0284c7', color: 'white', border: 'none', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}>적용</button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <div style={{ padding: '6px 10px', fontSize: '0.72rem', color: '#334155', background: '#f0f9ff', lineHeight: 1.45 }}>
+                      • 1~2월 발급 &amp; 전월 100만↑ 사용 시 연회비 캐시백 (3월 중)<br />
+                      • 국내 공항라운지 무료 (월 1회/연 2회 · VISA 본인카드 한정)
+                    </div>
+                  </div>
+
+                  <div style={{ border: '2px solid #1d4ed8', borderRadius: '10px', overflow: 'hidden' }}>
+                    <div style={{ background: '#1d4ed8', color: '#ffffff', padding: '8px 12px', fontWeight: 900, fontSize: '0.88rem' }}>
+                      [NEW 1/15 오픈] 삼성AI구독 Premium 삼성카드 (72개월 · 연회비 5.5만)
+                    </div>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+                      <tbody>
+                        {[
+                          ['100만↑', 33000, '3.0만 + 쇼핑 0.3만'],
+                          ['250만↑', 44000, '4.0만 + 쇼핑 0.4만'],
+                          ['400만↑', 55000, '5.0만 + 쇼핑 0.5만']
+                        ].map(([sp, disc, note]) => (
+                          <tr key={sp}>
+                            <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', fontWeight: 800, textAlign: 'center', background: '#f8fafc' }}>{sp}</td>
+                            <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'center', fontWeight: 800, color: '#1d4ed8' }}>월 {formatWon(disc)} ({note})</td>
+                            <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'center' }}>
+                              <button type="button" onClick={() => handleApplyCardPolicy('삼성AI구독 Premium 삼성카드', sp.replace('↑', ''), disc)} style={{ padding: '2px 10px', borderRadius: '4px', background: '#1d4ed8', color: 'white', border: 'none', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}>적용</button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <div style={{ padding: '6px 10px', fontSize: '0.72rem', color: '#334155', background: '#eff6ff', lineHeight: 1.45 }}>
+                      • 전월 쇼핑 가맹점 50만↑ 충족 시 추가할인 합산 (실적 포함)<br />
+                      • 해외 브랜드사 해외 이용수수료 100% 할인 (실적·한도 없음)
+                    </div>
+                  </div>
+
+                  <div style={{ border: '2px solid #334155', borderRadius: '10px', overflow: 'hidden' }}>
+                    <div style={{ background: '#334155', color: '#fde68a', padding: '8px 12px', fontWeight: 900, fontSize: '0.88rem' }}>
+                      삼성 고액 구간 연장 (유효기간 7년) &amp; 선납 프로모션
+                    </div>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+                      <tbody>
+                        {[
+                          ['250만↑', 35000, '2.3만 + 1.2만'],
+                          ['350만↑', 40000, '2.3만 + 1.7만'],
+                          ['500만↑', 50000, '2.3만 + 2.7만']
+                        ].map(([sp, disc, note]) => (
+                          <tr key={sp}>
+                            <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', fontWeight: 800, textAlign: 'center', background: '#f8fafc' }}>{sp}</td>
+                            <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'center', fontWeight: 800, color: '#0f172a' }}>최대 {formatWon(disc)} ({note})</td>
+                            <td style={{ border: '1px solid #cbd5e1', padding: '6px 8px', textAlign: 'center' }}>
+                              <button type="button" onClick={() => handleApplyCardPolicy('삼성전자 AI구독 삼성카드', sp.replace('↑', ''), disc)} style={{ padding: '2px 10px', borderRadius: '4px', background: '#334155', color: 'white', border: 'none', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}>적용</button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <div style={{ padding: '6px 10px', fontSize: '0.72rem', color: '#334155', background: '#f8fafc', lineHeight: 1.45 }}>
+                      • 삼성 링크 선납 150만↑ → <strong>3만원 청구할인</strong> (기존·신규 1회)<br />
+                      • 롯데 선납 100만↑ <strong>5만</strong> / 300만↑ <strong>10만 캐시백</strong> (27.3.31 지급)
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
-            {/* TAB 2-B: [26.12월] 구독 제휴 카드 실적 인정 기준표 */}
+            {/* TAB 2-B: [27.1월] 구독 제휴 카드 실적 인정 기준표 */}
             {cardPolicyModalTab === 'criteria' && (() => {
               const criteriaRows = [
-                ['프로모션 제공 기간(신규고객)', '발급월+71개월', '72개월', '36개월', '1회', '60개월'],
+                ['프로모션 제공 기간(신규고객)', '발급월+71개월', '72개월', '36개월', '1회', '72개월 (*1월한정)'],
                 ['삼성전자 구독료', 'O', 'O', 'X', 'O', 'X'],
                 ['가족카드 전월 실적 합산', 'O', 'X', 'O', 'X', 'O'],
                 ['아파트 관리비', 'X', 'X', 'X', 'X', 'X'],
                 ['공과금', 'X', 'X', 'X', 'X', 'X'],
-                ['교육비(초/중/고 납입금)', 'X', 'X', 'X', 'X', 'O'],
+                ['교육비(초/중/고 납입금)', 'X', 'X', 'X', 'X', 'X'],
                 ['교육비(대학등록금)', 'X', 'X', 'X', 'X', 'X'],
-                ['대중교통 이용요금', 'X', 'X', 'X', 'O', '△'],
+                ['대중교통 이용요금', 'X', 'X', 'X', 'O', 'X'],
                 ['주유비 / 의료비', 'O', 'O', 'O', 'O', 'O'],
                 ['통신비(휴대폰요금/인터넷/IPTV)', 'O', 'O', 'O', 'O', 'O'],
                 ['보험료', '△ (4대 보험 제외)', '△ (4대 보험 제외)', '△ (4대 보험 제외)', '△ (4대 보험 제외)', '△ (4대 보험 제외)'],
@@ -13616,7 +13852,7 @@ export default function BenefitCalculator({ onBack }) {
                 <div style={{ background: '#ffffff', borderRadius: '12px', padding: '1.2rem', overflowX: 'auto', color: '#1e293b' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '2px solid #0f172a', paddingBottom: '0.6rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#0f172a' }}>
-                      [26.12월] AI 구독_제휴카드
+                      [27.1월] AI 구독_제휴카드
                     </div>
                     <div style={{ border: '2px dashed #991b1b', color: '#991b1b', fontSize: '0.9rem', fontWeight: 800, padding: '3px 12px', borderRadius: '4px', background: '#fef2f2' }}>
                       대외비
@@ -13624,7 +13860,7 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
 
                   <div style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0.45rem 0.8rem', textAlign: 'center', fontWeight: 900, fontSize: '0.96rem', color: '#0f172a', marginBottom: '0.75rem' }}>
-                    [26.12월] 구독 제휴 카드 _ 실적 인정 기준
+                    [27.1월] 구독 제휴 카드 _ 실적 인정 기준
                   </div>
 
                   <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse', border: '2px solid #334155', fontSize: '0.84rem' }}>
@@ -13664,6 +13900,42 @@ export default function BenefitCalculator({ onBack }) {
                       ))}
                     </tbody>
                   </table>
+
+                  {/* 신규 프리미엄 2종 실적 인정 기준표 */}
+                  <div style={{ background: '#eff6ff', border: '1px solid #93c5fd', borderRadius: '6px', padding: '0.45rem 0.8rem', textAlign: 'center', fontWeight: 900, fontSize: '0.94rem', color: '#1e3a8a', marginTop: '1.1rem', marginBottom: '0.65rem' }}>
+                    [27.1월 NEW] 프리미엄 카드 2종 _ 실적 인정 기준
+                  </div>
+                  <table style={{ width: '100%', minWidth: '520px', borderCollapse: 'collapse', border: '2px solid #1e3a8a', fontSize: '0.84rem' }}>
+                    <thead>
+                      <tr style={{ background: '#eff6ff', borderBottom: '2px solid #1e3a8a' }}>
+                        <th style={{ border: '1px solid #cbd5e1', padding: '9px 8px', background: '#e0e7ff', color: '#1e3a8a', fontWeight: 900, width: '36%' }}>구분</th>
+                        <th style={{ border: '1px solid #cbd5e1', padding: '9px 8px', color: '#0284c7', fontWeight: 900, width: '32%' }}>우리 Platinum 카드 (1/1 오픈)</th>
+                        <th style={{ border: '1px solid #cbd5e1', padding: '9px 8px', color: '#1d4ed8', fontWeight: 900, width: '32%' }}>삼성 Premium 카드 (1/15 오픈)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[
+                        ['추가 프로모션 제공기간(신규고객)', '없음', '없음'],
+                        ['삼성전자 구독료', 'X', 'O'],
+                        ['가족카드 전월 실적 합산', 'O', 'X'],
+                        ['아파트 관리비 / 공과금', 'X', 'X'],
+                        ['교육비(초/중/고/대학등록금)', 'X', 'X'],
+                        ['대중교통 이용요금 / 무이자할부', 'X', 'X'],
+                        ['주유비 / 의료비', 'O', 'O'],
+                        ['통신비(휴대폰/인터넷/IPTV)', 'O', 'O'],
+                        ['보험료', '△ (4대 보험 제외)', '△ (4대 보험 제외)'],
+                        ['APP자동결제(OTT/쿠팡/배달앱)', 'O', 'O'],
+                        ['상조서비스 월 납입금', 'O', 'O'],
+                        ['카드 문의', '1800-0845', '1588-8700']
+                      ].map((row, idx, arr) => (
+                        <tr key={row[0]} style={{ background: idx === 0 ? '#eff6ff' : idx === arr.length - 1 ? '#f8fafc' : idx % 2 === 1 ? '#ffffff' : '#fafaf9' }}>
+                          <td style={{ border: '1px solid #cbd5e1', padding: '7px 10px', textAlign: 'center', fontWeight: 800, color: '#0f172a', background: '#f8fafc' }}>{row[0]}</td>
+                          <td style={{ border: '1px solid #cbd5e1', padding: '7px 6px', textAlign: 'center' }}>{renderCriteriaCell(row[1], idx === arr.length - 1 ? criteriaRows.length - 1 : idx)}</td>
+                          <td style={{ border: '1px solid #cbd5e1', padding: '7px 6px', textAlign: 'center' }}>{renderCriteriaCell(row[2], idx === arr.length - 1 ? criteriaRows.length - 1 : idx)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               );
             })()}
@@ -13694,6 +13966,7 @@ export default function BenefitCalculator({ onBack }) {
                   </div>
                   <div style={{ fontSize: '0.74rem', color: '#fde68a', marginBottom: '0.7rem', lineHeight: 1.4 }}>
                     • 6년 최대 158.4만원 (업계 최장 72개월 프로모션)<br />
+                    • 선납 100만↑ 5만 / 300만↑ 10만 캐시백 (27.3.31 지급)<br />
                     • 구독료 실적 인정 대상 카드
                   </div>
                   <button
@@ -13727,8 +14000,9 @@ export default function BenefitCalculator({ onBack }) {
                     </div>
                   </div>
                   <div style={{ fontSize: '0.74rem', color: '#93c5fd', marginBottom: '0.7rem', lineHeight: 1.4 }}>
-                    • 신규/기존 고객 무관 전원 프로모션 적용<br />
-                    • 구독료 실적 인정 대상 카드 (72개월 공통)
+                    • 신규/기존 고객 무관 전원 프로모션 (유효기간 7년 확대)<br />
+                    • 고액 연장: 250/350/500만 → 3.5/4.0/5.0만 (7만↑)<br />
+                    • 링크 선납 150만↑ → 3만원 청구할인 (1회)
                   </div>
                   <button
                     type="button"
@@ -13777,17 +14051,17 @@ export default function BenefitCalculator({ onBack }) {
                 <div style={{ background: 'rgba(30, 41, 59, 0.7)', border: '1px solid rgba(2, 132, 199, 0.4)', borderRadius: '12px', padding: '1rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
                     <span style={{ fontSize: '0.96rem', fontWeight: 900, color: '#38bdf8' }}>우리카드</span>
-                    <span style={{ fontSize: '0.72rem', color: '#cbd5e1', background: 'rgba(2, 132, 199, 0.2)', padding: '2px 6px', borderRadius: '4px' }}>60M 프로모션</span>
+                    <span style={{ fontSize: '0.72rem', color: '#fde68a', background: 'rgba(220, 38, 38, 0.3)', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>72M *1월한정</span>
                   </div>
                   <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '0.6rem' }}>삼성전자 AI구독 우리카드</div>
                   <div style={{ background: 'rgba(15, 23, 42, 0.8)', borderRadius: '8px', padding: '0.6rem', marginBottom: '0.6rem', fontSize: '0.78rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
                       <span style={{ color: '#cbd5e1' }}>30만 실적:</span>
-                      <strong style={{ color: '#7dd3fc' }}>월 1.7만 할인</strong>
+                      <strong style={{ color: '#7dd3fc' }}>월 1.8만 (+1천 한정)</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
                       <span style={{ color: '#cbd5e1' }}>70만 실적:</span>
-                      <strong style={{ color: '#f8fafc' }}>월 2.0만 할인</strong>
+                      <strong style={{ color: '#fde68a' }}>월 2.1만 (+1천 한정)</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: '#cbd5e1' }}>150만 실적:</span>
@@ -13795,15 +14069,15 @@ export default function BenefitCalculator({ onBack }) {
                     </div>
                   </div>
                   <div style={{ fontSize: '0.74rem', color: '#e2e8f0', marginBottom: '0.7rem', lineHeight: 1.4 }}>
-                    • 프로모션 기간: 60개월 장기 혜택<br />
-                    • 비회원 또는 직전 6개월 결제이력 없는 고객
+                    • 프로모션: 1월 한정 72개월 확대 (6년 129.6만)<br />
+                    • 교육비·대중교통 실적 제외 (27.1월 변경)
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleApplyCardPolicy('삼성전자 AI구독 우리카드', '30만', 17000)}
+                    onClick={() => handleApplyCardPolicy('삼성전자 AI구독 우리카드', '30만', 18000)}
                     style={{ width: '100%', padding: '0.45rem', borderRadius: '6px', background: '#0284c7', color: 'white', border: 'none', fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer' }}
                   >
-                    우리카드 30만 (월 1.7만) 바로 적용
+                    우리카드 30만 (월 1.8만) 바로 적용
                   </button>
                 </div>
 
@@ -13838,6 +14112,74 @@ export default function BenefitCalculator({ onBack }) {
                     style={{ width: '100%', padding: '0.45rem', borderRadius: '6px', background: '#047857', color: 'white', border: 'none', fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer' }}
                   >
                     하나카드 30만 (월 1.3만) 바로 적용
+                  </button>
+                </div>
+
+                {/* NEW 우리 Platinum */}
+                <div style={{ background: 'rgba(12, 74, 110, 0.55)', border: '1.5px solid #38bdf8', borderRadius: '12px', padding: '1rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+                    <span style={{ fontSize: '0.96rem', fontWeight: 900, color: '#7dd3fc' }}>우리 Platinum</span>
+                    <span style={{ fontSize: '0.72rem', color: '#fef08a', background: 'rgba(2, 132, 199, 0.45)', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>NEW 1/1 오픈</span>
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: '#bae6fd', marginBottom: '0.6rem' }}>삼성AI구독 Platinum 우리카드</div>
+                  <div style={{ background: 'rgba(15, 23, 42, 0.8)', borderRadius: '8px', padding: '0.6rem', marginBottom: '0.6rem', fontSize: '0.78rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
+                      <span style={{ color: '#cbd5e1' }}>100만 실적:</span>
+                      <strong style={{ color: '#7dd3fc' }}>월 2.9만 (5년 174만)</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
+                      <span style={{ color: '#cbd5e1' }}>180만 실적:</span>
+                      <strong style={{ color: '#f8fafc' }}>월 3.6만 할인</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: '#cbd5e1' }}>230만 실적:</span>
+                      <strong style={{ color: '#fde68a' }}>월 4.2만 할인</strong>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: '#e0f2fe', marginBottom: '0.7rem', lineHeight: 1.4 }}>
+                    • 60개월 · 연회비 4.5만 (1~2월 발급 캐시백)<br />
+                    • 공항라운지 무료 (월1/연2회) · 가족카드 합산 O
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyCardPolicy('삼성AI구독 Platinum 우리카드', '100만', 29000)}
+                    style={{ width: '100%', padding: '0.45rem', borderRadius: '6px', background: '#0284c7', color: 'white', border: 'none', fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer' }}
+                  >
+                    우리 Platinum 100만 (월 2.9만) 적용
+                  </button>
+                </div>
+
+                {/* NEW 삼성 Premium */}
+                <div style={{ background: 'rgba(30, 58, 138, 0.55)', border: '1.5px solid #60a5fa', borderRadius: '12px', padding: '1rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+                    <span style={{ fontSize: '0.96rem', fontWeight: 900, color: '#93c5fd' }}>삼성 Premium</span>
+                    <span style={{ fontSize: '0.72rem', color: '#fef08a', background: 'rgba(29, 78, 216, 0.5)', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>NEW 1/15 오픈</span>
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: '#bfdbfe', marginBottom: '0.6rem' }}>삼성AI구독 Premium 삼성카드</div>
+                  <div style={{ background: 'rgba(15, 23, 42, 0.8)', borderRadius: '8px', padding: '0.6rem', marginBottom: '0.6rem', fontSize: '0.78rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
+                      <span style={{ color: '#cbd5e1' }}>100만 실적:</span>
+                      <strong style={{ color: '#93c5fd' }}>월 3.3만 (쇼핑50만↑)</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
+                      <span style={{ color: '#cbd5e1' }}>250만 실적:</span>
+                      <strong style={{ color: '#f8fafc' }}>월 4.4만 (쇼핑50만↑)</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: '#cbd5e1' }}>400만 실적:</span>
+                      <strong style={{ color: '#fde68a' }}>월 5.5만 (쇼핑50만↑)</strong>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: '#dbeafe', marginBottom: '0.7rem', lineHeight: 1.4 }}>
+                    • 72개월 · 연회비 5.5만 · 해외수수료 100% 할인<br />
+                    • 구독료 실적 인정 O · 6년 최대 237.6만~396만
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyCardPolicy('삼성AI구독 Premium 삼성카드', '100만', 33000)}
+                    style={{ width: '100%', padding: '0.45rem', borderRadius: '6px', background: '#1d4ed8', color: 'white', border: 'none', fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer' }}
+                  >
+                    삼성 Premium 100만 (월 3.3만) 적용
                   </button>
                 </div>
               </div>
@@ -25909,7 +26251,7 @@ export default function BenefitCalculator({ onBack }) {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.01em' }}>
-                      [26.12월] AI 구독_제휴카드 공식 정책표
+                      [27.1월] AI 구독_제휴카드 공식 정책표
                     </span>
                     <span
                       style={{
@@ -26336,8 +26678,10 @@ export default function BenefitCalculator({ onBack }) {
                             <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600 }}>빠른선택:</span>
                             {[
                               { label: '삼성카드', fullName: '삼성전자 AI구독 삼성카드' },
+                              { label: '삼성 Premium', fullName: '삼성AI구독 Premium 삼성카드' },
                               { label: 'KB카드', fullName: '삼성전자 AI구독 KB카드' },
                               { label: '우리카드', fullName: '삼성전자 AI구독 우리카드' },
+                              { label: '우리 Platinum', fullName: '삼성AI구독 Platinum 우리카드' },
                               { label: '하나카드', fullName: '삼성전자 AI구독 하나카드' },
                               { label: '롯데카드', fullName: '구독엔로카 AMEX' }
                             ].map((card) => (
