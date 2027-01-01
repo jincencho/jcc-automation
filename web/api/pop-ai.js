@@ -420,7 +420,9 @@ async function handleShowroomAction(ai, body) {
   };
 }
 
-const VALID_DESIGN_THEMES = ['classic', 'luxury', 'tech', 'sale', 'wedding_editorial', 'minimal'];
+const VALID_DESIGN_THEMES = ['ssf_7th', 'classic', 'luxury', 'tech', 'sale', 'wedding_editorial', 'minimal'];
+const VALID_HEADLINE_STYLES = ['bold', 'serif', 'glow', 'ribbon', 'gradient'];
+const VALID_BADGE_STICKERS = ['auto', 'best', 'dept', 'sub', 'hot', 'none'];
 
 async function handleExtractPromoAction(ai, body) {
   const imageDataUrl = String(body.imageDataUrl || '');
@@ -436,17 +438,21 @@ async function handleExtractPromoAction(ai, body) {
   const currentMonth = String(body.currentMonth || '').trim();
 
   const prompt = [
-    `첨부된 삼성스토어/백화점 행사·프로모션 이미지를 분석해서 A3 POP 제작기에 바로 넣을 행사 로고 배지, 문구, 혜택, 테마 정보를 JSON으로 추출해 주세요.`,
+    `첨부된 삼성스토어/백화점 행사·프로모션 이미지를 분석해서 A3 POP 제작기에 바로 넣을 행사 로고 배지, 문구, 혜택, 테마, 글꼴, 컬러 정보를 JSON으로 추출해 주세요.`,
     currentMonth ? `(현재 설정된 행사 월 참고: ${currentMonth})` : '',
     `규칙:`,
     `1. 이미지에 실제로 적힌 행사명/캠페인 로고 문구, 헤드라인, 부제, 기간, 혜택, 유의사항만 추출하세요. 없는 금액·할인율·사은품은 절대 지어내지 마세요.`,
-    `2. promoLogo는 행사 타이틀 로고 배지용 짧은 문구(2~16자, 예: '삼성 AI 세일 페스타', '웨딩 마일리지 기획전', '갤러리아 VIP 초대전')로 추출하세요.`,
+    `2. promoLogo는 행사 타이틀 로고 배지용 짧은 문구(2~16자, 예: '삼성전자 세일 페스타 7주년', '웨딩 마일리지 기획전', '갤러리아 VIP 초대전')로 추출하세요.`,
     `3. benefits는 글머리 기호 없이 2~3줄(각 28자 이내)로 핵심만 정리하세요.`,
     `4. month나 period가 이미지에 안 보이면 빈 문자열("")로 반환하세요.`,
-    `5. recommendedTheme는 이미지의 전반적인 색감·분위기와 가장 잘 어울리는 classic | luxury | tech | sale | wedding_editorial | minimal 중 하나를 고르세요.`,
+    `5. recommendedTheme는 이미지의 전반적인 색감·분위기와 가장 잘 어울리는 ssf_7th | classic | luxury | tech | sale | wedding_editorial | minimal 중 하나를 고르세요. (삼성전자 세일 페스타 / 삼세페 / 밝은 화이트 배경 + 블루·에메랄드·라임 클로버 캠페인은 반드시 ssf_7th)`,
     `6. hasHeavyText는 이미지 내부에 큰 글씨·로고·배너 텍스트가 많아 배경으로 그대로 깔면 POP 글자와 겹쳐 보일지 여부를 true/false로 판단하세요.`,
     `7. logoBox는 이미지에서 가장 핵심이 되는 행사/캠페인 그래픽 로고 또는 스타일라이즈드 타이틀 엠블럼 영역의 타이트한 2D 좌표 [ymin, xmin, ymax, xmax] (0~1000 정규화 정수)입니다. 단독으로 작게 있는 기본 SAMSUNG 문구는 제외하고, 행사 로고·타이틀 그래픽이 전혀 없을 때만 [0, 0, 0, 0]을 반환하세요.`,
-    `8. logoBgType은 logoBox 내부 배경 특성을 'light' (밝은 단색), 'dark' (어두운 단색), 'complex' (사진·그라데이션 등 복잡함) 중 하나로 분류하세요.`
+    `8. logoBgType은 logoBox 내부 배경 특성을 'light' (밝은 단색), 'dark' (어두운 단색), 'complex' (사진·그라데이션 등 복잡함) 중 하나로 분류하세요.`,
+    `9. recommendedHeadlineStyle은 이미지의 타이포그래피 분위기에 맞게 gradient (다색 그라데이션 캠페인/삼세페), serif (럭셔리·백화점·웨딩 명조), glow (네온·AI 다크테크), ribbon (강렬한 빨강/노랑 초특가 리본 배너), bold (깔끔한 고딕 임팩트) 중 하나를 고르세요.`,
+    `10. recommendedBadgeSticker는 이미지 성격에 맞게 auto | best | dept | sub | hot | none 중 하나를 고르세요.`,
+    `11. bgTone은 이미지 전체 배경이 밝은 화이트/파스텔 톤이면 'light', 어두운 톤이면 'dark'로 반환하세요.`,
+    `12. paletteColors는 이미지의 핵심 브랜드/포인트 색상 2~3개를 #RRGGBB 6자리 HEX 배열(예: ["#3E75A2", "#66AD7B", "#B3D467"])로 반환하세요. 그라데이션이 있으면 시작색→중간색→끝색 순서로 넣으세요.`
   ]
     .filter(Boolean)
     .join('\n');
@@ -455,7 +461,7 @@ async function handleExtractPromoAction(ai, body) {
     ai,
     {
       system_instruction:
-        '당신은 삼성스토어 진주 및 갤러리아 백화점 가전 매장의 리테일 비주얼 디자이너입니다. 프로모션 포스터 이미지에서 캠페인 로고 문구와 핵심 홍보 텍스트를 정확하게 추출하여 지정된 JSON 스키마로만 반환합니다.',
+        '당신은 삼성스토어 진주 및 갤러리아 백화점 가전 매장의 리테일 비주얼 디자이너입니다. 프로모션 포스터 이미지에서 캠페인 로고 문구, 핵심 홍보 텍스트, 테마, 글꼴 스타일, 대표 컬러 팔레트를 정확하게 추출하여 지정된 JSON 스키마로만 반환합니다.',
       input: [
         { type: 'text', text: prompt },
         { type: 'image', data: inputBase64, mime_type: inputMime }
@@ -479,7 +485,24 @@ async function handleExtractPromoAction(ai, body) {
             notice: { type: 'string', description: '간단한 유의사항 (없으면 빈 문자열)' },
             recommendedTheme: {
               type: 'string',
-              description: 'classic | luxury | tech | sale | wedding_editorial | minimal 중 하나'
+              description: 'ssf_7th | classic | luxury | tech | sale | wedding_editorial | minimal 중 하나'
+            },
+            recommendedHeadlineStyle: {
+              type: 'string',
+              description: 'bold | serif | glow | ribbon | gradient 중 하나'
+            },
+            recommendedBadgeSticker: {
+              type: 'string',
+              description: 'auto | best | dept | sub | hot | none 중 하나'
+            },
+            bgTone: {
+              type: 'string',
+              description: 'light | dark 중 하나'
+            },
+            paletteColors: {
+              type: 'array',
+              items: { type: 'string' },
+              description: '포스터 대표 포인트/그라데이션 색상 #RRGGBB 2~3개'
             },
             hasHeavyText: {
               type: 'boolean',
@@ -517,6 +540,18 @@ async function handleExtractPromoAction(ai, body) {
     : [];
   const rawTheme = String(parsed?.recommendedTheme || '').trim();
   const recommendedTheme = VALID_DESIGN_THEMES.includes(rawTheme) ? rawTheme : 'classic';
+  const rawHeadlineStyle = String(parsed?.recommendedHeadlineStyle || '').trim();
+  const recommendedHeadlineStyle = VALID_HEADLINE_STYLES.includes(rawHeadlineStyle) ? rawHeadlineStyle : '';
+  const rawBadgeSticker = String(parsed?.recommendedBadgeSticker || '').trim();
+  const recommendedBadgeSticker = VALID_BADGE_STICKERS.includes(rawBadgeSticker) ? rawBadgeSticker : '';
+  const rawBgTone = String(parsed?.bgTone || '').trim().toLowerCase();
+  const bgTone = rawBgTone === 'light' || rawBgTone === 'dark' ? rawBgTone : '';
+  const paletteColors = Array.isArray(parsed?.paletteColors)
+    ? parsed.paletteColors
+        .map((c) => String(c || '').trim().toLowerCase())
+        .filter((c) => /^#[0-9a-f]{6}$/.test(c))
+        .slice(0, 3)
+    : [];
   const hasHeavyText = Boolean(parsed?.hasHeavyText);
   let logoBox = null;
   if (Array.isArray(parsed?.logoBox) && parsed.logoBox.length === 4) {
@@ -544,6 +579,10 @@ async function handleExtractPromoAction(ai, body) {
     benefits,
     notice,
     recommendedTheme,
+    recommendedHeadlineStyle,
+    recommendedBadgeSticker,
+    bgTone,
+    paletteColors,
     hasHeavyText,
     logoBox,
     logoBgType,

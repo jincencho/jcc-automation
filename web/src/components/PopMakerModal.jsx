@@ -285,6 +285,18 @@ const FONT_STACK = "'Noto Sans KR','Malgun Gothic',sans-serif";
 
 const POP_DESIGN_THEMES = [
   {
+    id: 'ssf_7th',
+    label: '🍀 삼세페 7주년',
+    desc: '1~2월 공식 · 블루→라임',
+    top: '#ffffff',
+    mid: '#f4faf6',
+    bot: '#e8f5ec',
+    accent: '#3e75a2',
+    accentMid: '#66ad7b',
+    accentEnd: '#b3d467',
+    isLight: true
+  },
+  {
     id: 'classic',
     label: '클래식 네이비',
     desc: '삼성스토어 프리미엄',
@@ -943,6 +955,7 @@ function analyzePopComposition(items, count, prefMode = 'auto', images = null, a
 
 const POP_HEADLINE_STYLES = [
   { id: 'bold', label: '볼드 임팩트' },
+  { id: 'gradient', label: '컬러 그라데이션' },
   { id: 'serif', label: '럭셔리 명조' },
   { id: 'glow', label: '네온 글로우' },
   { id: 'ribbon', label: '배너 리본' }
@@ -958,6 +971,26 @@ const POP_BADGE_STICKERS = [
 ];
 
 const POP_STUDIO_TEMPLATES = [
+  {
+    id: 'ssf_7th_jan',
+    label: '🍀 삼세페 7주년 (1~2월)',
+    desc: '블루→라임 · 공식 1~2월 행사',
+    designTheme: 'ssf_7th',
+    layoutMode: 'showroom_vip',
+    headlineStyle: 'gradient',
+    badgeSticker: 'auto',
+    autoCutout: true,
+    clearCustomBg: true,
+    monthlyPreset: {
+      month: '2027년 1~2월 삼세페',
+      period: '2027.01.01 ~ 02.15',
+      promoLogo: '삼성전자 세일 페스타 7주년',
+      headline: '행운도 혜택도 흘러넘7',
+      subcopy: '삼성전자 세일 페스타 7주년 · 다품목 최대 700만 · AI 구독 트리플 7',
+      benefits:
+        '다품목 최대 700만 상당 멤버십 포인트 혜택\n삼성 AI 구독 트리플 7 (7개월 반값 · 최대 7%+7%)\n삼세페 7주년 기념 특별 런칭 혜택'
+    }
+  },
   {
     id: 'samsung_official',
     label: '삼성 공식 프리미엄',
@@ -1072,6 +1105,7 @@ const POP_THEME_PRESETS = [
 ];
 
 const POP_BG_STYLE_DEFAULTS = {
+  vector_theme: { label: '✨ 추출 컬러 테마 자동제작 (텍스트 제거·추천)', blur: 0, dim: 0 },
   cinematic: { label: '시네마틱 비네팅 (추천)', blur: 3, dim: 35 },
   ambient: { label: '엠비언트 블러 (텍스트·잡티 제거)', blur: 18, dim: 40 },
   duotone: { label: '듀오톤 컬러 그레이딩 (브랜드 통일)', blur: 2, dim: 25 },
@@ -1546,12 +1580,17 @@ function extractThemePalette(img) {
   const fallback = {
     primaryDark: '#0b1438',
     midTone: '#14225a',
+    lightTop: '#ffffff',
+    lightMid: '#f4faf6',
+    lightBot: '#e8f5ec',
     accentColor: '#e3c27a',
+    gradientColors: ['#3e75a2', '#66ad7b', '#b3d467'],
+    isLightBg: false,
     recommendedDim: 35
   };
   if (!img || !img.naturalWidth || !img.naturalHeight) return fallback;
   try {
-    const size = 48;
+    const size = 64;
     const cv = document.createElement('canvas');
     cv.width = size;
     cv.height = size;
@@ -1563,8 +1602,9 @@ function extractThemePalette(img) {
     let sumG = 0;
     let sumB = 0;
     let sumLum = 0;
+    let whiteCount = 0;
     let count = 0;
-    const buckets = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
+    const buckets = Array.from({ length: 12 }, (_, idx) => ({ idx, w: 0, r: 0, g: 0, b: 0 }));
 
     for (let i = 0; i < data.length; i += 4) {
       const a = data[i + 3];
@@ -1580,9 +1620,10 @@ function extractThemePalette(img) {
       count += 1;
 
       const [h, s, l] = rgbToHsl(r, g, b);
-      if (s > 0.14 && l > 0.08 && l < 0.94) {
+      if (lum > 0.85 && s < 0.16) whiteCount += 1;
+      if (s > 0.14 && l > 0.08 && l < 0.92) {
         const idx = Math.floor(h * 12) % 12;
-        const w = s * (1 - Math.abs(l - 0.5));
+        const w = Math.pow(s, 1.15) * (1 - Math.abs(l - 0.52));
         buckets[idx].w += w;
         buckets[idx].r += r * w;
         buckets[idx].g += g * w;
@@ -1592,13 +1633,38 @@ function extractThemePalette(img) {
 
     if (!count) return fallback;
     const avgLum = sumLum / count;
+    const whiteRatio = whiteCount / count;
+    const isLightBg = avgLum > 0.72 || whiteRatio > 0.42;
     const avgR = sumR / count;
     const avgG = sumG / count;
     const avgB = sumB / count;
 
-    let bestBucket = null;
-    for (const bk of buckets) {
-      if (bk.w > 0 && (!bestBucket || bk.w > bestBucket.w)) bestBucket = bk;
+    const sorted = buckets.filter((bk) => bk.w > 0).sort((a, b) => b.w - a.w);
+    const bestBucket = sorted[0] || null;
+
+    // 서로 다른 대표 색상 2~3개 추출 (그라데이션 캠페인 포스터 색감 보존)
+    const circDist = (i, j) => {
+      const d = Math.abs(i - j);
+      return Math.min(d, 12 - d);
+    };
+    const picked = [];
+    if (bestBucket) {
+      const topW = bestBucket.w;
+      for (const bk of sorted) {
+        if (picked.length >= 3) break;
+        if (bk.w < topW * 0.10 && picked.length >= 1) continue;
+        if (picked.every((p) => circDist(p.idx, bk.idx) >= 2)) {
+          picked.push(bk);
+        }
+      }
+      if (picked.length < 2) {
+        for (const bk of sorted) {
+          if (picked.length >= 2) break;
+          if (bk.w >= topW * 0.14 && picked.every((p) => p.idx !== bk.idx)) {
+            picked.push(bk);
+          }
+        }
+      }
     }
 
     const domR = bestBucket ? bestBucket.r / bestBucket.w : avgR;
@@ -1606,20 +1672,58 @@ function extractThemePalette(img) {
     const domB = bestBucket ? bestBucket.b / bestBucket.w : avgB;
     const [dh, ds] = rgbToHsl(domR, domG, domB);
 
+    let gradStops = picked.map((bk) => {
+      const [h, s, l] = rgbToHsl(bk.r / bk.w, bk.g / bk.w, bk.b / bk.w);
+      return { h, s: clamp(s * 0.96, 0.35, 0.85), l: clamp(l, 0.34, 0.70) };
+    });
+    if (gradStops.length >= 2) {
+      // 파랑→초록→라임 등 자연스러운 좌→우 그라데이션 흐름 정렬
+      const maxSpan = Math.max(...gradStops.map((g) => g.h)) - Math.min(...gradStops.map((g) => g.h));
+      if (maxSpan <= 0.65) {
+        gradStops.sort((a, b) => b.h - a.h);
+      }
+    } else if (gradStops.length === 1) {
+      const g0 = gradStops[0];
+      gradStops = [
+        g0,
+        { h: (g0.h + 0.08) % 1, s: clamp(g0.s, 0.36, 0.82), l: clamp(g0.l + 0.12, 0.42, 0.74) }
+      ];
+    } else {
+      gradStops = [
+        { h: 0.11, s: 0.56, l: 0.48 },
+        { h: 0.13, s: 0.62, l: 0.66 }
+      ];
+    }
+    const gradientColors = gradStops.map((g) => {
+      const [gr, gg, gb] = hslToRgb(g.h, g.s, g.l);
+      return rgbToHex(gr, gg, gb);
+    });
+
     const [pr, pg, pb] = hslToRgb(dh, clamp(ds * 0.72, 0.18, 0.62), 0.11);
     const [mr, mg, mb] = hslToRgb(dh, clamp(ds * 0.78, 0.2, 0.68), 0.23);
 
-    // 포인트 색상은 어두운 배경 위에서 잘 보이도록 채도와 명도를 보정
-    let accentH = dh;
-    let accentS = ds < 0.18 ? 0.58 : clamp(ds * 0.95, 0.45, 0.85);
-    if (ds < 0.18) accentH = 0.11; // 무채색 배경은 고급 골드 계열로 보정
-    const [ar, ag, ab] = hslToRgb(accentH, accentS, 0.72);
+    const lastGradHue = gradStops[gradStops.length - 1].h;
+    const [lmr, lmg, lmb] = hslToRgb(dh, clamp(ds * 0.36, 0.10, 0.30), 0.965);
+    const [lbr, lbg, lbb] = hslToRgb(lastGradHue, clamp(ds * 0.40, 0.12, 0.34), 0.925);
 
-    const recommendedDim = clamp(Math.round((avgLum * 55 + 18) / 5) * 5, 25, 70);
+    // 라이트 배경은 진하고 또렷한 포인트색, 다크 배경은 밝은 포인트색으로 보정
+    let accentH = dh;
+    let accentS = ds < 0.18 ? 0.58 : clamp(ds * 0.95, 0.42, 0.85);
+    if (ds < 0.18) accentH = 0.11;
+    const [ar, ag, ab] = hslToRgb(accentH, accentS, isLightBg ? 0.42 : 0.72);
+
+    const recommendedDim = isLightBg
+      ? 15
+      : clamp(Math.round((avgLum * 55 + 18) / 5) * 5, 25, 70);
     return {
       primaryDark: rgbToHex(pr, pg, pb),
       midTone: rgbToHex(mr, mg, mb),
+      lightTop: '#ffffff',
+      lightMid: rgbToHex(lmr, lmg, lmb),
+      lightBot: rgbToHex(lbr, lbg, lbb),
       accentColor: rgbToHex(ar, ag, ab),
+      gradientColors,
+      isLightBg,
       recommendedDim
     };
   } catch (_) {
@@ -2014,17 +2118,91 @@ function drawBenefitsCentered(c, text, x, y, maxW, boxH, startSize, wt, color, b
   });
 }
 
+function makeThemeGradient(c, x0, y0, x1, y1, colors) {
+  const list =
+    Array.isArray(colors) && colors.length >= 2
+      ? colors
+      : ['#3e75a2', '#66ad7b', '#b3d467'];
+  const g = c.createLinearGradient(x0, y0, x1, y1);
+  if (list.length === 2) {
+    g.addColorStop(0, list[0]);
+    g.addColorStop(1, list[1]);
+  } else {
+    g.addColorStop(0, list[0]);
+    g.addColorStop(0.5, list[1]);
+    g.addColorStop(1, list[2]);
+  }
+  return g;
+}
+
+function drawSsf7CloverBadge(c, cx, cy, size, colors = ['#3e75a2', '#66ad7b', '#b3d467']) {
+  const r = size * 0.235;
+  const off = size * 0.195;
+  c.save();
+  c.translate(cx, cy);
+  const grad = makeThemeGradient(c, -size * 0.5, -size * 0.5, size * 0.5, size * 0.5, colors);
+  c.fillStyle = grad;
+
+  // 네잎클로버 상단 2잎 + 우하단 1잎
+  [
+    [-off, -off * 0.92],
+    [off, -off * 0.92],
+    [off * 0.96, off * 0.88]
+  ].forEach(([lx, ly]) => {
+    c.beginPath();
+    c.arc(lx, ly, r, 0, Math.PI * 2);
+    c.fill();
+  });
+  // 중앙 연결부 (잎이 자연스럽게 겹쳐 보이도록 채움)
+  c.beginPath();
+  c.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+  c.fill();
+
+  // 좌하단 '7'자 모양 잎 (삼세페 7주년 공식 심볼 모티프)
+  c.beginPath();
+  c.moveTo(-size * 0.41, size * 0.02);
+  c.lineTo(-size * 0.04, size * 0.02);
+  c.quadraticCurveTo(size * 0.03, size * 0.02, 0, size * 0.10);
+  c.lineTo(-size * 0.17, size * 0.45);
+  c.quadraticCurveTo(-size * 0.21, size * 0.51, -size * 0.29, size * 0.47);
+  c.quadraticCurveTo(-size * 0.35, size * 0.44, -size * 0.31, size * 0.36);
+  c.lineTo(-size * 0.20, size * 0.17);
+  c.lineTo(-size * 0.40, size * 0.17);
+  c.quadraticCurveTo(-size * 0.46, size * 0.17, -size * 0.46, size * 0.095);
+  c.quadraticCurveTo(-size * 0.46, size * 0.02, -size * 0.41, size * 0.02);
+  c.closePath();
+  c.fill();
+
+  // 우하단 잎 위 '주년' 미세 텍스트
+  const fontSz = Math.max(2.1, size * 0.19);
+  c.fillStyle = '#ffffff';
+  c.font = `900 ${fontSz}px ${FONT_STACK}`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('주년', off * 0.98, off * 0.90);
+  c.restore();
+}
+
 function drawProductCardShell(c, x, y, w, h, themeId, gold, isHero = false, autoCutout = false) {
   c.save();
   if (autoCutout) {
-    // 자동 누끼 ON: 모든 6종 테마에서 투명 제품컷이 확 살아나는 스튜디오 글래스/틴트 카드
+    // 자동 누끼 ON: 모든 테마에서 투명 제품컷이 확 살아나는 스튜디오 글래스/틴트 카드
     const radius = themeId === 'luxury' ? (isHero ? 5 : 4) : 5;
     const cg = c.createLinearGradient(x, y, x + w, y + h);
     let borderCol = gold;
     let borderW = isHero ? 1.2 : 0.85;
     let spotColor = 'rgba(255,255,255,0.16)';
 
-    if (themeId === 'luxury') {
+    if (themeId === 'ssf_7th') {
+      cg.addColorStop(0, '#ffffff');
+      cg.addColorStop(1, '#eef8f2');
+      borderCol = makeThemeGradient(c, x, y, x + w, y + h, ['#3e75a2', '#66ad7b', '#b3d467']);
+      borderW = isHero ? 1.15 : 0.78;
+      spotColor = 'rgba(255,255,255,0.85)';
+      c.shadowColor = 'rgba(46, 98, 128, 0.10)';
+      c.shadowBlur = 4;
+      c.shadowOffsetY = 1.4;
+    } else if (themeId === 'luxury') {
       cg.addColorStop(0, '#faf4e8');
       cg.addColorStop(1, '#ede0c8');
       borderCol = isHero ? gold : '#cbb07c';
@@ -2092,7 +2270,18 @@ function drawProductCardShell(c, x, y, w, h, themeId, gold, isHero = false, auto
     return;
   }
 
-  if (themeId === 'luxury') {
+  if (themeId === 'ssf_7th') {
+    c.shadowColor = 'rgba(46, 98, 128, 0.10)';
+    c.shadowBlur = 4;
+    c.shadowOffsetY = 1.4;
+    c.fillStyle = '#ffffff';
+    drawBox(c, x, y, w, h, 5);
+    c.fill();
+    c.shadowColor = 'transparent';
+    c.strokeStyle = makeThemeGradient(c, x, y, x + w, y + h, ['#3e75a2', '#66ad7b', '#b3d467']);
+    c.lineWidth = isHero ? 1.15 : 0.78;
+    c.stroke();
+  } else if (themeId === 'luxury') {
     c.shadowColor = 'rgba(23, 26, 38, 0.08)';
     c.shadowBlur = 4;
     c.shadowOffsetY = 1.4;
@@ -2228,7 +2417,7 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
   const top = 93;
   const H = 144;
   const G = 4;
-  const isLightTheme = themeId === 'luxury' || themeId === 'minimal';
+  const isLightTheme = themeId === 'luxury' || themeId === 'minimal' || themeId === 'ssf_7th';
   const darkCard = autoCutout && !isLightTheme;
   const heroBg =
     themeId === 'sale'
@@ -2237,13 +2426,22 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
         ? '#0284c7'
         : themeId === 'minimal'
           ? '#1428a0'
-          : themeId === 'wedding_editorial'
-            ? '#6b2756'
-            : themeId === 'luxury'
-              ? '#191c28'
-              : '#0b1438';
+          : themeId === 'ssf_7th'
+            ? '#2f6b8a'
+            : themeId === 'wedding_editorial'
+              ? '#6b2756'
+              : themeId === 'luxury'
+                ? '#191c28'
+                : '#0b1438';
   const heroFg = themeId === 'sale' ? '#fde047' : themeId === 'wedding_editorial' ? '#fde8e6' : '#ffffff';
-  const subBadgeBg = themeId === 'tech' ? '#0284c7' : themeId === 'minimal' ? '#1428a0' : '#c4161c';
+  const subBadgeBg =
+    themeId === 'tech'
+      ? '#0284c7'
+      : themeId === 'minimal'
+        ? '#1428a0'
+        : themeId === 'ssf_7th'
+          ? '#2d7a64'
+          : '#c4161c';
 
   if (layoutMode === 'collage' && n >= 2) {
     // 비중첩(Zero-Overlap) 입체 콜라주: 4mm 간격으로 모든 사진·글자 100% 보호
@@ -2760,6 +2958,10 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
         backGrad.addColorStop(0, 'rgba(235, 224, 200, 0.52)');
         backGrad.addColorStop(0.6, 'rgba(255, 252, 244, 0.68)');
         backGrad.addColorStop(1, 'rgba(203, 176, 124, 0.2)');
+      } else if (themeId === 'ssf_7th') {
+        backGrad.addColorStop(0, 'rgba(62, 117, 162, 0.11)');
+        backGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.86)');
+        backGrad.addColorStop(1, 'rgba(102, 173, 123, 0.14)');
       } else {
         backGrad.addColorStop(0, 'rgba(226, 232, 240, 0.52)');
         backGrad.addColorStop(0.6, 'rgba(255, 255, 255, 0.8)');
@@ -2971,6 +3173,10 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
       backGrad.addColorStop(0, 'rgba(235, 224, 200, 0.52)');
       backGrad.addColorStop(0.6, 'rgba(255, 252, 244, 0.68)');
       backGrad.addColorStop(1, 'rgba(203, 176, 124, 0.16)');
+    } else if (themeId === 'ssf_7th') {
+      backGrad.addColorStop(0, 'rgba(62, 117, 162, 0.11)');
+      backGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.86)');
+      backGrad.addColorStop(1, 'rgba(102, 173, 123, 0.13)');
     } else {
       backGrad.addColorStop(0, 'rgba(226, 232, 240, 0.52)');
       backGrad.addColorStop(0.6, 'rgba(255, 255, 255, 0.78)');
@@ -3355,7 +3561,10 @@ function drawProductZone(c, items, images, count, layoutMode, themeId, gold, isS
     const isMainBadge = (layoutMode === 'hero' || layoutMode === 'collage') && i === 0;
     if (layoutMode === 'collage' && n === 1) {
       c.save();
-      c.shadowColor = themeId === 'luxury' || themeId === 'minimal' ? 'rgba(15,23,42,0.18)' : 'rgba(0,0,0,0.34)';
+      c.shadowColor =
+        themeId === 'luxury' || themeId === 'minimal' || themeId === 'ssf_7th'
+          ? 'rgba(15,23,42,0.18)'
+          : 'rgba(0,0,0,0.34)';
       c.shadowBlur = 7;
       c.shadowOffsetY = 2.5;
       drawProductCardShell(c, x, y, w, h, themeId, gold, true, autoCutout);
@@ -3398,12 +3607,17 @@ function drawPanel(c, x, w, p, gold, themeId = 'classic') {
 
   const isLuxury = themeId === 'luxury';
   const isMinimal = themeId === 'minimal';
+  const isSsf7 = themeId === 'ssf_7th';
   const isWedding = themeId === 'wedding_editorial';
   const isTech = themeId === 'tech';
   const isSale = themeId === 'sale';
 
   const g = c.createLinearGradient(x, y, x + w, y + h);
-  if (isLuxury) {
+  if (isSsf7) {
+    g.addColorStop(0, '#0d253d');
+    g.addColorStop(0.55, '#163e57');
+    g.addColorStop(1, '#1b4d5a');
+  } else if (isLuxury) {
     g.addColorStop(0, '#191c28');
     g.addColorStop(0.55, '#222738');
     g.addColorStop(1, '#141722');
@@ -3432,31 +3646,49 @@ function drawPanel(c, x, w, p, gold, themeId = 'classic') {
   c.fillStyle = g;
   drawBox(c, x, y, w, h, 5);
   c.fill();
-  c.strokeStyle = isSale ? '#b91c1c' : isTech ? '#38bdf8' : isMinimal ? '#1428a0' : isWedding ? '#e8b3ad' : isLuxury ? '#cbb07c' : gold;
-  c.lineWidth = isSale ? 1.5 : 1.1;
+  c.strokeStyle = isSsf7
+    ? makeThemeGradient(c, x, y, x + w, y + h, ['#3e75a2', '#66ad7b', '#b3d467'])
+    : isSale
+      ? '#b91c1c'
+      : isTech
+        ? '#38bdf8'
+        : isMinimal
+          ? '#1428a0'
+          : isWedding
+            ? '#e8b3ad'
+            : isLuxury
+              ? '#cbb07c'
+              : gold;
+  c.lineWidth = isSale ? 1.5 : isSsf7 ? 1.25 : 1.1;
   c.stroke();
-  c.strokeStyle = isLuxury || isMinimal ? 'rgba(203,176,124,0.32)' : isTech ? 'rgba(56,189,248,0.28)' : 'rgba(255,255,255,0.6)';
+  c.strokeStyle = isSsf7
+    ? 'rgba(179,212,103,0.34)'
+    : isLuxury || isMinimal
+      ? 'rgba(203,176,124,0.32)'
+      : isTech
+        ? 'rgba(56,189,248,0.28)'
+        : 'rgba(255,255,255,0.6)';
   c.lineWidth = 0.45;
   drawBox(c, x + 1.2, y + 1.2, w - 2.4, h - 2.4, 4);
   c.stroke();
 
-  const isDarkPanel = isLuxury || isTech || isMinimal;
-  const topColor = isLuxury ? '#cbb07c' : isMinimal ? '#93c5fd' : isWedding ? '#7a3d5a' : isTech ? '#94a3b8' : isSale ? '#7f1d1d' : '#4a5072';
-  const labelColor = isLuxury ? '#f0d9a8' : isMinimal ? '#e0e7ff' : isWedding ? '#4a1f3d' : isTech ? '#93c5fd' : isSale ? '#b91c1c' : '#10162f';
+  const isDarkPanel = isLuxury || isTech || isMinimal || isSsf7;
+  const topColor = isSsf7 ? '#a7e3b7' : isLuxury ? '#cbb07c' : isMinimal ? '#93c5fd' : isWedding ? '#7a3d5a' : isTech ? '#94a3b8' : isSale ? '#7f1d1d' : '#4a5072';
+  const labelColor = isSsf7 ? '#d9f99d' : isLuxury ? '#f0d9a8' : isMinimal ? '#e0e7ff' : isWedding ? '#4a1f3d' : isTech ? '#93c5fd' : isSale ? '#b91c1c' : '#10162f';
   const priceColor = isDarkPanel ? '#ffffff' : isWedding ? '#261124' : isSale ? '#111827' : '#0b1438';
-  const kickerColor = isDarkPanel ? '#cbd5e1' : isWedding ? '#6b2756' : isSale ? '#991b1b' : '#475569';
-  const dividerColor = isLuxury ? 'rgba(203,176,124,0.34)' : isMinimal ? 'rgba(147,197,253,0.3)' : isTech ? 'rgba(56,189,248,0.32)' : isSale ? 'rgba(185,28,28,0.28)' : 'rgba(16,22,47,0.16)';
-  const statCardBg = isDarkPanel ? 'rgba(255,255,255,0.07)' : isSale ? 'rgba(255,255,255,0.62)' : isWedding ? 'rgba(107,39,86,0.06)' : 'rgba(16,22,47,0.05)';
-  const statCardBorder = isLuxury ? 'rgba(203,176,124,0.42)' : isMinimal ? 'rgba(96,165,250,0.42)' : isTech ? 'rgba(56,189,248,0.4)' : isSale ? 'rgba(185,28,28,0.34)' : isWedding ? 'rgba(107,39,86,0.24)' : 'rgba(16,22,47,0.16)';
-  const subTopTextColor = isLuxury ? '#f6e4bc' : isMinimal ? '#bfdbfe' : isTech ? '#7dd3fc' : '#b3261e';
+  const kickerColor = isSsf7 ? '#d1fae5' : isDarkPanel ? '#cbd5e1' : isWedding ? '#6b2756' : isSale ? '#991b1b' : '#475569';
+  const dividerColor = isSsf7 ? 'rgba(179,212,103,0.35)' : isLuxury ? 'rgba(203,176,124,0.34)' : isMinimal ? 'rgba(147,197,253,0.3)' : isTech ? 'rgba(56,189,248,0.32)' : isSale ? 'rgba(185,28,28,0.28)' : 'rgba(16,22,47,0.16)';
+  const statCardBg = isSsf7 ? 'rgba(255,255,255,0.08)' : isDarkPanel ? 'rgba(255,255,255,0.07)' : isSale ? 'rgba(255,255,255,0.62)' : isWedding ? 'rgba(107,39,86,0.06)' : 'rgba(16,22,47,0.05)';
+  const statCardBorder = isSsf7 ? 'rgba(179,212,103,0.42)' : isLuxury ? 'rgba(203,176,124,0.42)' : isMinimal ? 'rgba(96,165,250,0.42)' : isTech ? 'rgba(56,189,248,0.4)' : isSale ? 'rgba(185,28,28,0.34)' : isWedding ? 'rgba(107,39,86,0.24)' : 'rgba(16,22,47,0.16)';
+  const subTopTextColor = isSsf7 ? '#bef264' : isLuxury ? '#f6e4bc' : isMinimal ? '#bfdbfe' : isTech ? '#7dd3fc' : '#b3261e';
   const statMainColor = isDarkPanel ? '#f8fafc' : isSale ? '#7f1d1d' : isWedding ? '#4a1f3d' : '#10162f';
-  const statSubColor = isDarkPanel ? '#cbd5e1' : isSale ? '#92400e' : '#334155';
-  const careColor = isLuxury ? '#f0d9a8' : isMinimal ? '#bfdbfe' : isWedding ? '#6b2756' : isTech ? '#7dd3fc' : isSale ? '#991b1b' : '#1428a0';
-  const careBg = isLuxury ? 'rgba(203,176,124,0.13)' : isMinimal ? 'rgba(59,130,246,0.16)' : isWedding ? 'rgba(107,39,86,0.09)' : isTech ? 'rgba(56,189,248,0.13)' : isSale ? 'rgba(185,28,28,0.1)' : 'rgba(20, 40, 160, 0.08)';
-  const careBorder = isLuxury ? 'rgba(203,176,124,0.36)' : isMinimal ? 'rgba(96,165,250,0.38)' : isWedding ? 'rgba(107,39,86,0.26)' : isTech ? 'rgba(56,189,248,0.34)' : isSale ? 'rgba(185,28,28,0.28)' : 'rgba(20, 40, 160, 0.22)';
-  const cashColor = isLuxury ? '#fca5a5' : isMinimal ? '#fda4af' : isTech ? '#f472b6' : '#c4161c';
-  const condColor = isDarkPanel ? '#cbd5e1' : isWedding ? '#5b304c' : isSale ? '#451a03' : '#3c4263';
-  const pillFill = isTech && p.pillColor === '#1b2a6b' ? '#0284c7' : isLuxury && p.pillColor === '#1b2a6b' ? '#b89352' : (p.pillColor || '#c4161c');
+  const statSubColor = isSsf7 ? '#e2f5ea' : isDarkPanel ? '#cbd5e1' : isSale ? '#92400e' : '#334155';
+  const careColor = isSsf7 ? '#bef264' : isLuxury ? '#f0d9a8' : isMinimal ? '#bfdbfe' : isWedding ? '#6b2756' : isTech ? '#7dd3fc' : isSale ? '#991b1b' : '#1428a0';
+  const careBg = isSsf7 ? 'rgba(102,173,123,0.16)' : isLuxury ? 'rgba(203,176,124,0.13)' : isMinimal ? 'rgba(59,130,246,0.16)' : isWedding ? 'rgba(107,39,86,0.09)' : isTech ? 'rgba(56,189,248,0.13)' : isSale ? 'rgba(185,28,28,0.1)' : 'rgba(20, 40, 160, 0.08)';
+  const careBorder = isSsf7 ? 'rgba(179,212,103,0.42)' : isLuxury ? 'rgba(203,176,124,0.36)' : isMinimal ? 'rgba(96,165,250,0.38)' : isWedding ? 'rgba(107,39,86,0.26)' : isTech ? 'rgba(56,189,248,0.34)' : isSale ? 'rgba(185,28,28,0.28)' : 'rgba(20, 40, 160, 0.22)';
+  const cashColor = isSsf7 ? '#fda4af' : isLuxury ? '#fca5a5' : isMinimal ? '#fda4af' : isTech ? '#f472b6' : '#c4161c';
+  const condColor = isSsf7 ? '#cbd5e1' : isDarkPanel ? '#cbd5e1' : isWedding ? '#5b304c' : isSale ? '#451a03' : '#3c4263';
+  const pillFill = isSsf7 && p.pillColor === '#1b2a6b' ? '#15803d' : isTech && p.pillColor === '#1b2a6b' ? '#0284c7' : isLuxury && p.pillColor === '#1b2a6b' ? '#b89352' : (p.pillColor || '#c4161c');
 
   const drawHeroPrice = (targetCx, targetY, maxW, baseSz) => {
     if (!p.price) return;
@@ -3622,12 +3854,17 @@ function drawMixedPanel(c, x, w, p, gold, themeId = 'classic') {
 
   const isLuxury = themeId === 'luxury';
   const isMinimal = themeId === 'minimal';
+  const isSsf7 = themeId === 'ssf_7th';
   const isWedding = themeId === 'wedding_editorial';
   const isTech = themeId === 'tech';
   const isSale = themeId === 'sale';
 
   const g = c.createLinearGradient(x, y, x + w, y + h);
-  if (isLuxury) {
+  if (isSsf7) {
+    g.addColorStop(0, '#0d253d');
+    g.addColorStop(0.55, '#163e57');
+    g.addColorStop(1, '#1b4d5a');
+  } else if (isLuxury) {
     g.addColorStop(0, '#191c28');
     g.addColorStop(0.55, '#222738');
     g.addColorStop(1, '#141722');
@@ -3656,29 +3893,47 @@ function drawMixedPanel(c, x, w, p, gold, themeId = 'classic') {
   c.fillStyle = g;
   drawBox(c, x, y, w, h, 5);
   c.fill();
-  c.strokeStyle = isSale ? '#b91c1c' : isTech ? '#38bdf8' : isMinimal ? '#1428a0' : isWedding ? '#e8b3ad' : isLuxury ? '#cbb07c' : gold;
-  c.lineWidth = isSale ? 1.5 : 1.1;
+  c.strokeStyle = isSsf7
+    ? makeThemeGradient(c, x, y, x + w, y + h, ['#3e75a2', '#66ad7b', '#b3d467'])
+    : isSale
+      ? '#b91c1c'
+      : isTech
+        ? '#38bdf8'
+        : isMinimal
+          ? '#1428a0'
+          : isWedding
+            ? '#e8b3ad'
+            : isLuxury
+              ? '#cbb07c'
+              : gold;
+  c.lineWidth = isSale ? 1.5 : isSsf7 ? 1.25 : 1.1;
   c.stroke();
-  c.strokeStyle = isLuxury || isMinimal ? 'rgba(203,176,124,0.32)' : isTech ? 'rgba(56,189,248,0.28)' : 'rgba(255,255,255,0.6)';
+  c.strokeStyle = isSsf7
+    ? 'rgba(179,212,103,0.34)'
+    : isLuxury || isMinimal
+      ? 'rgba(203,176,124,0.32)'
+      : isTech
+        ? 'rgba(56,189,248,0.28)'
+        : 'rgba(255,255,255,0.6)';
   c.lineWidth = 0.45;
   drawBox(c, x + 1.2, y + 1.2, w - 2.4, h - 2.4, 4);
   c.stroke();
 
-  const isDarkPanel = isLuxury || isTech || isMinimal;
-  const topColor = isLuxury ? '#cbb07c' : isMinimal ? '#93c5fd' : isWedding ? '#7a3d5a' : isTech ? '#94a3b8' : isSale ? '#7f1d1d' : '#4a5072';
-  const labelColor = isLuxury ? '#f0d9a8' : isMinimal ? '#e0e7ff' : isWedding ? '#4a1f3d' : isTech ? '#93c5fd' : isSale ? '#b91c1c' : '#10162f';
+  const isDarkPanel = isLuxury || isTech || isMinimal || isSsf7;
+  const topColor = isSsf7 ? '#a7e3b7' : isLuxury ? '#cbb07c' : isMinimal ? '#93c5fd' : isWedding ? '#7a3d5a' : isTech ? '#94a3b8' : isSale ? '#7f1d1d' : '#4a5072';
+  const labelColor = isSsf7 ? '#d9f99d' : isLuxury ? '#f0d9a8' : isMinimal ? '#e0e7ff' : isWedding ? '#4a1f3d' : isTech ? '#93c5fd' : isSale ? '#b91c1c' : '#10162f';
   const priceColor = isDarkPanel ? '#ffffff' : isWedding ? '#261124' : isSale ? '#111827' : '#0b1438';
-  const dividerColor = isLuxury ? 'rgba(203,176,124,0.34)' : isMinimal ? 'rgba(147,197,253,0.3)' : isTech ? 'rgba(56,189,248,0.32)' : isSale ? 'rgba(185,28,28,0.28)' : 'rgba(16,22,47,0.16)';
-  const statCardBg = isDarkPanel ? 'rgba(255,255,255,0.07)' : isSale ? 'rgba(255,255,255,0.62)' : isWedding ? 'rgba(107,39,86,0.06)' : 'rgba(16,22,47,0.05)';
-  const statCardBorder = isLuxury ? 'rgba(203,176,124,0.42)' : isMinimal ? 'rgba(96,165,250,0.42)' : isTech ? 'rgba(56,189,248,0.4)' : isSale ? 'rgba(185,28,28,0.34)' : isWedding ? 'rgba(107,39,86,0.24)' : 'rgba(16,22,47,0.16)';
-  const subTopTextColor = isLuxury ? '#f6e4bc' : isMinimal ? '#bfdbfe' : isTech ? '#7dd3fc' : '#b3261e';
-  const statSubColor = isDarkPanel ? '#cbd5e1' : isSale ? '#92400e' : '#334155';
-  const careColor = isLuxury ? '#f0d9a8' : isMinimal ? '#bfdbfe' : isWedding ? '#6b2756' : isTech ? '#7dd3fc' : isSale ? '#991b1b' : '#1428a0';
-  const careBg = isLuxury ? 'rgba(203,176,124,0.13)' : isMinimal ? 'rgba(59,130,246,0.16)' : isWedding ? 'rgba(107,39,86,0.09)' : isTech ? 'rgba(56,189,248,0.13)' : isSale ? 'rgba(185,28,28,0.1)' : 'rgba(20, 40, 160, 0.08)';
-  const careBorder = isLuxury ? 'rgba(203,176,124,0.36)' : isMinimal ? 'rgba(96,165,250,0.38)' : isWedding ? 'rgba(107,39,86,0.26)' : isTech ? 'rgba(56,189,248,0.34)' : isSale ? 'rgba(185,28,28,0.28)' : 'rgba(20, 40, 160, 0.22)';
-  const cashColor = isLuxury ? '#fca5a5' : isMinimal ? '#fda4af' : isTech ? '#f472b6' : '#c4161c';
-  const condColor = isDarkPanel ? '#cbd5e1' : isWedding ? '#5b304c' : isSale ? '#451a03' : '#3c4263';
-  const pillFill = isTech && p.benefitPillColor === '#1b2a6b' ? '#0284c7' : isLuxury && p.benefitPillColor === '#1b2a6b' ? '#b89352' : (p.benefitPillColor || '#c4161c');
+  const dividerColor = isSsf7 ? 'rgba(179,212,103,0.35)' : isLuxury ? 'rgba(203,176,124,0.34)' : isMinimal ? 'rgba(147,197,253,0.3)' : isTech ? 'rgba(56,189,248,0.32)' : isSale ? 'rgba(185,28,28,0.28)' : 'rgba(16,22,47,0.16)';
+  const statCardBg = isSsf7 ? 'rgba(255,255,255,0.08)' : isDarkPanel ? 'rgba(255,255,255,0.07)' : isSale ? 'rgba(255,255,255,0.62)' : isWedding ? 'rgba(107,39,86,0.06)' : 'rgba(16,22,47,0.05)';
+  const statCardBorder = isSsf7 ? 'rgba(179,212,103,0.42)' : isLuxury ? 'rgba(203,176,124,0.42)' : isMinimal ? 'rgba(96,165,250,0.42)' : isTech ? 'rgba(56,189,248,0.4)' : isSale ? 'rgba(185,28,28,0.34)' : isWedding ? 'rgba(107,39,86,0.24)' : 'rgba(16,22,47,0.16)';
+  const subTopTextColor = isSsf7 ? '#bef264' : isLuxury ? '#f6e4bc' : isMinimal ? '#bfdbfe' : isTech ? '#7dd3fc' : '#b3261e';
+  const statSubColor = isSsf7 ? '#e2f5ea' : isDarkPanel ? '#cbd5e1' : isSale ? '#92400e' : '#334155';
+  const careColor = isSsf7 ? '#bef264' : isLuxury ? '#f0d9a8' : isMinimal ? '#bfdbfe' : isWedding ? '#6b2756' : isTech ? '#7dd3fc' : isSale ? '#991b1b' : '#1428a0';
+  const careBg = isSsf7 ? 'rgba(102,173,123,0.16)' : isLuxury ? 'rgba(203,176,124,0.13)' : isMinimal ? 'rgba(59,130,246,0.16)' : isWedding ? 'rgba(107,39,86,0.09)' : isTech ? 'rgba(56,189,248,0.13)' : isSale ? 'rgba(185,28,28,0.1)' : 'rgba(20, 40, 160, 0.08)';
+  const careBorder = isSsf7 ? 'rgba(179,212,103,0.42)' : isLuxury ? 'rgba(203,176,124,0.36)' : isMinimal ? 'rgba(96,165,250,0.38)' : isWedding ? 'rgba(107,39,86,0.26)' : isTech ? 'rgba(56,189,248,0.34)' : isSale ? 'rgba(185,28,28,0.28)' : 'rgba(20, 40, 160, 0.22)';
+  const cashColor = isSsf7 ? '#fda4af' : isLuxury ? '#fca5a5' : isMinimal ? '#fda4af' : isTech ? '#f472b6' : '#c4161c';
+  const condColor = isSsf7 ? '#cbd5e1' : isDarkPanel ? '#cbd5e1' : isWedding ? '#5b304c' : isSale ? '#451a03' : '#3c4263';
+  const pillFill = isSsf7 && p.benefitPillColor === '#1b2a6b' ? '#15803d' : isTech && p.benefitPillColor === '#1b2a6b' ? '#0284c7' : isLuxury && p.benefitPillColor === '#1b2a6b' ? '#b89352' : (p.benefitPillColor || '#c4161c');
 
   const heroBg = isDarkPanel
     ? 'rgba(255,255,255,0.10)'
@@ -3687,19 +3942,21 @@ function drawMixedPanel(c, x, w, p, gold, themeId = 'classic') {
       : isWedding
         ? 'rgba(255,255,255,0.75)'
         : 'rgba(255,255,255,0.72)';
-  const heroBorder = isLuxury
-    ? '#e3c27a'
-    : isMinimal
-      ? '#60a5fa'
-      : isTech
-        ? '#38bdf8'
-        : isSale
-          ? '#b91c1c'
-          : isWedding
-            ? '#9d174d'
-            : '#c4161c';
-  const heroBadgeBg = isLuxury ? '#e3c27a' : isMinimal ? '#2563eb' : isTech ? '#38bdf8' : '#c4161c';
-  const heroBadgeFg = isLuxury || isTech ? '#0b1438' : '#ffffff';
+  const heroBorder = isSsf7
+    ? '#84cc16'
+    : isLuxury
+      ? '#e3c27a'
+      : isMinimal
+        ? '#60a5fa'
+        : isTech
+          ? '#38bdf8'
+          : isSale
+            ? '#b91c1c'
+            : isWedding
+              ? '#9d174d'
+              : '#c4161c';
+  const heroBadgeBg = isSsf7 ? '#65a30d' : isLuxury ? '#e3c27a' : isMinimal ? '#2563eb' : isTech ? '#38bdf8' : '#c4161c';
+  const heroBadgeFg = isSsf7 || isLuxury || isTech ? '#0b1438' : '#ffffff';
 
   // Zone 1 — 상단 통합 헤더 (좌: 패키지명 / 우: 두 제품 정상가 합계)
   drawLine(c, p.headerTitle || '', x + 11, y + 12.2, 8.0, 900, p.top ? w - 134 : w - 22, labelColor, 'left');
@@ -4548,20 +4805,57 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   const activePresetObj = themePreset ? POP_THEME_PRESETS.find((p) => p.id === themePreset) : null;
   const isLuxury = designTheme === 'luxury';
   const isMinimal = designTheme === 'minimal';
+  const isSsf7 = designTheme === 'ssf_7th';
   const isWedding = designTheme === 'wedding_editorial';
-  const isLightTheme = (isLuxury || isMinimal) && !activePresetObj;
+  const usePalette = Boolean(themeBgImg && useBgPaletteTint && themePalette);
+  const isVectorExtractedBg = Boolean(themeBgImg && themeBgStyle === 'vector_theme' && themePalette);
+  const isLightTheme =
+    ((isLuxury || isMinimal || isSsf7) && !activePresetObj) ||
+    (isVectorExtractedBg && Boolean(themePalette.isLightBg));
   const isTech = designTheme === 'tech';
   const isSale = designTheme === 'sale';
-  const effectiveThemeForCards = activePresetObj && (isLuxury || isMinimal) ? 'classic' : designTheme;
+  const effectiveThemeForCards =
+    activePresetObj && (isLuxury || isMinimal || isSsf7)
+      ? 'classic'
+      : isVectorExtractedBg && themePalette.isLightBg && !isSsf7 && !isLuxury && !isMinimal
+        ? 'ssf_7th'
+        : designTheme;
   const gold = monthly.gold || activePresetObj?.accent || dTheme.accent || '#e3c27a';
   const fallbackTop = activePresetObj ? activePresetObj.top : dTheme.top;
   const fallbackMid = activePresetObj ? activePresetObj.mid : dTheme.mid;
   const fallbackBot = activePresetObj ? activePresetObj.bot : dTheme.bot;
-  const usePalette = Boolean(themeBgImg && useBgPaletteTint && themePalette);
-  const baseDark = usePalette ? themePalette.primaryDark : fallbackTop;
-  const baseMid = usePalette ? themePalette.midTone : fallbackMid;
-  const baseBot = usePalette ? themePalette.primaryDark : fallbackBot;
-  const washBase = isLightTheme ? (isMinimal ? '#f8fafc' : '#faf7f2') : baseDark;
+  const activeGradColors =
+    usePalette && Array.isArray(themePalette.gradientColors) && themePalette.gradientColors.length >= 2
+      ? themePalette.gradientColors
+      : isSsf7
+        ? ['#3e75a2', '#66ad7b', '#b3d467']
+        : [gold, gold];
+  const hasMultiGrad =
+    activeGradColors.length >= 2 &&
+    (isSsf7 || (usePalette && Array.isArray(themePalette.gradientColors) && themePalette.gradientColors.length >= 2));
+  const useLightPaletteBg = usePalette && Boolean(themePalette.isLightBg) && (isVectorExtractedBg || isLightTheme);
+  const baseDark = useLightPaletteBg
+    ? themePalette.lightTop || '#ffffff'
+    : usePalette
+      ? themePalette.primaryDark
+      : fallbackTop;
+  const baseMid = useLightPaletteBg
+    ? themePalette.lightMid || '#f4faf6'
+    : usePalette
+      ? themePalette.midTone
+      : fallbackMid;
+  const baseBot = useLightPaletteBg
+    ? themePalette.lightBot || '#e8f5ec'
+    : usePalette
+      ? themePalette.primaryDark
+      : fallbackBot;
+  const washBase = isLightTheme
+    ? isSsf7
+      ? '#f4faf6'
+      : isMinimal
+        ? '#f8fafc'
+        : '#faf7f2'
+    : baseDark;
 
   const bg = c.createLinearGradient(0, 0, 0, 420);
   bg.addColorStop(0, baseDark);
@@ -4570,7 +4864,7 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   c.fillStyle = bg;
   c.fillRect(0, 0, 297, 420);
 
-  if (themeBgImg && themeBgImg.naturalWidth && themeBgImg.naturalHeight) {
+  if (themeBgImg && themeBgImg.naturalWidth && themeBgImg.naturalHeight && themeBgStyle !== 'vector_theme') {
     const iw = themeBgImg.naturalWidth;
     const ih = themeBgImg.naturalHeight;
     const blurVal = clamp(Number(themeBgBlur) || 0, 0, 24);
@@ -4706,6 +5000,66 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     }
 
     c.restore();
+  } else if (isSsf7 || isVectorExtractedBg) {
+    // 삼세페 7주년 공식 벡터 배경 또는 추출 컬러 자동제작 배경 (텍스트 겹침 0%, 유료 AI 0원)
+    c.save();
+    const gStart = activeGradColors[0] || '#3e75a2';
+    const gMid = activeGradColors[Math.floor(activeGradColors.length / 2)] || '#66ad7b';
+    const gEnd = activeGradColors[activeGradColors.length - 1] || '#b3d467';
+
+    // 상단·하단 은은한 컬러 워시
+    const wTop = c.createRadialGradient(34, 42, 8, 34, 42, 165);
+    wTop.addColorStop(0, hexToRgba(gStart, isLightTheme ? 0.14 : 0.28));
+    wTop.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = wTop;
+    c.fillRect(0, 0, 297, 210);
+
+    const wBot = c.createRadialGradient(266, 368, 10, 266, 368, 175);
+    wBot.addColorStop(0, hexToRgba(gEnd, isLightTheme ? 0.18 : 0.24));
+    wBot.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = wBot;
+    c.fillRect(0, 200, 297, 220);
+
+    // 우상단·좌상단 사선 '7' 리본 그래픽 악센트
+    const ribGrad = makeThemeGradient(c, 0, 0, 297, 88, activeGradColors);
+    c.fillStyle = ribGrad;
+    c.globalAlpha = isLightTheme ? 0.16 : 0.24;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(118, 0);
+    c.lineTo(92, 12);
+    c.lineTo(0, 12);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.moveTo(220, 0);
+    c.lineTo(297, 0);
+    c.lineTo(297, 82);
+    c.lineTo(266, 82);
+    c.lineTo(282, 16);
+    c.closePath();
+    c.fill();
+
+    // 좌하단 미니멀 대각선 리본 포인트
+    c.globalAlpha = isLightTheme ? 0.12 : 0.2;
+    c.fillStyle = makeThemeGradient(c, 0, 355, 160, 420, [gStart, gMid, gEnd]);
+    c.beginPath();
+    c.moveTo(0, 384);
+    c.lineTo(68, 384);
+    c.lineTo(44, 420);
+    c.lineTo(0, 420);
+    c.closePath();
+    c.fill();
+
+    c.globalAlpha = 1;
+    // 삼세페 7주년 전용 대형 은은한 워터마크 클로버 (우측 중단 배경)
+    if (isSsf7) {
+      c.save();
+      c.globalAlpha = 0.08;
+      drawSsf7CloverBadge(c, 252, 92, 54, activeGradColors);
+      c.restore();
+    }
+    c.restore();
   } else {
     if (isTech) {
       c.save();
@@ -4776,17 +5130,46 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   }
 
   c.textBaseline = 'alphabetic';
-  c.strokeStyle = isSale ? '#fde047' : gold;
-  c.lineWidth = isSale ? 1.4 : isLightTheme ? 0.65 : 0.7;
+  const frameStroke = hasMultiGrad
+    ? makeThemeGradient(c, 6, 6, 291, 414, activeGradColors)
+    : isSale
+      ? '#fde047'
+      : gold;
+  c.strokeStyle = frameStroke;
+  c.lineWidth = isSale ? 1.4 : isSsf7 || hasMultiGrad ? 1.15 : isLightTheme ? 0.65 : 0.7;
   c.strokeRect(6, 6, 285, 408);
-  c.lineWidth = 0.25;
+  c.lineWidth = 0.28;
   c.strokeRect(8.2, 8.2, 280.6, 403.6);
 
-  const headerLogoColor = isMinimal ? '#0f172a' : isLuxury ? '#171a26' : '#ffffff';
-  const headlineColor = isMinimal ? '#0f172a' : isLuxury ? '#171a26' : '#ffffff';
-  const subcopyColor = isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : isSale ? '#fef08a' : gold;
-  const periodBg = isMinimal ? '#1428a0' : isLuxury ? '#191c28' : isSale ? '#fde047' : gold;
-  const periodFg = isMinimal ? '#ffffff' : isLuxury ? '#f0d9a8' : isSale ? '#991b1b' : '#0b1438';
+  const headerLogoColor = isSsf7 || isMinimal ? '#0f172a' : isLuxury ? '#171a26' : '#ffffff';
+  const headlineColor = isSsf7 ? '#0f2942' : isMinimal ? '#0f172a' : isLuxury ? '#171a26' : '#ffffff';
+  const subcopyColor = isSsf7
+    ? '#2c6684'
+    : isMinimal
+      ? '#1428a0'
+      : isLuxury
+        ? '#8d6c32'
+        : isSale
+          ? '#fef08a'
+          : gold;
+  const periodBg = hasMultiGrad
+    ? null
+    : isMinimal
+      ? '#1428a0'
+      : isLuxury
+        ? '#191c28'
+        : isSale
+          ? '#fde047'
+          : gold;
+  const periodFg = hasMultiGrad
+    ? '#ffffff'
+    : isMinimal
+      ? '#ffffff'
+      : isLuxury
+        ? '#f0d9a8'
+        : isSale
+          ? '#991b1b'
+          : '#0b1438';
 
   drawSamsungLogo(c, 16, 14.2, 52, headerLogoColor, Boolean(themeBgImg) && !isLightTheme);
   if (outMeta) outMeta.logoRect = null;
@@ -4829,8 +5212,12 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   if (showNoPhoto) {
     drawNoPhotoBadge(c, 240, 10.8, 43, 13.5);
   }
-  c.fillStyle = isSale ? '#fde047' : gold;
-  c.fillRect(16, 27.5, 265, isSale ? 0.55 : 0.35);
+  c.fillStyle = hasMultiGrad
+    ? makeThemeGradient(c, 16, 27.5, 281, 27.5, activeGradColors)
+    : isSale
+      ? '#fde047'
+      : gold;
+  c.fillRect(16, 27.5, 265, isSale || hasMultiGrad ? 0.7 : 0.35);
 
   const t = calcTotal(items, count, pkgPrice, subPkgFee, subPkgMonths, subCardDisc);
   const bs = calcBenefitSummary(t, { pkgCash, subCash, mixPriceMode });
@@ -4867,6 +5254,24 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
         c.font = `900 ${s}px Georgia,'Batang','Noto Serif KR',serif`;
       }
       c.fillStyle = headlineColor;
+      c.textAlign = 'center';
+      c.fillText(hl, headerCx, 53.5);
+    } else if (headlineStyle === 'gradient') {
+      const hl = monthly.headline || '';
+      let s = 26.0;
+      setFont(c, s, 900);
+      let tw = c.measureText(hl).width;
+      if (tw > headerMaxW && tw > 0) {
+        s *= headerMaxW / tw;
+        setFont(c, s, 900);
+        tw = c.measureText(hl).width;
+      }
+      const gradColorsForHl = hasMultiGrad
+        ? activeGradColors
+        : isLightTheme
+          ? [gold, '#1428a0']
+          : [gold, '#ffffff', gold];
+      c.fillStyle = makeThemeGradient(c, headerCx - tw / 2, 34, headerCx + tw / 2, 56, gradColorsForHl);
       c.textAlign = 'center';
       c.fillText(hl, headerCx, 53.5);
     } else if (headlineStyle === 'glow') {
@@ -4941,6 +5346,27 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
         drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
         c.fill();
         drawLine(c, logoLabel, pillX + pillW / 2, pillY + pillH * 0.69, badgeFont, 900, pillW - 10, '#991b1b');
+      } else if (isSsf7 || (hasMultiGrad && isLightTheme)) {
+        const extraClover = isSsf7 ? pillH * 0.95 : 0;
+        const pW = clamp(pillW + extraClover, 64, 272);
+        const pX = clamp(headerTextCx - pW / 2 + logoOx, 10, 287 - pW);
+        c.fillStyle = makeThemeGradient(c, pX, pillY, pX + pW, pillY + pillH, activeGradColors);
+        drawBox(c, pX, pillY, pW, pillH, pillH / 2);
+        c.fill();
+        if (isSsf7) {
+          c.save();
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.arc(pX + pillH * 0.56, pillY + pillH * 0.5, pillH * 0.42, 0, Math.PI * 2);
+          c.fill();
+          drawSsf7CloverBadge(c, pX + pillH * 0.56, pillY + pillH * 0.5, pillH * 0.72, activeGradColors);
+          c.restore();
+          drawLine(c, rawPromoLogo, pX + extraClover + (pW - extraClover) / 2, pillY + pillH * 0.69, badgeFont, 900, pW - extraClover - 10, '#ffffff');
+        } else {
+          drawLine(c, logoLabel, pX + pW / 2, pillY + pillH * 0.69, badgeFont, 900, pW - 10, '#ffffff');
+        }
+        if (outMeta) outMeta.logoRect = { x: pX, y: pillY, w: pW, h: pillH };
+        return;
       } else if (isLightTheme) {
         c.fillStyle = isMinimal ? '#1428a0' : '#191c28';
         drawBox(c, pillX, pillY, pillW, pillH, pillH / 2);
@@ -4968,7 +5394,9 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
   const per = `행사기간  ${monthly.period}`;
   setFont(c, 6.8, 700);
   const pw = Math.min(c.measureText(per).width, 240) + 16;
-  c.fillStyle = periodBg;
+  c.fillStyle = hasMultiGrad
+    ? makeThemeGradient(c, 148.5 - pw / 2, 75.5, 148.5 + pw / 2, 88, activeGradColors)
+    : periodBg;
   drawBox(c, 148.5 - pw / 2, 75.5, pw, 12.5, 6.25);
   c.fill();
   drawLine(c, per, 148.5, 84.2, 6.8, 700, 240, periodFg);
@@ -4979,9 +5407,18 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     let sBg = '#fde047';
     let sBorder = '#b91c1c';
     let sFg = '#b91c1c';
+    let sUseGrad = false;
     if (effectiveSticker === 'auto') {
-      sTop = maxPct > 0 ? '최대' : isSale ? '기간' : '특별';
-      sBot = maxPct > 0 ? `${maxPct}%↓` : isSale ? '특가' : '혜택';
+      if (isSsf7 || (hasMultiGrad && isLightTheme)) {
+        sTop = maxPct > 0 ? '최대' : isSsf7 ? '7주년' : '특별';
+        sBot = maxPct > 0 ? `${maxPct}%↓` : '특가';
+        sUseGrad = true;
+        sBorder = '#ffffff';
+        sFg = '#ffffff';
+      } else {
+        sTop = maxPct > 0 ? '최대' : isSale ? '기간' : '특별';
+        sBot = maxPct > 0 ? `${maxPct}%↓` : isSale ? '특가' : '혜택';
+      }
     } else if (effectiveSticker === 'best') {
       sTop = '★ BEST';
       sBot = '추천';
@@ -5010,7 +5447,9 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     const bx = 268;
     const by = 50;
     c.save();
-    c.fillStyle = sBg;
+    c.fillStyle = sUseGrad
+      ? makeThemeGradient(c, bx - 15, by - 15, bx + 15, by + 15, activeGradColors)
+      : sBg;
     c.beginPath();
     const spikes = 14;
     for (let s = 0; s < spikes * 2; s += 1) {
@@ -5192,17 +5631,21 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     );
   }
 
-  const legalBoxBg = isLightTheme
-    ? 'rgba(15, 23, 42, 0.04)'
-    : isSale
-      ? 'rgba(69, 10, 10, 0.48)'
-      : isTech
-        ? 'rgba(12, 26, 58, 0.62)'
-        : 'rgba(255, 255, 255, 0.06)';
-  const legalBoxBorder = isLightTheme
-    ? 'rgba(15, 23, 42, 0.16)'
-    : hexToRgba(isSale ? '#fde047' : gold, 0.42);
-  const legalTitleFg = isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : isSale ? '#fde047' : gold;
+  const legalBoxBg = isSsf7
+    ? 'rgba(62, 117, 162, 0.055)'
+    : isLightTheme
+      ? 'rgba(15, 23, 42, 0.04)'
+      : isSale
+        ? 'rgba(69, 10, 10, 0.48)'
+        : isTech
+          ? 'rgba(12, 26, 58, 0.62)'
+          : 'rgba(255, 255, 255, 0.06)';
+  const legalBoxBorder = isSsf7
+    ? 'rgba(62, 117, 162, 0.24)'
+    : isLightTheme
+      ? 'rgba(15, 23, 42, 0.16)'
+      : hexToRgba(isSale ? '#fde047' : gold, 0.42);
+  const legalTitleFg = isSsf7 ? '#2c5e8a' : isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : isSale ? '#fde047' : gold;
   const legalSubFg = isLightTheme ? '#64748b' : '#94a3b8';
   const legalBodyFg = isLightTheme ? '#334155' : '#cbd5e1';
 
@@ -5220,12 +5663,26 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
 
   const legalNoticeText = String(monthly.notice || '').trim() || DEFAULT_LEGAL_NOTICE;
   drawBlock(c, legalNoticeText, 22, 357.2, 253, 31.2, 3.45, 400, legalBodyFg);
-  c.fillStyle = isSale ? '#fde047' : gold;
-  c.fillRect(16, 394, 265, 0.5);
+  c.fillStyle = hasMultiGrad
+    ? makeThemeGradient(c, 16, 394, 281, 394, activeGradColors)
+    : isSale
+      ? '#fde047'
+      : gold;
+  c.fillRect(16, 394, 265, hasMultiGrad ? 0.75 : 0.5);
   drawLine(c, STORE.footerBrand, 16, 407, 9.5, 900, 155, isLightTheme ? '#0f172a' : '#fff', 'left');
   const footerSlogan = String(monthly.slogan !== undefined ? monthly.slogan : STORE.slogan).trim();
   if (footerSlogan && !hideSloganForFooterLogo) {
-    drawLine(c, footerSlogan, 281, 406.5, 5.4, 500, 105, isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : isSale ? '#fde047' : gold, 'right');
+    drawLine(
+      c,
+      footerSlogan,
+      281,
+      406.5,
+      5.4,
+      500,
+      105,
+      isSsf7 ? '#2f6f62' : isMinimal ? '#1428a0' : isLuxury ? '#8d6c32' : isSale ? '#fde047' : gold,
+      'right'
+    );
   }
   // 최상단 레이어에 행사 로고 렌더링 (드래그 이동 시 제품/패널 뒤로 숨지 않음)
   renderPromoOverlay();
@@ -6449,9 +6906,7 @@ export default function PopMakerModal({
     setAutoCutout(tpl.autoCutout);
     setThemePreset('');
     setUseBgPaletteTint(false);
-    dirtyMonthlyRef.current = true;
-    setMonthly((prev) => ({ ...prev, gold: dt.accent }));
-    await persistThemeBg({
+    const bgOverrides = {
       designTheme: tpl.designTheme,
       layoutMode: tpl.layoutMode,
       headlineStyle: tpl.headlineStyle,
@@ -6459,8 +6914,28 @@ export default function PopMakerModal({
       autoCutout: tpl.autoCutout,
       preset: '',
       useBgPaletteTint: false
-    });
-    setThemeBgMsg(`⚡ '${tpl.label}' 템플릿을 적용했습니다.`);
+    };
+    if (tpl.clearCustomBg) {
+      themeBgRef.current = null;
+      themeBgDataUrlRef.current = null;
+      setThemePalette(null);
+      setPromoExtractInfo(null);
+      setThemeBgTick((t) => t + 1);
+      bgOverrides.dataUrl = null;
+      bgOverrides.palette = null;
+    }
+    dirtyMonthlyRef.current = true;
+    setMonthly((prev) => ({
+      ...prev,
+      ...(tpl.monthlyPreset || {}),
+      gold: dt.accent
+    }));
+    await persistThemeBg(bgOverrides);
+    setThemeBgMsg(
+      tpl.monthlyPreset
+        ? `⚡ '${tpl.label}' 공식 테마와 1~2월 행사 문구를 적용했습니다.`
+        : `⚡ '${tpl.label}' 템플릿을 적용했습니다.`
+    );
   };
 
   const handleAutoRecommendDesign = async () => {
@@ -6657,13 +7132,72 @@ export default function PopMakerModal({
       return;
     }
     setIsExtractingPromo(true);
-    setThemeBgMsg('🔍 프로모션 이미지에서 그래픽 로고·문구·혜택을 자동 추출하는 중...');
+    setThemeBgMsg('🔍 프로모션 이미지에서 글꼴·컬러(그라데이션)·로고·문구를 자동 추출하는 중...');
     try {
       const res = await callPopAi({
         action: 'extract_promo',
         imageDataUrl,
         currentMonth: monthly.month
       });
+
+      const basePalette = bgPalette || themePalette || extractThemePalette(targetImg);
+      const validAiColors = Array.isArray(res.paletteColors)
+        ? res.paletteColors.filter((col) => /^#[0-9a-fA-F]{6}$/.test(String(col || '')))
+        : [];
+      const mergedIsLight =
+        res.bgTone === 'light'
+          ? true
+          : res.bgTone === 'dark'
+            ? false
+            : Boolean(basePalette?.isLightBg);
+      const mergedGradColors =
+        validAiColors.length >= 2
+          ? validAiColors.slice(0, 3)
+          : Array.isArray(basePalette?.gradientColors) && basePalette.gradientColors.length >= 2
+            ? basePalette.gradientColors
+            : ['#3e75a2', '#66ad7b', '#b3d467'];
+      const mergedPalette = {
+        ...basePalette,
+        isLightBg: mergedIsLight,
+        gradientColors: mergedGradColors,
+        accentColor: validAiColors[0] || basePalette?.accentColor || '#3e75a2'
+      };
+
+      const promoTextJoined = `${res.promoLogo || ''} ${res.headline || ''} ${res.subcopy || ''}`;
+      const isSsfPoster = /삼세페|세일\s*페스타|세일페스타|흘러넘7|트리플\s*7|7주년/.test(promoTextJoined);
+      let appliedTheme =
+        POP_DESIGN_THEMES.some((dt) => dt.id === res.recommendedTheme)
+          ? res.recommendedTheme
+          : 'classic';
+      if (isSsfPoster && mergedIsLight) {
+        appliedTheme = 'ssf_7th';
+      } else if (mergedIsLight && (appliedTheme === 'classic' || appliedTheme === 'tech')) {
+        appliedTheme = mergedGradColors.length >= 2 ? 'ssf_7th' : 'minimal';
+      }
+
+      const validHlStyles = POP_HEADLINE_STYLES.map((hs) => hs.id);
+      let appliedHeadlineStyle = validHlStyles.includes(res.recommendedHeadlineStyle)
+        ? res.recommendedHeadlineStyle
+        : '';
+      if (!appliedHeadlineStyle) {
+        if (appliedTheme === 'ssf_7th' || (mergedIsLight && mergedGradColors.length >= 2)) {
+          appliedHeadlineStyle = 'gradient';
+        } else if (appliedTheme === 'luxury' || appliedTheme === 'wedding_editorial') {
+          appliedHeadlineStyle = 'serif';
+        } else if (appliedTheme === 'tech') {
+          appliedHeadlineStyle = 'glow';
+        } else if (appliedTheme === 'sale') {
+          appliedHeadlineStyle = 'ribbon';
+        } else {
+          appliedHeadlineStyle = 'bold';
+        }
+      }
+
+      const validBadges = POP_BADGE_STICKERS.map((bs) => bs.id);
+      const appliedBadge = validBadges.includes(res.recommendedBadgeSticker)
+        ? res.recommendedBadgeSticker
+        : badgeSticker;
+
       dirtyMonthlyRef.current = true;
       setMonthly((prev) => ({
         ...prev,
@@ -6673,7 +7207,8 @@ export default function PopMakerModal({
         month: res.month || prev.month,
         period: res.period || prev.period,
         benefits: Array.isArray(res.benefits) && res.benefits.length ? res.benefits.join('\n') : prev.benefits,
-        notice: res.notice || prev.notice
+        notice: res.notice || prev.notice,
+        gold: mergedPalette.accentColor
       }));
 
       let extractedLogoUrl = promoLogoDataUrlRef.current;
@@ -6698,37 +7233,53 @@ export default function PopMakerModal({
         }
       }
 
-      const bgOverrides = {
+      // 텍스트가 많은 행사 포스터는 깨끗한 추출 컬러 벡터 배경으로 자동 전환 (흐린 글자 겹침 방지)
+      const nextBgStyle = res.hasHeavyText ? 'vector_theme' : mergedIsLight ? 'vector_theme' : themeBgStyle;
+      const nextBlur = nextBgStyle === 'vector_theme' ? 0 : themeBgBlur;
+      const nextDim = nextBgStyle === 'vector_theme' ? 0 : themeBgDim;
+
+      setDesignTheme(appliedTheme);
+      setThemePreset('');
+      setHeadlineStyle(appliedHeadlineStyle);
+      setBadgeSticker(appliedBadge);
+      setThemePalette(mergedPalette);
+      setUseBgPaletteTint(true);
+      setThemeBgStyle(nextBgStyle);
+      setThemeBgBlur(nextBlur);
+      setThemeBgDim(nextDim);
+
+      await persistThemeBg({
+        designTheme: appliedTheme,
+        preset: '',
+        headlineStyle: appliedHeadlineStyle,
+        badgeSticker: appliedBadge,
+        useBgPaletteTint: true,
+        palette: mergedPalette,
+        style: nextBgStyle,
+        blur: nextBlur,
+        dim: nextDim,
         promoLogoDataUrl: extractedLogoUrl,
         promoLogoBox: extractedLogoBox,
-        promoLogoMode: nextLogoMode,
-        palette: bgPalette || themePalette
-      };
-      if (res.hasHeavyText) {
-        setThemeBgStyle('ambient');
-        setThemeBgBlur(16);
-        setThemeBgDim(35);
-        bgOverrides.style = 'ambient';
-        bgOverrides.blur = 16;
-        bgOverrides.dim = 35;
-      }
-      await persistThemeBg(bgOverrides);
+        promoLogoMode: nextLogoMode
+      });
 
       setPromoExtractInfo({
         promoLogo: res.promoLogo || '',
         hasGraphicLogo: Boolean(promoLogoImgRef.current),
-        recommendedTheme: res.recommendedTheme || 'classic',
-        hasHeavyText: Boolean(res.hasHeavyText)
+        recommendedTheme: appliedTheme,
+        headlineStyle: appliedHeadlineStyle,
+        isLightBg: mergedIsLight,
+        gradientColors: mergedGradColors,
+        hasHeavyText: Boolean(res.hasHeavyText),
+        usedVectorTheme: nextBgStyle === 'vector_theme'
       });
       setThemeBgMsg(
-        promoLogoImgRef.current
-          ? '✨ 그래픽 행사 로고 + 문구·혜택 자동 추출 완료! (헤더/제목 대체 위치 선택 가능)'
-          : res.hasHeavyText
-            ? '✨ 행사 로고 배지·문구·혜택 자동 변환 완료! (원본 글자와 겹치지 않게 배경을 흐림 처리했습니다)'
-            : '✨ 행사 로고 배지·문구·혜택 자동 변환 완료!'
+        '✨ 행사 이미지 분석 완료! 글꼴 · 컬러(그라데이션) · 문구 · 로고를 자동 반영했습니다 (무료)'
       );
     } catch (err) {
-      setThemeBgMsg(`배경은 적용됐지만 문구 자동 추출에 실패했습니다: ${err?.message || '다시 시도해 주세요.'}`);
+      setThemeBgMsg(
+        `추출 컬러·배경은 즉시 반영됐지만 문구 AI 분석에 실패했습니다: ${err?.message || '다시 시도해 주세요.'}`
+      );
     } finally {
       setIsExtractingPromo(false);
     }
@@ -6744,29 +7295,51 @@ export default function PopMakerModal({
       const img = await loadImg(url);
       themeBgRef.current = img;
       const palette = extractThemePalette(img);
-      const styleDef = POP_BG_STYLE_DEFAULTS[themeBgStyle] || POP_BG_STYLE_DEFAULTS.cinematic;
-      const nextBlur = styleDef.blur;
-      const nextDim = clamp(Math.round((palette.recommendedDim + styleDef.dim) / 2 / 5) * 5, 15, 75);
+      const nextStyle = palette.isLightBg ? 'vector_theme' : themeBgStyle;
+      const styleDef = POP_BG_STYLE_DEFAULTS[nextStyle] || POP_BG_STYLE_DEFAULTS.cinematic;
+      const nextBlur = nextStyle === 'vector_theme' ? 0 : styleDef.blur;
+      const nextDim =
+        nextStyle === 'vector_theme'
+          ? 0
+          : clamp(Math.round((palette.recommendedDim + styleDef.dim) / 2 / 5) * 5, 15, 75);
+      setThemeBgStyle(nextStyle);
       setThemePalette(palette);
       setUseBgPaletteTint(true);
       setThemeBgBlur(nextBlur);
       setThemeBgDim(nextDim);
+      if (palette.isLightBg) {
+        setHeadlineStyle('gradient');
+      }
       dirtyMonthlyRef.current = true;
       setMonthly((prev) => ({ ...prev, gold: palette.accentColor }));
       setThemeBgTick((t) => t + 1);
       const savedUrl = serializePopImage(img, 1400);
       themeBgDataUrlRef.current = savedUrl;
       await persistThemeBg({
+        style: nextStyle,
         useBgPaletteTint: true,
         palette,
         blur: nextBlur,
         dim: nextDim,
-        dataUrl: savedUrl
+        dataUrl: savedUrl,
+        ...(palette.isLightBg ? { headlineStyle: 'gradient' } : {})
       });
       if (autoExtractPromo) {
         await handleExtractPromoFromBg(img, palette);
       } else {
-        setThemeBgMsg(`✅ 색상 팔레트 자동 추출 완료 (포인트 ${palette.accentColor} · 추천 명암 ${nextDim}%)`);
+        setPromoExtractInfo({
+          promoLogo: monthly.promoLogo || '',
+          hasGraphicLogo: Boolean(promoLogoImgRef.current),
+          recommendedTheme: designTheme,
+          headlineStyle: palette.isLightBg ? 'gradient' : headlineStyle,
+          isLightBg: Boolean(palette.isLightBg),
+          gradientColors: palette.gradientColors || [],
+          hasHeavyText: false,
+          usedVectorTheme: nextStyle === 'vector_theme'
+        });
+        setThemeBgMsg(
+          `✅ ${palette.isLightBg ? '밝은 톤' : '어두운 톤'} 그라데이션 컬러(${(palette.gradientColors || []).join(' → ')})를 자동 반영했습니다.`
+        );
       }
     } catch (_) {
       URL.revokeObjectURL(url);
@@ -8423,8 +8996,64 @@ export default function PopMakerModal({
                 <div className="pop-msg" style={{ marginTop: 0, marginBottom: '6px' }}>
                   테마 · 배치 · 폰트 · 배지 · 자동 누끼가 세트로 완성된 프로 템플릿입니다.
                 </div>
+                {(() => {
+                  const ssfTpl = POP_STUDIO_TEMPLATES.find((x) => x.id === 'ssf_7th_jan');
+                  if (!ssfTpl) return null;
+                  const active = designTheme === 'ssf_7th' && !themePreset;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => handleApplyStudioTemplate(ssfTpl)}
+                      style={{
+                        width: '100%',
+                        marginBottom: '8px',
+                        padding: '10px 11px',
+                        borderRadius: '10px',
+                        border: active ? '2px solid #2c5e8a' : '1.5px solid #66ad7b',
+                        background: 'linear-gradient(120deg, #ffffff 0%, #f1f9f4 58%, #e4f3ea 100%)',
+                        boxShadow: active ? '0 0 0 2px rgba(62,117,162,0.28)' : '0 2px 6px rgba(62,117,162,0.10)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        position: 'relative',
+                        overflow: 'hidden'
+                      }}
+                    >
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: '4px',
+                          background: 'linear-gradient(90deg, #3e75a2, #66ad7b, #b3d467)'
+                        }}
+                      />
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                        <span style={{ fontSize: '13.5px', fontWeight: 900, color: '#0f2942' }}>
+                          🍀 1~2월 삼세페 7주년 공식 테마
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '10px',
+                            fontWeight: 900,
+                            padding: '2px 7px',
+                            borderRadius: '999px',
+                            background: 'linear-gradient(90deg, #3e75a2, #66ad7b, #b3d467)',
+                            color: '#ffffff',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          무료 벡터 제작
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#2c6684', fontWeight: 700, marginTop: '3px' }}>
+                        블루→에메랄드→라임 · 클로버 7주년 심볼 · 1~2월 문구·기간 원클릭 반영
+                      </div>
+                    </button>
+                  );
+                })()}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                  {POP_STUDIO_TEMPLATES.map((tpl) => {
+                  {POP_STUDIO_TEMPLATES.filter((t) => t.id !== 'ssf_7th_jan').map((tpl) => {
                     const dt = POP_DESIGN_THEMES.find((d) => d.id === tpl.designTheme) || POP_DESIGN_THEMES[0];
                     const active =
                       designTheme === tpl.designTheme &&
@@ -8737,7 +9366,7 @@ export default function PopMakerModal({
                     </button>
                   </div>
                 )}
-                <label style={{ marginTop: 0 }}>전체 연출 테마 (6종)</label>
+                <label style={{ marginTop: 0 }}>전체 연출 테마 ({POP_DESIGN_THEMES.length}종)</label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px', marginTop: '4px' }}>
                   {POP_DESIGN_THEMES.map((dt) => {
                     const active = designTheme === dt.id && !themePreset;
@@ -8760,7 +9389,9 @@ export default function PopMakerModal({
                           padding: '6px 7px',
                           borderRadius: '7px',
                           border: active ? `2px solid ${dt.isLight ? '#0f172a' : dt.accent}` : '1px solid #cbd5e1',
-                          background: `linear-gradient(135deg, ${dt.top}, ${dt.mid})`,
+                          background: dt.accentEnd
+                            ? `linear-gradient(135deg, ${dt.top} 0%, ${dt.bot} 100%)`
+                            : `linear-gradient(135deg, ${dt.top}, ${dt.mid})`,
                           color: dt.isLight ? '#0f172a' : '#ffffff',
                           fontSize: '13px',
                           fontWeight: 800,
@@ -8769,10 +9400,12 @@ export default function PopMakerModal({
                       >
                         <span
                           style={{
-                            width: '8px',
+                            width: dt.accentEnd ? '14px' : '8px',
                             height: '8px',
                             borderRadius: '999px',
-                            background: dt.accent,
+                            background: dt.accentEnd
+                              ? `linear-gradient(90deg, ${dt.accent}, ${dt.accentMid || dt.accent}, ${dt.accentEnd})`
+                              : dt.accent,
                             flex: '0 0 auto',
                             border: dt.isLight ? '1px solid rgba(0,0,0,0.2)' : '1px solid rgba(255,255,255,0.6)'
                           }}
@@ -8945,7 +9578,7 @@ export default function PopMakerModal({
                   </div>
                   <div style={{ fontSize: '10px', color: '#475569', lineHeight: 1.4, wordBreak: 'keep-all' }}>
                     클릭 · 드래그 · Ctrl+V 붙여넣기<br />
-                    행사 포스터 첨부 시 <strong>배경·색상·행사 로고·문구</strong>를 자동 추출합니다.
+                    행사 포스터 첨부 시 <strong>글꼴 · 컬러(그라데이션) · 로고 · 문구</strong>를 무료로 자동 반영합니다.
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
@@ -9286,6 +9919,107 @@ export default function PopMakerModal({
                         >
                           ✨ ㅇ·ㅁ 구멍 보정
                         </button>
+                      </div>
+                    )}
+
+                    {promoExtractInfo && (
+                      <div
+                        style={{
+                          padding: '7px 8px',
+                          borderRadius: '7px',
+                          background: '#f8fafc',
+                          border: '1px solid #cbd5e1',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '5px'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 900, color: '#0f172a' }}>
+                            🎨 자동 반영 결과 ({promoExtractInfo.isLightBg ? '라이트 톤' : '다크 톤'})
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: 800,
+                              padding: '1px 6px',
+                              borderRadius: '999px',
+                              background: '#e0e7ff',
+                              color: '#3730a3',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            {(POP_HEADLINE_STYLES.find((h) => h.id === promoExtractInfo.headlineStyle) || { label: '볼드' }).label}
+                          </span>
+                        </div>
+                        {Array.isArray(promoExtractInfo.gradientColors) && promoExtractInfo.gradientColors.length > 0 && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            {promoExtractInfo.gradientColors.map((col, idx) => (
+                              <span
+                                key={`${col}-${idx}`}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '10.5px', fontWeight: 700, color: '#334155' }}
+                              >
+                                <span
+                                  style={{
+                                    width: '12px',
+                                    height: '12px',
+                                    borderRadius: '999px',
+                                    background: col,
+                                    border: '1px solid rgba(15,23,42,0.2)',
+                                    display: 'inline-block'
+                                  }}
+                                />
+                                {col.toUpperCase()}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {themeBgRef.current && (
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setThemeBgStyle('vector_theme');
+                                setThemeBgBlur(0);
+                                setThemeBgDim(0);
+                                persistThemeBg({ style: 'vector_theme', blur: 0, dim: 0 });
+                              }}
+                              style={{
+                                padding: '5px 4px',
+                                borderRadius: '6px',
+                                fontSize: '10.5px',
+                                fontWeight: 800,
+                                border: themeBgStyle === 'vector_theme' ? '1.5px solid #1428a0' : '1px solid #cbd5e1',
+                                background: themeBgStyle === 'vector_theme' ? '#1428a0' : '#ffffff',
+                                color: themeBgStyle === 'vector_theme' ? '#ffffff' : '#334155',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              ✨ 벡터 테마 배경
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setThemeBgStyle('ambient');
+                                setThemeBgBlur(16);
+                                setThemeBgDim(35);
+                                persistThemeBg({ style: 'ambient', blur: 16, dim: 35 });
+                              }}
+                              style={{
+                                padding: '5px 4px',
+                                borderRadius: '6px',
+                                fontSize: '10.5px',
+                                fontWeight: 800,
+                                border: themeBgStyle === 'ambient' ? '1.5px solid #1428a0' : '1px solid #cbd5e1',
+                                background: themeBgStyle === 'ambient' ? '#1428a0' : '#ffffff',
+                                color: themeBgStyle === 'ambient' ? '#ffffff' : '#334155',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              🌫️ 원본 흐림 배경
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
 
