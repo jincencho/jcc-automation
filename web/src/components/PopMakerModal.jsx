@@ -2135,51 +2135,158 @@ function makeThemeGradient(c, x0, y0, x1, y1, colors) {
   return g;
 }
 
-function drawSsf7CloverBadge(c, cx, cy, size, colors = ['#3e75a2', '#66ad7b', '#b3d467']) {
-  const r = size * 0.235;
-  const off = size * 0.195;
+function drawLuckySparkle(c, cx, cy, r, fillStyle) {
   c.save();
   c.translate(cx, cy);
-  const grad = makeThemeGradient(c, -size * 0.5, -size * 0.5, size * 0.5, size * 0.5, colors);
-  c.fillStyle = grad;
-
-  // 네잎클로버 상단 2잎 + 우하단 1잎
-  [
-    [-off, -off * 0.92],
-    [off, -off * 0.92],
-    [off * 0.96, off * 0.88]
-  ].forEach(([lx, ly]) => {
-    c.beginPath();
-    c.arc(lx, ly, r, 0, Math.PI * 2);
-    c.fill();
-  });
-  // 중앙 연결부 (잎이 자연스럽게 겹쳐 보이도록 채움)
+  c.fillStyle = fillStyle;
   c.beginPath();
-  c.arc(0, 0, r * 0.78, 0, Math.PI * 2);
-  c.fill();
-
-  // 좌하단 '7'자 모양 잎 (삼세페 7주년 공식 심볼 모티프)
-  c.beginPath();
-  c.moveTo(-size * 0.41, size * 0.02);
-  c.lineTo(-size * 0.04, size * 0.02);
-  c.quadraticCurveTo(size * 0.03, size * 0.02, 0, size * 0.10);
-  c.lineTo(-size * 0.17, size * 0.45);
-  c.quadraticCurveTo(-size * 0.21, size * 0.51, -size * 0.29, size * 0.47);
-  c.quadraticCurveTo(-size * 0.35, size * 0.44, -size * 0.31, size * 0.36);
-  c.lineTo(-size * 0.20, size * 0.17);
-  c.lineTo(-size * 0.40, size * 0.17);
-  c.quadraticCurveTo(-size * 0.46, size * 0.17, -size * 0.46, size * 0.095);
-  c.quadraticCurveTo(-size * 0.46, size * 0.02, -size * 0.41, size * 0.02);
+  c.moveTo(0, -r);
+  c.quadraticCurveTo(0, 0, r, 0);
+  c.quadraticCurveTo(0, 0, 0, r);
+  c.quadraticCurveTo(0, 0, -r, 0);
+  c.quadraticCurveTo(0, 0, 0, -r);
   c.closePath();
   c.fill();
+  c.restore();
+}
+
+function drawSsf7CloverBadge(
+  c,
+  cx,
+  cy,
+  size,
+  colors = ['#3e75a2', '#66ad7b', '#b3d467'],
+  opts = {}
+) {
+  const { showLabel = true, angleDeg = 0, style = 'solid' } = opts;
+  const L = size * 0.49;
+  const isOutline = style === 'outline';
+  const isEmbossed = style === 'duo' || style === 'soft';
+
+  const traceHeartPetal = () => {
+    c.beginPath();
+    c.moveTo(0, -0.02 * L);
+    c.bezierCurveTo(-0.35 * L, -0.17 * L, -0.56 * L, -0.64 * L, -0.25 * L, -0.94 * L);
+    c.bezierCurveTo(-0.12 * L, -1.06 * L, -0.02 * L, -0.95 * L, 0, -0.81 * L);
+    c.bezierCurveTo(0.02 * L, -0.95 * L, 0.12 * L, -1.06 * L, 0.25 * L, -0.94 * L);
+    c.bezierCurveTo(0.56 * L, -0.64 * L, 0.35 * L, -0.17 * L, 0, -0.02 * L);
+    c.closePath();
+  };
+
+  const traceSevenLeaf = () => {
+    c.beginPath();
+    c.moveTo(-0.82 * L, 0.06 * L);
+    c.lineTo(-0.10 * L, 0.06 * L);
+    c.quadraticCurveTo(0.05 * L, 0.06 * L, -0.02 * L, 0.24 * L);
+    c.lineTo(-0.33 * L, 0.89 * L);
+    c.quadraticCurveTo(-0.42 * L, 1.03 * L, -0.57 * L, 0.96 * L);
+    c.quadraticCurveTo(-0.70 * L, 0.90 * L, -0.62 * L, 0.72 * L);
+    c.lineTo(-0.39 * L, 0.34 * L);
+    c.lineTo(-0.80 * L, 0.34 * L);
+    c.quadraticCurveTo(-0.94 * L, 0.34 * L, -0.94 * L, 0.20 * L);
+    c.quadraticCurveTo(-0.94 * L, 0.06 * L, -0.82 * L, 0.06 * L);
+    c.closePath();
+  };
+
+  c.save();
+  c.translate(cx, cy);
+  if (angleDeg) c.rotate((angleDeg * Math.PI) / 180);
+  const grad = makeThemeGradient(c, -size * 0.5, -size * 0.5, size * 0.5, size * 0.5, colors);
+  const strokeW = Math.max(0.5, size * 0.032);
+  const petalAngles = [-Math.PI / 4, Math.PI / 4, (Math.PI * 3) / 4];
+
+  if (isOutline) {
+    c.strokeStyle = grad;
+    c.lineWidth = strokeW;
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    petalAngles.forEach((ang) => {
+      c.save();
+      c.rotate(ang);
+      traceHeartPetal();
+      c.save();
+      c.globalAlpha *= 0.18;
+      c.fillStyle = grad;
+      c.fill();
+      c.restore();
+      c.stroke();
+      c.restore();
+    });
+    traceSevenLeaf();
+    c.save();
+    c.globalAlpha *= 0.18;
+    c.fillStyle = grad;
+    c.fill();
+    c.restore();
+    c.stroke();
+  } else {
+    c.fillStyle = grad;
+    petalAngles.forEach((ang) => {
+      c.save();
+      c.rotate(ang);
+      traceHeartPetal();
+      c.fill();
+      if (isEmbossed) {
+        // 잎 내부 은은한 엠보싱 하이라이트 + 미세한 중앙 잎맥
+        c.save();
+        c.clip();
+        const hi = c.createRadialGradient(-0.14 * L, -0.58 * L, 0.02 * L, 0, -0.5 * L, 0.72 * L);
+        hi.addColorStop(0, 'rgba(255,255,255,0.48)');
+        hi.addColorStop(0.55, 'rgba(255,255,255,0.08)');
+        hi.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = hi;
+        c.fillRect(-L, -L * 1.2, L * 2, L * 1.3);
+        c.strokeStyle = 'rgba(255,255,255,0.45)';
+        c.lineWidth = Math.max(0.32, size * 0.018);
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(0, -0.10 * L);
+        c.quadraticCurveTo(0.02 * L, -0.45 * L, 0, -0.68 * L);
+        c.stroke();
+        c.restore();
+      }
+      c.restore();
+    });
+
+    // 중앙 연결부 (4잎이 매끄럽게 어우러지도록)
+    c.beginPath();
+    c.arc(0, 0, 0.19 * L, 0, Math.PI * 2);
+    c.fill();
+
+    // 좌하단 '7'자 모양 잎
+    traceSevenLeaf();
+    c.fill();
+    if (isEmbossed) {
+      c.save();
+      c.clip();
+      const sHi = c.createLinearGradient(-0.88 * L, 0.06 * L, -0.20 * L, 0.96 * L);
+      sHi.addColorStop(0, 'rgba(255,255,255,0.40)');
+      sHi.addColorStop(0.5, 'rgba(255,255,255,0.06)');
+      sHi.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = sHi;
+      c.fillRect(-L, 0, L * 1.2, L * 1.1);
+      c.restore();
+    }
+
+    // 외곽 흰빛 라인으로 겹친 느낌 정리 (duo)
+    if (style === 'duo') {
+      c.strokeStyle = 'rgba(255,255,255,0.34)';
+      c.lineWidth = Math.max(0.28, size * 0.014);
+      c.beginPath();
+      c.arc(0, 0, 0.08 * L, 0, Math.PI * 2);
+      c.stroke();
+    }
+  }
 
   // 우하단 잎 위 '주년' 미세 텍스트
-  const fontSz = Math.max(2.1, size * 0.19);
-  c.fillStyle = '#ffffff';
-  c.font = `900 ${fontSz}px ${FONT_STACK}`;
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText('주년', off * 0.98, off * 0.90);
+  if (showLabel && size >= 8) {
+    const fontSz = Math.max(2.1, size * 0.175);
+    c.fillStyle = '#ffffff';
+    c.font = `900 ${fontSz}px ${FONT_STACK}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('주년', size * 0.20, size * 0.20);
+  }
   c.restore();
 }
 
@@ -5052,11 +5159,62 @@ function drawPopCanvas(cv, width, state, images, themeBgImg = null, promoLogoImg
     c.fill();
 
     c.globalAlpha = 1;
-    // 삼세페 7주년 전용 대형 은은한 워터마크 클로버 (우측 중단 배경)
+    // 삼세페 7주년 전용 에디토리얼 네잎클로버 워터마크 컴포지션 (프레임 안쪽 클립, 텍스트·스티커 비간섭)
     if (isSsf7) {
       c.save();
-      c.globalAlpha = 0.08;
-      drawSsf7CloverBadge(c, 252, 92, 54, activeGradColors);
+      c.beginPath();
+      c.rect(8.5, 8.5, 280, 403);
+      c.clip();
+
+      // 1) 상단 좌측 여백: 메인 하트 클로버 엠보싱 워터마크
+      c.save();
+      c.globalAlpha = 0.20;
+      drawSsf7CloverBadge(c, 34, 56, 42, activeGradColors, {
+        showLabel: true,
+        angleDeg: -10,
+        style: 'duo'
+      });
+      c.restore();
+
+      // 2) 행사기간 바 좌측: 미니 라인 아트 클로버
+      c.save();
+      c.globalAlpha = 0.36;
+      drawSsf7CloverBadge(c, 62, 80, 15, activeGradColors, {
+        showLabel: false,
+        angleDeg: 16,
+        style: 'outline'
+      });
+      c.restore();
+
+      // 3) 행사기간 바 우측 (코너 스티커 하단 여백): 소프트 클로버
+      c.save();
+      c.globalAlpha = 0.26;
+      drawSsf7CloverBadge(c, 240, 80, 18, activeGradColors, {
+        showLabel: false,
+        angleDeg: -14,
+        style: 'soft'
+      });
+      c.restore();
+
+      // 4) 섬세한 행운 스파클 3점
+      const sparkGrad = makeThemeGradient(c, 16, 36, 240, 82, activeGradColors);
+      c.save();
+      c.globalAlpha = 0.45;
+      drawLuckySparkle(c, 19, 39, 2.3, sparkGrad);
+      drawLuckySparkle(c, 57, 42, 1.8, sparkGrad);
+      drawLuckySparkle(c, 230, 74, 2.1, sparkGrad);
+      c.restore();
+
+      // 5) 우하단 에디토리얼 블룸 워터마크 (법적고지·푸터 가독성 유지)
+      c.save();
+      c.globalAlpha = 0.13;
+      drawSsf7CloverBadge(c, 264, 376, 64, activeGradColors, {
+        showLabel: false,
+        angleDeg: 12,
+        style: 'duo'
+      });
+      c.restore();
+
       c.restore();
     }
     c.restore();
