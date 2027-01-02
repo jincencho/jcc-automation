@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import * as htmlToImage from 'html-to-image';
 import html2canvas from 'html2canvas';
@@ -7899,7 +7899,7 @@ export default function BenefitCalculator({ onBack }) {
   const deptRatePermille = Math.max(0, Math.round((Number(deptRewardRate) || 9.5) * 10));
   const deptPhoneRatePermille = Math.max(40, Math.min(70, Math.round((Number(deptPhoneRate) || 5.0) * 10)));
 
-  const deptEnginePlan = (() => {
+  const deptEnginePlan = useMemo(() => {
     const A = Math.max(0, Math.round(deptApplianceGross));
     const S = Math.max(0, Math.round(deptPhoneGross));
     const P = A + S;
@@ -7909,6 +7909,15 @@ export default function BenefitCalculator({ onBack }) {
       Math.floor(Math.max(0, cardPhoneAmt) / GALLERIA_M) * GALLERIA_M * (deptPhoneRatePermille / 1000);
     const sumField = (list, key) => list.reduce((acc, item) => acc + (item[key] || 0), 0);
     const topTierOf = (r) => (r && Array.isArray(r.plan) ? r.plan.reduce((m, x) => (x.tier > m ? x.tier : m), 0) : 0);
+    const splitCache = new Map();
+    const cachedBestSplit = (C) => {
+      const key = Math.round(C);
+      if (key <= 0) return [];
+      if (splitCache.has(key)) return splitCache.get(key);
+      const res = galleriaBestSplit(key, ratePm, cards);
+      splitCache.set(key, res);
+      return res;
+    };
 
     const evalSplit = (D, Dj) => {
       const dj = Math.max(0, Math.min(Math.round(Dj), Math.round(D), S));
@@ -7916,7 +7925,7 @@ export default function BenefitCalculator({ onBack }) {
       const used = dj + da;
       const C = Math.max(0, A - da);
       const phoneCardPay = Math.max(0, S - dj);
-      const plan = C > 0 ? galleriaBestSplit(C, ratePm, cards) : [];
+      const plan = cachedBestSplit(C);
       const disc = sumField(plan, 'disc');
       const sa = sumField(plan, 'sa');
       const jben = calcJagBenefit(phoneCardPay);
@@ -8048,11 +8057,16 @@ export default function BenefitCalculator({ onBack }) {
       }
     });
 
+    const maxPossibleGcash = Math.min(
+      A + S,
+      rewardPlan.sa + rewardPlan.jben + galleriaBonusFor(rewardPlan.sa, rewardPlan.sa, rewardPlan.jben)
+    );
+
     // 2) 부분 차감 (사용자 직접 입력값 우선, 미입력 시 추천 차감 자동 적용)
     const rawPartialInput = deptPartialUse !== '' && deptPartialUse !== null && deptPartialUse !== undefined
       ? Math.max(0, Number(String(deptPartialUse).replace(/[^\d]/g, '')) || 0)
       : null;
-    const partialWant = rawPartialInput !== null ? Math.min(rawPartialInput, A + S) : fitValue;
+    const partialWant = rawPartialInput !== null ? Math.min(rawPartialInput, maxPossibleGcash) : fitValue;
     let partialPlan = rewardPlan;
     if (partialWant > 0) {
       let found = okFor(partialWant);
@@ -8067,10 +8081,7 @@ export default function BenefitCalculator({ onBack }) {
 
     // 3) 전액 차감 (가전 사은 + 자급제 적립 합산 최대 활용 · 5백 구간 9.5%↑ 붕괴 방지 가드)
     let fullPlan = rewardPlan;
-    const fullWant = Math.min(
-      A + S,
-      rewardPlan.sa + rewardPlan.jben + galleriaBonusFor(rewardPlan.sa, rewardPlan.sa, rewardPlan.jben)
-    );
+    const fullWant = maxPossibleGcash;
     if (fullWant > 0) {
       let foundFull = null;
       for (let d = Math.floor(fullWant / 1000) * 1000; !foundFull && d > 0; d -= 1000) {
@@ -8137,7 +8148,7 @@ export default function BenefitCalculator({ onBack }) {
         nextTierInfo = { isMax: true, label: '최고 사은구간(20백)을 쓸 수 있는 금액입니다.' };
       } else {
         const gap = galleriaNeedFor(nt) - A;
-        const bestTotalAt = (amt) => sumField(galleriaBestSplit(amt, ratePm, cards), 'total');
+        const bestTotalAt = (amt) => sumField(cachedBestSplit(amt), 'total');
         const extraBenefit = Math.max(0, bestTotalAt(A + gap) - bestTotalAt(A));
         const nextRate = nt >= 5 ? (ratePm / 10) : 6.5;
         nextTierInfo = {
@@ -8311,7 +8322,15 @@ export default function BenefitCalculator({ onBack }) {
       instantFinalPerceived: partialPlan.finalPerceived,
       posSteps
     };
-  })();
+  }, [
+    deptApplianceGross,
+    deptPhoneGross,
+    deptRatePermille,
+    deptPhoneRatePermille,
+    deptCardCount,
+    deptStrategy,
+    deptPartialUse
+  ]);
 
   const handleApplyDeptEnginePlan = () => {
     setMixedChannelType('dept');
@@ -23834,7 +23853,7 @@ export default function BenefitCalculator({ onBack }) {
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.45rem', background: 'rgba(16, 185, 129, 0.08)', padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
                               <span style={{ fontSize: '0.73rem', fontWeight: 800, color: '#6ee7b7' }}>
                                 자급제 적립률 (4~7% · 0.5% 조절): <strong style={{ color: '#ffffff', fontSize: '0.82rem' }}>{Number(deptPhoneRate).toFixed(1)}%</strong>
-                                {deptPhoneGcash > 0 ? ` (적립 ${formatWon(deptPhoneGcash)})` : ''}
+                                {deptEnginePlan.phoneGcash > 0 ? ` (적립 ${formatWon(deptEnginePlan.phoneGcash)})` : ''}
                               </span>
                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', flexWrap: 'wrap' }}>
                                 <button
